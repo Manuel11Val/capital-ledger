@@ -15230,6 +15230,59 @@ html body #app-shell #view-prestamos .liquidity-bank-notice.is-today{background:
 @media(prefers-reduced-motion:reduce){html body #app-shell .ledger-ambient-visible *{animation-duration:.01ms!important;animation-iteration-count:1!important;}}
 </style>
 
+
+<style id="ledger-v24-5-device-refinement">
+/* Compact tablet layout; no changes to the financial model. */
+@media (min-width:680px) and (max-width:1023px){
+html body #app-shell #bank-cards-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px!important;}
+html body #app-shell #bank-cards-grid .vault-bank-card{min-height:88px!important;padding:9px 10px!important;border-radius:17px!important;}
+html body #app-shell #bank-cards-grid .vault-bank-card .vault-bank-balance{font-size:clamp(15px,1.9vw,19px)!important;letter-spacing:-.035em!important;}
+html body #app-shell #bank-cards-grid .vault-bank-card>div:nth-child(2){margin-top:5px!important;}
+html body #app-shell #bank-cards-grid .vault-bank-card>div:first-child>div:first-child{gap:4px!important;}
+html body #app-shell #hero-capital-card{padding:18px!important;}
+html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row{min-height:190px!important;padding-bottom:17px!important;}
+html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .flex.flex-wrap.items-baseline{padding-top:8px!important;}
+html body #app-shell #hero-capital-card #hero-metrics-grid{gap:4px 8px!important;margin-top:8px!important;}
+html body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile{padding:5px 2px!important;}
+html body #app-shell #hero-capital-card .hero-sparkline-backdrop{top:48px!important;height:145px!important;opacity:.49!important;}
+html body #app-shell #hero-capital-card.is-privacy-active .hero-sparkline-backdrop{opacity:.72!important;}
+html body #app-shell #hero-capital-card #capital-evolution-svg .sparkline-path-line{stroke-width:3!important;}
+html body #app-shell #hero-capital-card #capital-evolution-svg .sparkline-glow-line{stroke-width:6!important;}
+}
+@media (min-width:860px) and (max-width:1023px){html body #app-shell #bank-cards-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;}}
+@media (max-width:679px){
+html body #app-shell #bank-cards-grid .vault-bank-card .vault-bank-balance{font-size:clamp(10px,calc(3.55vw - 1px),15px)!important;}
+html body #app-shell #hero-capital-card #hero-metrics-grid .stat-metric-number{font-size:18px!important;}
+html body #app-shell #hero-capital-card #hero-profit-tile .stat-metric-number{font-size:19px!important;}
+html body :is(#modal-edit-madre,#modal-edit-acciones):not(.hidden){inset:auto 0 auto 0!important;top:var(--v245-vv-top,0px)!important;height:var(--v245-vv-height,100dvh)!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;padding:max(10px,env(safe-area-inset-top,0px)) 12px max(10px,env(safe-area-inset-bottom,0px))!important;z-index:10060!important;}
+html body :is(#modal-edit-madre,#modal-edit-acciones)> .apple-card{max-height:100%!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;padding:16px!important;scroll-padding:12px;box-sizing:border-box!important;}
+html body :is(#modal-edit-madre,#modal-edit-acciones) h3{font-size:14px!important;line-height:1.3!important;}
+html body :is(#modal-edit-madre,#modal-edit-acciones) h4{font-size:11px!important;}
+html body :is(#form-delta-madre,#form-delta-acciones) > div + div{margin-top:10px!important;}
+html body :is(#form-delta-madre,#form-delta-acciones) label:not(:has(input)){font-size:11px!important;}
+html body :is(#form-delta-madre,#form-delta-acciones) button{font-size:11px!important;}
+html body :is(#form-delta-madre,#form-delta-acciones) label:has(input[type=radio]){min-height:48px!important;padding:7px!important;}
+html body :is(#modal-edit-madre,#modal-edit-acciones)> .apple-card > div:nth-child(2){padding:11px!important;margin-bottom:12px!important;}
+html body :is(#list-madre-history-log,#list-acciones-history-log)>div{padding:9px 3px!important;}
+html.dark body #app-shell #hero-capital-card{background:radial-gradient(ellipse at 85% 20%,rgba(65,145,112,.055),transparent 60%),var(--v24-paper)!important;}
+}
+/* Native date widgets must not exceed the width or height of the amount field. */
+html body :is(#modal-edit-madre,#modal-edit-acciones) form input:not([type=radio]){display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:8px 10px!important;font-family:var(--v24-font)!important;font-size:16px!important;line-height:1.25!important;font-variant-numeric:tabular-nums;}
+html body :is(#modal-edit-madre,#modal-edit-acciones) input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;}
+html body :is(#modal-edit-madre,#modal-edit-acciones) input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:0;margin:0;padding:0;}
+html body :is(#modal-edit-madre,#modal-edit-acciones) form input:focus{box-shadow:inset 0 0 0 1px var(--v24-accent)!important;border-color:var(--v24-accent)!important;outline:none!important;}
+</style>
+<script id="ledger-v24-5-viewport">
+// Presentation-only adaptation to the iOS visual viewport; no data writes.
+(function(){
+ const root=document.documentElement, vv=window.visualViewport;
+ function sync(){root.style.setProperty('--v245-vv-top',(vv?vv.offsetTop:0)+'px');root.style.setProperty('--v245-vv-height',(vv?vv.height:window.innerHeight)+'px');}
+ sync(); window.addEventListener('resize',sync,{passive:true});
+ if(vv){vv.addEventListener('resize',sync,{passive:true});vv.addEventListener('scroll',sync,{passive:true});}
+ document.addEventListener('focusin',function(e){if(!e.target.matches('#modal-edit-madre input:not([type=radio]),#modal-edit-acciones input:not([type=radio])'))return; if(!window.matchMedia('(max-width:679px)').matches)return; const field=e.target; setTimeout(function(){if(document.activeElement!==field)return;sync();const r=field.getBoundingClientRect(),card=field.closest('.apple-card'),c=card.getBoundingClientRect();if(r.bottom>c.bottom-12)card.scrollTop+=r.bottom-c.bottom+20;else if(r.top<c.top+12)card.scrollTop-=c.top-r.top+20;},300);});
+})();
+</script>
+
 </body>
 
 </html>
