@@ -3053,13 +3053,10 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
           <div class="relative z-10 flex flex-col md:flex-row md:items-start justify-between gap-4 sm:gap-6">
             <div class="space-y-2 sm:space-y-2.5 flex-1 min-w-0">
               <div class="flex items-center justify-between sm:justify-start gap-2.5">
-                <button type="button" id="btn-toggle-main-privacy" onclick="toggleMainCapitalPrivacy()" aria-pressed="false" title="Toca para ocultar o mostrar el saldo principal" class="hero-kicker-privacy-pill ios-tap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-apple-gray-900/5 dark:bg-white/10 backdrop-blur-md hover:bg-apple-gray-900/10 dark:hover:bg-white/15 transition cursor-pointer">
+                <div id="btn-toggle-main-privacy" class="hero-kicker-privacy-pill inline-flex items-center gap-1.5 py-1 select-none">
                   <span class="w-2 h-2 rounded-full bg-apple-green shrink-0 shadow-sm shadow-apple-green/60"></span>
                   <span class="text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-apple-gray-600 dark:text-apple-gray-300 whitespace-nowrap">Patrimonio Operativo Neto</span>
-                  <span id="hero-privacy-icon-slot" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-apple-blue/12 dark:bg-white/15 text-apple-blue dark:text-white ml-1 shadow-sm transition-transform">
-                    <i data-lucide="eye" class="w-3 h-3 stroke-[2.4]"></i>
-                  </span>
-                </button>
+                </div>
                 <span id="airtm-status-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-apple-green/15 text-apple-green ring-1 ring-apple-green/25">
                   Supabase Live
                 </span>
@@ -3101,7 +3098,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
           <!-- Apple Banking Portfolio Allocation Bar -->
           <div class="relative z-10 mt-5 sm:mt-6 pt-4 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50">
             <div class="flex items-baseline justify-between gap-2 text-[10px] font-semibold text-apple-gray-400 mb-2">
-              <span class="uppercase tracking-wider font-bold truncate">Distribución de Liquidez y Activos</span>
+              <span class="uppercase tracking-wider font-bold truncate">Liquidez y Activos</span>
               <span id="wealth-allocation-summary" class="font-mono text-[10px] font-bold text-apple-gray-600 dark:text-apple-gray-300 text-right whitespace-nowrap shrink-0">100% consolidado</span>
             </div>
             <div class="wealth-allocation-bar" aria-hidden="true">
@@ -5347,7 +5344,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
       if (alertBadge && alertText) {
         if (pendingFijos > 0) {
           alertBadge.classList.remove('hidden');
-          alertText.innerText = `Fijos por pagar: ${formatEUR(pendingFijos)} (Comprometido)`;
+          alertText.innerText = `Fijos · ${formatEUR(pendingFijos)}`;
         } else {
           alertBadge.classList.add('hidden');
         }
@@ -5399,21 +5396,21 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 
       if (badgeMadre && halo && badgeStatus) {
         if (difMadre > 0) {
-          badgeMadre.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-apple-red/15 text-apple-red ring-1 ring-apple-red/30';
-          badgeMadre.innerHTML = `<span class="w-2 h-2 rounded-full bg-apple-red cloud-pulse"></span> ⚠️ DEBO REPONER ${formatPEN(difMadre)}`;
+          badgeMadre.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-red/10 text-apple-red border border-apple-red/20';
+          badgeMadre.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-apple-red"></span> <span>-${formatPEN(difMadre)}</span>`;
           badgeStatus.className = 'hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-apple-orange/15 text-apple-orange';
           badgeStatus.innerText = 'Soles comprometidos';
           halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-red/15';
         } else if (difMadre < 0) {
           const excedente = Math.abs(difMadre);
-          badgeMadre.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-apple-green/15 text-apple-green ring-1 ring-apple-green/30';
-          badgeMadre.innerHTML = `<span class="w-2 h-2 rounded-full bg-apple-green cloud-pulse"></span> ✅ PUEDO RETIRAR ${formatPEN(excedente)}`;
+          badgeMadre.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-green/10 text-apple-green border border-apple-green/20';
+          badgeMadre.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-apple-green"></span> <span>+${formatPEN(excedente)}</span>`;
           badgeStatus.className = 'hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-apple-green/15 text-apple-green';
           badgeStatus.innerText = 'Capital Operativo Libre';
           halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-green/15';
         } else {
-          badgeMadre.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-apple-gray-200 text-apple-gray-800 dark:bg-apple-gray-700 dark:text-white';
-          badgeMadre.innerHTML = `⚖️ CAPITAL INTACTO (${formatPEN(capMadre)})`;
+          badgeMadre.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-gray-200/70 text-apple-gray-700 dark:bg-apple-gray-800 dark:text-gray-300';
+          badgeMadre.innerHTML = `<span>${formatPEN(capMadre)}</span>`;
           badgeStatus.className = 'hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-apple-gray-200 text-apple-gray-600 dark:bg-apple-gray-700 dark:text-apple-gray-300';
           badgeStatus.innerText = 'Equilibrio exacto';
           halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-blue/10';
@@ -5458,7 +5455,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
               ? '<i data-lucide="arrow-down" class="w-3.5 h-3.5 text-apple-red"></i>'
               : '';
           const logo = getBankMiniLogo(name, grad);
-          const deltaText = vaultDelta === null ? '' : vaultDelta > 0 ? `+${isSoles ? formatPEN(vaultDelta) : formatEUR(vaultDelta)}` : vaultDelta < 0 ? `${isSoles ? formatPEN(vaultDelta) : formatEUR(vaultDelta)}` : 'Sin cambio';
+          const deltaText = vaultDelta === null ? '' : vaultDelta > 0 ? `+${isSoles ? formatPEN(vaultDelta) : formatEUR(vaultDelta)}` : vaultDelta < 0 ? `${isSoles ? formatPEN(vaultDelta) : formatEUR(vaultDelta)}` : '—';
           const deltaClass = vaultDelta > 0 ? 'text-apple-green' : vaultDelta < 0 ? 'text-apple-red' : 'text-apple-gray-400';
           const card = document.createElement('div');
           card.className = 'vault-bank-card ios-tap p-3 rounded-2xl apple-card shadow-ios-sm flex flex-col justify-between cursor-pointer hover:border-apple-blue/50 transition';
@@ -5531,7 +5528,8 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
       const pct = firstVal > 0 ? (delta / firstVal) * 100 : 0;
       const isPositive = delta >= -0.005;
 
-      const strokeColor = isPositive ? '#34C759' : '#FF9500';
+      const isDarkTheme = document.documentElement.classList.contains('dark');
+      const strokeColor = isPositive ? (isDarkTheme ? '#0A84FF' : '#34C759') : '#FF9500';
       const minVal = Math.min(...values);
       const maxVal = Math.max(...values);
       const span = Math.max(maxVal - minVal, Math.max(lastVal * 0.02, 10));
@@ -6653,6 +6651,13 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
       refreshIcons(list);
     }
 
+    function formatHeroCapitalHTML(val) {
+      const formatted = formatEUR(val);
+      const match = formatted.match(/^([+-]?\s*[\d\.]+)(,\d{2}\s*€)$/);
+      if (!match) return escapeHTML(formatted);
+      return `<span class="hero-amt-int">${escapeHTML(match[1])}</span><span class="hero-amt-dec">${escapeHTML(match[2])}</span>`;
+    }
+
     function animateNumericValue(el, targetValue, formatter = formatEUR, duration = 620) {
       if (!el) return;
       const target = Number(targetValue) || 0;
@@ -6663,7 +6668,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
       if (reducedMotion || Math.abs(start - target) < 0.005 || duration <= 0) {
         el.dataset.animationToken = '';
         el.dataset.numericValue = String(target);
-        el.textContent = formatter(target);
+        if (el.id === 'stat-airtm-capital-total') el.innerHTML = formatHeroCapitalHTML(target); else el.textContent = formatter(target);
         el.classList.remove('number-rolling');
         return;
       }
@@ -6682,11 +6687,11 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
         const progress = Math.min(1, (now - startTime) / duration);
         const value = start + (target - start) * ease(progress);
         el.dataset.numericValue = String(value);
-        el.textContent = formatter(value);
+        if (el.id === 'stat-airtm-capital-total') el.innerHTML = formatHeroCapitalHTML(value); else el.textContent = formatter(value);
         if (progress < 1) requestAnimationFrame(tick);
         else {
           el.dataset.numericValue = String(target);
-          el.textContent = formatter(target);
+          if (el.id === 'stat-airtm-capital-total') el.innerHTML = formatHeroCapitalHTML(target); else el.textContent = formatter(target);
           setTimeout(() => el.classList.remove('number-rolling'), 80);
         }
       };
@@ -7330,7 +7335,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
       }
 
       const dosTotPrest = document.getElementById('dossier-total-prestado');
-      if (dosTotPrest) dosTotPrest.textContent = formatNativeCurrencyBreakdown(totalPrestadoEur, totalPrestadoPen, totalPrestadoUsd);
+      if (dosTotPrest) dosTotPrest.textContent = formatNativeCurrencyBreakdown(totalPrestadoEur, totalPrestadoPen, totalPrestadoUsd).split(' + ').join('\n');
 
       const dosPrestBreak = document.getElementById('dossier-prestado-breakdown');
       if (dosPrestBreak) {
@@ -7340,7 +7345,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
       }
 
       const dosTotPag = document.getElementById('dossier-total-pagado');
-      if (dosTotPag) dosTotPag.textContent = formatNativeCurrencyBreakdown(totalPagadoEur, totalPagadoPen, totalPagadoUsd);
+      if (dosTotPag) dosTotPag.textContent = formatNativeCurrencyBreakdown(totalPagadoEur, totalPagadoPen, totalPagadoUsd).split(' + ').join('\n');
 
       const dosPagBreak = document.getElementById('dossier-pagado-breakdown');
       if (dosPagBreak) {
@@ -7363,7 +7368,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
       const nativeParts = activeCurrencies.map(c => c === 'PEN' ? formatPEN(nativeNet[c]) : c === 'USD' ? formatUSD(nativeNet[c]) : formatEUR(nativeNet[c]));
       const elResta = document.getElementById('dossier-resta');
       if (elResta) {
-        elResta.textContent = nativeParts.length ? nativeParts.join(' + ') : formatEUR(0);
+        elResta.textContent = nativeParts.length ? nativeParts.join('\n') : formatEUR(0);
         elResta.className = `text-sm sm:text-base font-black font-mono mt-0.5 ${isPayableDossier ? 'text-apple-red' : (restaEquiv >= 0 ? 'text-apple-blue' : 'text-apple-red')}`;
       }
 
@@ -7580,9 +7585,15 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 
     let fixedExpenseModalReturnFocus = null;
     let fixedExpenseModalEditId = '';
+    function updateModalTabbarVisibility() {
+      const anyOpen = Array.from(document.querySelectorAll('[id^="modal-"]')).some(el => !el.classList.contains('hidden'));
+      document.body.classList.toggle('any-modal-open', anyOpen);
+    }
+
     function openModal(id) {
       const m = document.getElementById(id);
       if (!m) return;
+      document.body.classList.add('any-modal-open');
       if (id === 'modal-add-fixed-expense') {
         if (!m.contains(document.activeElement)) fixedExpenseModalReturnFocus = document.activeElement;
         fixedExpenseModalEditId = String(document.querySelector('#form-fixed-expense [name="editId"]')?.value || '');
@@ -7868,6 +7879,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
       const restoreFixedFocus = id === 'modal-add-fixed-expense';
       const fixedEditIdToRestore = restoreFixedFocus ? String(document.querySelector('#form-fixed-expense [name="editId"]')?.value || fixedExpenseModalEditId || '') : '';
       if (m) m.classList.add('hidden');
+      updateModalTabbarVisibility();
       if (id === 'modal-add-fixed-expense') {
         const form = document.getElementById('form-fixed-expense');
         if (form) form.reset();
@@ -9533,6 +9545,9 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
     }
 
     function applyThemeMode(isDark) {
+      if (typeof renderCapitalEvolutionSparkline === 'function') {
+        requestAnimationFrame(() => renderCapitalEvolutionSparkline(calculateLiveCapitalTotal()));
+      }
       const root = document.documentElement;
       root.classList.toggle('dark', isDark);
       root.dataset.themeMode = isDark ? 'dark' : 'light';
@@ -12280,12 +12295,25 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
     const iconSlot = document.getElementById('hero-privacy-icon-slot');
     const hidden = isMainBalanceHidden();
 
+    const heroCard = document.getElementById('hero-capital-card');
+    if (heroCard) heroCard.classList.toggle('is-privacy-active', hidden);
+    const sparkBackdrop = document.querySelector('#hero-capital-card .hero-sparkline-backdrop');
+    if (sparkBackdrop && !sparkBackdrop.dataset.privacyTapBound) {
+      sparkBackdrop.dataset.privacyTapBound = '1';
+      sparkBackdrop.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.toggleMainCapitalPrivacy();
+      });
+    }
     if (statCap) {
       statCap.classList.toggle('is-privacy-masked', hidden);
-      statCap.title = hidden ? 'Toca para mostrar el saldo' : 'Toca para ocultar el saldo';
+      statCap.title = hidden ? 'Toca el número o la gráfica para mostrar' : 'Toca para ocultar el saldo';
       if (!statCap.dataset.privacyTapBound) {
         statCap.dataset.privacyTapBound = '1';
-        statCap.addEventListener('click', () => window.toggleMainCapitalPrivacy());
+        statCap.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.toggleMainCapitalPrivacy();
+        });
       }
     }
     if (btn) {
@@ -14597,5 +14625,611 @@ html.ledger-ambient-on #hero-metrics-grid .hero-metric-tile::before{animation-du
 })();
 </script>
 
+
+<!-- ===================================================================== -->
+<!-- V23 · MOBILE EDITORIAL FINISH (OPEN METRICS + BLUE DARK CHART)        -->
+<!-- ===================================================================== -->
+<style id="ledger-v23-editorial-finish">
+  /* 0. Ocultar barra flotante inferior cuando hay cualquier ventana modal abierta */
+  body.any-modal-open .ios-bottom-tabbar,
+  body.any-modal-open #fab-add-personal-expense {
+    display: none !important;
+  }
+  #modal-edit-acciones > .apple-card,
+  #modal-edit-madre > .apple-card {
+    padding-bottom: max(22px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* 1. Título superior izquierdo limpio, sin ojo y sin bordes de foco */
+  #hero-capital-card #btn-toggle-main-privacy {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    opacity: 0.72;
+    padding: 2px 0 !important;
+  }
+
+  /* 2. Saldo principal: más grande, dominante y con contraste entero/decimal */
+  #hero-capital-card #stat-airtm-capital-total {
+    display: inline-flex !important;
+    align-items: baseline !important;
+    cursor: pointer;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif !important;
+    font-weight: 850 !important;
+    letter-spacing: -0.055em !important;
+    line-height: 0.94 !important;
+    transition: filter 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.34s ease,
+                transform 0.34s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+  #hero-capital-card #stat-airtm-capital-total .hero-amt-int {
+    font-weight: 850;
+  }
+  #hero-capital-card #stat-airtm-capital-total .hero-amt-dec {
+    font-size: 0.48em;
+    font-weight: 550;
+    letter-spacing: -0.015em;
+    opacity: 0.52;
+    margin-left: 1px;
+  }
+
+  /* 3. MODO PRIVACIDAD: silueta visible del número (sin hueco vacío) y gráfica protagonista */
+  #hero-capital-card.is-privacy-active #stat-airtm-capital-total {
+    filter: blur(8.5px) !important;
+    opacity: 0.28 !important;
+    transform: scale(0.98) !important;
+  }
+  #hero-capital-card.is-privacy-active #capital-evolution-pill {
+    opacity: 0.72 !important;
+  }
+  #hero-capital-card .hero-sparkline-backdrop {
+    transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+  #hero-capital-card.is-privacy-active .hero-sparkline-backdrop {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    opacity: 1 !important;
+    z-index: 8 !important;
+    transform: scale(1.02);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 94%, transparent 100%) !important;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 94%, transparent 100%) !important;
+  }
+  #hero-capital-card.is-privacy-active #capital-evolution-svg .sparkline-path-line {
+    stroke-width: 4.2 !important;
+  }
+
+  /* 4. Avisos discretos (Capital Madre y Fijos) */
+  #hero-capital-card #airtm-mother-badge,
+  #hero-capital-card #airtm-fijos-alert-badge {
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+    box-shadow: none !important;
+    opacity: 0.88;
+  }
+
+  /* 5. Brillo continuo en la barra segmentada */
+  @keyframes ledger-bar-shimmer {
+    0%   { left: -32%; opacity: 0; }
+    15%  { opacity: 0.85; }
+    75%  { left: 112%; opacity: 0.75; }
+    90%  { opacity: 0; }
+    100% { left: 112%; opacity: 0; }
+  }
+  #hero-capital-card .wealth-allocation-bar {
+    position: relative !important;
+    overflow: hidden !important;
+  }
+  #hero-capital-card .wealth-allocation-bar::after {
+    content: "" !important;
+    position: absolute !important;
+    z-index: 4 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: -32%;
+    width: 28% !important;
+    pointer-events: none !important;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent) !important;
+    transform: skewX(-18deg) !important;
+    animation: ledger-bar-shimmer 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+  }
+  html.dark #hero-capital-card .wealth-allocation-bar::after {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent) !important;
+  }
+
+  /* 6. MÉTRICAS SECUNDARIAS SIN CÁPSULAS: abiertas, limpias, centradas y con números más grandes */
+  #hero-metrics-grid .hero-metric-sub,
+  #hero-profit-tile span.text-\[8px\] {
+    display: none !important;
+  }
+  #hero-metrics-grid .hero-metric-tile {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-radius: 14px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    padding: 8px 6px !important;
+  }
+  #hero-metrics-grid .hero-metric-tile::after {
+    display: none !important;
+  }
+  #hero-metrics-grid .hero-metric-tile:hover {
+    background: rgba(120, 120, 128, 0.06) !important;
+    transform: translateY(-1px) !important;
+  }
+  #hero-metrics-grid .hero-metric-tile > div:first-child {
+    width: 100% !important;
+    justify-content: center !important;
+    gap: 5px !important;
+  }
+  #hero-metrics-grid .hero-metric-icon {
+    width: 16px !important;
+    height: 16px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #hero-metrics-grid .stat-metric-number {
+    width: 100% !important;
+    text-align: center !important;
+    margin-top: 4px !important;
+    font-size: 18px !important;
+    line-height: 1.12 !important;
+    letter-spacing: -0.04em !important;
+  }
+  /* Profit Hoy mantiene una línea divisoria superior sutil para cerrar el bloque con elegancia */
+  #hero-profit-tile {
+    background: rgba(52, 199, 89, 0.06) !important;
+    border-top: 1px solid rgba(52, 199, 89, 0.16) !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    margin-top: 2px !important;
+  }
+  html.dark #hero-profit-tile {
+    background: rgba(48, 209, 88, 0.08) !important;
+    border-top-color: rgba(48, 209, 88, 0.18) !important;
+  }
+
+  /* 7. Refinamiento sutil de las tarjetas de Bóvedas */
+  #bank-cards-grid .vault-bank-card .vault-idle-pill {
+    opacity: 0.72;
+    font-weight: 600 !important;
+  }
+
+  /* 8. VISTA MÓVIL (< 680px) */
+  @media (max-width: 679px) {
+    #hero-capital-card {
+      padding: 18px 16px 14px !important;
+    }
+    #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row {
+      position: relative !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      text-align: center !important;
+      gap: 0 !important;
+      min-height: 0 !important;
+      padding: 0 !important;
+    }
+    #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child {
+      width: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      padding-right: 0 !important;
+      z-index: 6 !important;
+    }
+    /* Título superior izquierdo sin interrumpir el centro */
+    #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > div:first-child {
+      width: 100% !important;
+      justify-content: flex-start !important;
+      padding-right: 40px !important;
+      min-height: 30px !important;
+    }
+    /* Botón de Snapshot disimulado arriba a la derecha */
+    #hero-capital-card #snapshot-action-wrap {
+      position: absolute !important;
+      top: -2px !important;
+      right: 0 !important;
+      bottom: auto !important;
+      z-index: 12 !important;
+    }
+    #hero-capital-card #btn-snapshot-trigger {
+      width: 32px !important;
+      min-width: 32px !important;
+      height: 32px !important;
+      min-height: 32px !important;
+      padding: 0 !important;
+      border-radius: 999px !important;
+      background: transparent !important;
+      color: #86868B !important;
+      border: 1px solid rgba(134, 134, 139, 0.18) !important;
+      box-shadow: none !important;
+      opacity: 0.72;
+    }
+    #hero-capital-card #btn-snapshot-trigger:active {
+      opacity: 1;
+      background: rgba(120, 120, 128, 0.12) !important;
+    }
+    #hero-capital-card #snapshot-btn-label {
+      display: none !important;
+    }
+
+    /* Saldo central aún más grande y protagonista */
+    #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .flex.flex-wrap.items-baseline {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 9px !important;
+      padding-top: 14px !important;
+      padding-bottom: 8px !important;
+      min-height: 98px !important;
+    }
+    #hero-capital-card #stat-airtm-capital-total {
+      font-size: clamp(50px, 14vw, 62px) !important;
+      justify-content: center !important;
+    }
+
+    /* Gráfica pasando suavemente por detrás */
+    #hero-capital-card .hero-sparkline-backdrop {
+      position: absolute !important;
+      top: 38px !important;
+      left: -8px !important;
+      right: -8px !important;
+      width: calc(100% + 16px) !important;
+      height: 122px !important;
+      opacity: 0.44 !important;
+      z-index: 1 !important;
+      pointer-events: none !important;
+      mask-image: radial-gradient(ellipse 75% 75% at 50% 52%, rgba(0,0,0,0.45) 0%, #000 68%, transparent 100%) !important;
+      -webkit-mask-image: radial-gradient(ellipse 75% 75% at 50% 52%, rgba(0,0,0,0.45) 0%, #000 68%, transparent 100%) !important;
+    }
+    html.dark #hero-capital-card .hero-sparkline-backdrop {
+      opacity: 0.56 !important;
+    }
+
+    /* Avisos centrados */
+    #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .pt-1.flex.flex-wrap {
+      justify-content: center !important;
+      gap: 6px !important;
+      margin-top: 4px !important;
+    }
+
+    /* Grid de métricas sin cápsulas en móvil: 2 columnas limpias con números de 19px */
+    #hero-metrics-grid {
+      gap: 10px 8px !important;
+      margin-top: 14px !important;
+    }
+    #hero-metrics-grid .stat-metric-number {
+      font-size: 19px !important;
+    }
+    #hero-profit-tile {
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    #hero-profit-tile .stat-metric-number {
+      font-size: 20px !important;
+      margin-top: 4px !important;
+    }
+  }
+
+  /* 9. VISTA IPAD Y DESKTOP (>= 680px) */
+  @media (min-width: 680px) {
+    #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row {
+      position: relative !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: flex-start !important;
+      justify-content: space-between !important;
+      min-height: 172px !important;
+      padding-bottom: 10px !important;
+      gap: 16px !important;
+    }
+    #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child {
+      position: relative !important;
+      z-index: 6 !important;
+      width: auto !important;
+      max-width: 64% !important;
+      flex: 1 1 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 10px !important;
+    }
+    #hero-capital-card #stat-airtm-capital-total {
+      font-size: clamp(58px, 7vw, 76px) !important;
+    }
+    #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .pt-1.flex.flex-wrap {
+      position: relative !important;
+      top: auto !important;
+      bottom: auto !important;
+      left: auto !important;
+      right: auto !important;
+      width: auto !important;
+      max-width: 100% !important;
+      padding-top: 2px !important;
+      gap: 8px !important;
+    }
+    #hero-capital-card #snapshot-action-wrap {
+      position: relative !important;
+      top: auto !important;
+      bottom: auto !important;
+      right: auto !important;
+      left: auto !important;
+      z-index: 8 !important;
+      flex-shrink: 0 !important;
+      padding-top: 0 !important;
+    }
+    #hero-capital-card #btn-snapshot-trigger {
+      min-height: 32px !important;
+      padding: 6px 12px !important;
+      border-radius: 999px !important;
+      background: rgba(120, 120, 128, 0.08) !important;
+      color: #6E6E73 !important;
+      border: 1px solid rgba(120, 120, 128, 0.14) !important;
+      box-shadow: none !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      gap: 5px !important;
+      opacity: 0.78;
+      transition: opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+    html.dark #hero-capital-card #btn-snapshot-trigger {
+      background: rgba(255, 255, 255, 0.06) !important;
+      color: #A1A1A6 !important;
+      border-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    #hero-capital-card #btn-snapshot-trigger:hover {
+      opacity: 1;
+      background: rgba(0, 122, 255, 0.12) !important;
+      color: #007AFF !important;
+    }
+    #hero-capital-card #snapshot-btn-label {
+      display: inline !important;
+    }
+    #hero-capital-card .hero-sparkline-backdrop {
+      top: 44px !important;
+      left: 46% !important;
+      right: 16px !important;
+      width: auto !important;
+      height: 132px !important;
+      opacity: 0.76 !important;
+      mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 18%, #000 42%, #000 96%, transparent 100%) !important;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 18%, #000 42%, #000 96%, transparent 100%) !important;
+    }
+    #hero-metrics-grid .stat-metric-number {
+      font-size: 21px !important;
+    }
+  }
+
+  /* 10. Cuadrícula simétrica en iPad (680px - 1023px) */
+  @media (min-width: 680px) and (max-width: 1023px) {
+    #hero-metrics-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      gap: 10px !important;
+    }
+    #hero-profit-tile {
+      grid-column: span 2 / span 2 !important;
+    }
+    #bank-cards-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 11px !important;
+    }
+    #bank-cards-grid .vault-bank-card {
+      padding: 13px 14px !important;
+    }
+    #tab-desktop-airtm span,
+    #tab-desktop-personal span,
+    #tab-desktop-prestamos span {
+      display: inline !important;
+    }
+    #tab-desktop-airtm,
+    #tab-desktop-personal,
+    #tab-desktop-prestamos {
+      padding-left: 0.85rem !important;
+      padding-right: 0.85rem !important;
+      gap: 0.375rem !important;
+    }
+  }
+</style>
+<style id="ledger-v24-soft-editorial">
+/* V24 visual-only theme. Financial logic and storage are unchanged. */
+:root{--v24-paper:#fdfdfc;--v24-base:#f1f2f4;--v24-raised:#f5f5f6;--v24-line:#e1e3e7;--v24-ink:#202832;--v24-muted:#707780;--v24-accent:#426785;--v24-shadow:0 3px 12px rgba(30,38,48,.045);--v24-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+html.dark{--v24-paper:#202226;--v24-base:#111214;--v24-raised:#27292e;--v24-line:#363940;--v24-ink:#f2f3f5;--v24-muted:#a6abb4;--v24-accent:#a3bdd5;--v24-shadow:0 3px 12px rgba(0,0,0,.18)}
+html body,html body #app-shell{background:var(--v24-base)!important;}
+
+html #app-shell :is(button,select):focus:not(:focus-visible){outline:none!important;}
+html #app-shell .ios-bottom-tab-indicator{background:var(--v24-paper)!important;border:1px solid var(--v24-line)!important;box-shadow:0 3px 9px rgba(0,0,0,.07)!important;}
+html #app-shell .ios-bottom-tab.active{color:var(--v24-accent)!important;}
+html #bank-cards-grid{gap:10px!important;}
+html #bank-cards-grid .vault-bank-card{background:var(--v24-paper)!important;border:1px solid var(--v24-line)!important;border-radius:20px!important;box-shadow:var(--v24-shadow)!important;backdrop-filter:none!important;min-width:0;transition:transform .18s ease,border-color .2s ease,box-shadow .2s ease!important;}
+html #bank-cards-grid .vault-bank-card .vault-bank-balance{font-family:var(--v24-font)!important;font-weight:650!important;font-variant-numeric:tabular-nums;letter-spacing:-.045em!important;color:var(--v24-ink)!important;}
+html #bank-cards-grid .vault-bank-card .vault-bank-name{font-family:var(--v24-font)!important;font-weight:600!important;}
+html #bank-cards-grid .vault-bank-card .vault-idle-pill{background:transparent!important;opacity:1!important;box-shadow:none!important;border:0!important;}
+html #bank-cards-grid .vault-bank-card .bank-mini-logo{box-shadow:none!important;border:1px solid var(--v24-line)!important;}
+@media(hover:hover){html #bank-cards-grid .vault-bank-card:hover{border-color:var(--v24-muted)!important;transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.07)!important;}}
+html #view-personal{--wallet-ink:var(--v24-ink);--wallet-muted:var(--v24-muted);--wallet-surface:var(--v24-paper);--wallet-raised:var(--v24-raised);--wallet-stroke:var(--v24-line);--wallet-blue:var(--v24-accent);--audit-soft:var(--v24-raised);--audit-surface:var(--v24-paper);--audit-accent:var(--v24-accent);--audit-border:var(--v24-line);--audit-ink:var(--v24-ink);--audit-muted:var(--v24-muted);}
+html #view-personal #personal-workspace :is(#personal-hero-card,#personal-category-insights,#personal-credit-card,#personal-fixed-card,#personal-expenses-card){background:var(--v24-paper)!important;border:1px solid var(--v24-line)!important;box-shadow:var(--v24-shadow)!important;border-radius:24px!important;backdrop-filter:none!important;}
+html #view-personal #personal-workspace #personal-hero-card{background:radial-gradient(ellipse at 10% 12%,rgba(117,101,197,.065),transparent 46%),var(--v24-paper)!important;}
+html #view-personal #personal-workspace :is(.copilot-cat-card,.wallet-v6-legend-item,.personal-inline-detail){background:var(--v24-raised)!important;border-color:var(--v24-line)!important;box-shadow:none!important;}
+html #view-personal #personal-workspace .copilot-cat-card.is-active{background:var(--v24-paper)!important;border-color:var(--v24-accent)!important;}
+html #view-personal #personal-workspace :is(#wallet-v6-expand,.personal-budget-edit,#wallet-v6-title button){background:var(--v24-raised)!important;border:1px solid var(--v24-line)!important;color:var(--v24-accent)!important;box-shadow:none!important;}
+html #view-personal #personal-hero-card :is(.grid.grid-cols-3>div,#personal-projection-banner,.hidden.sm\:block.rounded-2xl){background:var(--v24-raised)!important;border-color:var(--v24-line)!important;}
+html #view-personal #personal-hero-card :is(#personal-days-remaining-pill,#personal-days-remaining-pill-mobile){background:var(--v24-raised)!important;color:var(--v24-muted)!important;border-color:var(--v24-line)!important;}
+html #view-personal #personal-hero-card :is(#personal-daily-allowance,#personal-daily-allowance-mobile){color:inherit;}
+html #view-personal #personal-workspace .text-apple-blue{color:var(--v24-accent)!important;}
+html #view-personal #personal-hero-card .personal-ring-shell{box-shadow:0 0 0 1px rgba(125,115,155,.10),0 8px 26px rgba(50,45,65,.06)!important;border-radius:50%;}
+html #view-personal.ledger-ambient-visible .personal-ring-shell{animation:v24-ring-breathe 8s ease-in-out infinite!important;}
+@keyframes v24-ring-breathe{0%,100%{box-shadow:0 0 0 1px rgba(125,115,155,.08),0 7px 20px rgba(80,70,100,.05)}50%{box-shadow:0 0 0 1px rgba(125,115,155,.16),0 10px 28px rgba(80,70,100,.12)}}
+html #view-personal #personal-workspace .copilot-cat-dual-track{height:6px!important;border-radius:999px!important;overflow:hidden!important;}
+html #view-personal #personal-workspace .copilot-cat-card .text-sm.font-black{font-weight:700!important;}
+html #view-personal #personal-workspace .copilot-cat-card .text-xs.font-extrabold{font-weight:650!important;}
+html #view-personal #personal-workspace .copilot-cat-card .text-apple-blue{color:var(--v24-muted)!important;}
+html #hero-capital-card{background:radial-gradient(ellipse at 85% 20%,rgba(65,145,112,.065),transparent 60%),var(--v24-paper)!important;border-color:var(--v24-line)!important;box-shadow:var(--v24-shadow)!important;}
+html #hero-capital-card #airtm-halo{opacity:.18!important;}
+html #hero-capital-card #hero-metrics-grid .stat-metric-number{font-family:var(--v24-font)!important;font-variant-numeric:tabular-nums;font-weight:650!important;}
+@media(max-width:679px){html #bank-cards-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;}html #bank-cards-grid .vault-bank-card{padding:10px 9px!important;min-height:91px!important;border-radius:18px!important;}html #bank-cards-grid .vault-bank-card .vault-bank-balance{font-size:clamp(11px,3.55vw,16px)!important;}html #bank-cards-grid .vault-bank-card .vault-bank-name{display:none!important;}}
+@media(min-width:680px){
+html #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row{display:block!important;min-height:0!important;padding:0 0 125px!important;}
+html #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child{width:100%!important;max-width:none!important;align-items:center!important;gap:8px!important;}
+html #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > div:first-child{align-self:flex-start!important;min-height:32px!important;padding-right:140px!important;}
+html #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .flex.flex-wrap.items-baseline{flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:100%!important;}
+html #hero-capital-card #stat-airtm-capital-total{font-size:clamp(48px,6.8vw,82px)!important;text-align:center!important;}
+html #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .pt-1.flex.flex-wrap{justify-content:center!important;position:relative!important;top:auto!important;width:100%!important;max-width:none!important;}
+html #hero-capital-card #snapshot-action-wrap{position:absolute!important;top:0!important;right:0!important;bottom:auto!important;left:auto!important;}
+html #hero-capital-card .hero-sparkline-backdrop{top:auto!important;bottom:auto!important;left:4%!important;right:4%!important;width:92%!important;height:120px!important;opacity:.88!important;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 98%,transparent)!important;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 98%,transparent)!important;}
+/* Position the graph against the reserved band, not the metrics grid. */
+html #hero-capital-card .hero-sparkline-backdrop{top:calc(32px + clamp(48px,6.8vw,82px) + 99px)!important;}
+html #hero-capital-card > .relative.z-10.mt-5.sm\:mt-6{margin-top:8px!important;}
+html #bank-cards-grid .vault-bank-card{padding:15px!important;min-height:108px!important;}
+html #bank-cards-grid .vault-bank-card .vault-bank-balance{font-size:clamp(16px,1.65vw,22px)!important;}
+}
+@media(min-width:680px) and (max-width:1023px){
+html #bank-cards-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+html #view-personal #personal-workspace{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:'hero' 'left' 'rail'!important;}
+html #view-personal #personal-rail{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;align-items:start;}
+html #view-personal #personal-workspace #personal-hero-card{grid-column:1/-1!important;padding:18px!important;}
+html #view-personal #personal-hero-card .personal-ring-shell{width:145px!important;height:145px!important;}
+html #app-shell header :is(#tab-desktop-airtm,#tab-desktop-personal,#tab-desktop-prestamos){padding:8px 10px!important;gap:4px!important;}
+}
+@media(min-width:680px) and (max-width:799px){html #app-shell header :is(#tab-desktop-airtm,#tab-desktop-personal,#tab-desktop-prestamos) span{display:none!important;}html #view-personal #personal-rail{grid-template-columns:minmax(0,1fr)!important;}}
+@media(min-width:1024px){html #bank-cards-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important;}html #app-shell>main,html #app-shell>header>div{max-width:1600px!important;}html #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row{padding-bottom:148px!important;}html #hero-capital-card .hero-sparkline-backdrop{height:145px!important;}html #view-personal #personal-workspace .copilot-cat-card{padding:16px!important;border-radius:17px!important;}}
+@media(prefers-reduced-motion:reduce){html #view-personal.ledger-ambient-visible .personal-ring-shell{animation:none!important;}html #bank-cards-grid .vault-bank-card{transition:none!important;}}
+</style>
+
+
+<style id="ledger-v24-1-responsive-editorial">
+/* Shared editorial surfaces for dialogs; preserve existing layout and actions. */
+html body [id^="modal-"] > .apple-card {background:var(--v24-paper)!important;border:1px solid var(--v24-line)!important;box-shadow:0 24px 70px rgba(0,0,0,.20)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:var(--v24-ink);}
+html body [id^="modal-"] > .apple-card :is(input:not([type=radio]):not([type=checkbox]):not([type=hidden]),select,textarea){background:var(--v24-raised)!important;border:1px solid var(--v24-line)!important;color:var(--v24-ink)!important;min-width:0;box-shadow:none!important;}
+
+html body [id^="modal-"] :is(input,textarea)::placeholder{color:var(--v24-muted)!important;opacity:.85;}
+html body [id^="modal-"] :is(.text-apple-gray-400,.text-apple-gray-500){color:var(--v24-muted)!important;}
+html body [id^="modal-"] .grid > *{min-width:0;}
+html body [id^="modal-"] .apple-card button[type=submit]{min-height:42px;border-radius:13px!important;font-weight:650!important;box-shadow:none!important;}
+html body :is(#modal-edit-madre,#modal-edit-acciones)> .apple-card{width:100%!important;max-width:520px!important;max-height:calc(100dvh - 32px)!important;overflow-y:auto!important;overscroll-behavior:contain;border-radius:26px!important;padding:clamp(16px,3vw,26px)!important;scrollbar-width:thin;scrollbar-color:var(--v24-line) transparent;}
+html body :is(#modal-edit-madre,#modal-edit-acciones)> .apple-card > div:nth-child(2){display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;padding:16px!important;background:var(--v24-raised)!important;border:1px solid var(--v24-line)!important;border-radius:18px!important;}
+html body :is(#madre-modal-current,#acciones-modal-current,#madre-modal-projected,#acciones-modal-projected){font-family:var(--v24-font)!important;font-variant-numeric:tabular-nums;letter-spacing:-.035em;font-weight:650!important;overflow-wrap:anywhere;line-height:1.2;}
+html body :is(#madre-modal-current,#acciones-modal-current){font-size:clamp(17px,4.7vw,25px)!important;}
+html body :is(#madre-modal-projected,#acciones-modal-projected){font-size:clamp(13px,3.8vw,18px)!important;}
+html body :is(#form-delta-madre,#form-delta-acciones) label:has(input[type=radio]){background:var(--v24-raised)!important;border:1px solid var(--v24-line)!important;box-shadow:none!important;min-height:58px;}
+html body #form-delta-madre label:has(input:checked){border-color:#b38b51!important;background:rgba(179,139,81,.10)!important;}
+html body #form-delta-acciones label:has(input:checked){border-color:#8b7ab9!important;background:rgba(139,122,185,.10)!important;}
+html body :is(#form-delta-madre,#form-delta-acciones) button[type=submit]{background:var(--v24-ink)!important;color:var(--v24-paper)!important;}
+html body :is(#list-madre-history-log,#list-acciones-history-log){max-height:clamp(120px,24dvh,240px)!important;scrollbar-width:thin;scrollbar-color:var(--v24-line) transparent;}
+html body :is(#list-madre-history-log,#list-acciones-history-log)>div{background:transparent!important;border:0!important;border-bottom:1px solid var(--v24-line)!important;border-radius:0!important;padding:12px 3px!important;gap:12px;}
+html body :is(#list-madre-history-log,#list-acciones-history-log)>div>div:first-child{min-width:0;overflow-wrap:anywhere;}
+html body :is(#list-madre-history-log,#list-acciones-history-log)>div>div:last-child{font-family:var(--v24-font)!important;font-variant-numeric:tabular-nums;flex-shrink:0;max-width:49%;overflow-wrap:anywhere;}
+html body :is(#badge-madre-log-count,#badge-acciones-log-count){background:var(--v24-raised)!important;color:var(--v24-muted)!important;padding:4px 8px!important;border-radius:99px!important;min-height:0!important;}
+@media(min-width:680px){
+ html #hero-capital-card #snapshot-action-wrap{width:max-content!important;max-width:100%!important;min-width:0!important;right:0!important;top:0!important;bottom:auto!important;z-index:20!important;margin:0!important;padding:0!important;}
+ html #hero-capital-card #btn-snapshot-trigger{width:auto!important;min-width:max-content!important;max-width:none!important;min-height:36px!important;height:auto!important;padding:8px 13px!important;display:inline-flex!important;white-space:nowrap!important;overflow:visible!important;opacity:1!important;transform:none!important;background:var(--v24-raised)!important;border:1px solid var(--v24-line)!important;color:var(--v24-muted)!important;box-shadow:none!important;}
+ html #hero-capital-card #snapshot-btn-label{display:inline!important;white-space:nowrap!important;}
+ html #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > div:first-child{padding-right:180px!important;}
+ html #hero-capital-card #hero-metrics-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;}
+ html #hero-capital-card #hero-metrics-grid .hero-metric-tile{min-width:0!important;padding:8px 3px!important;overflow:visible!important;}
+ html #hero-capital-card #hero-metrics-grid .stat-metric-number{font-size:clamp(15px,1.8vw,20px)!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.2!important;}
+ html #hero-capital-card #hero-profit-tile{grid-column:span 2!important;}
+ html #bank-cards-grid .vault-bank-card>div:first-child{position:relative!important;display:block!important;min-width:0;}
+ html #bank-cards-grid .vault-bank-card>div:first-child>div:first-child{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:7px!important;min-width:0!important;}
+ html #bank-cards-grid .vault-bank-card .vault-bank-name{display:block!important;max-width:100%;font-size:13px!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.15;}
+ html #bank-cards-grid .vault-bank-card .vault-header-right{position:absolute!important;right:0;top:0;gap:3px;}
+ html #bank-cards-grid .vault-bank-card .vault-delta-badge{width:16px!important;height:16px!important;background:transparent!important;}
+}
+@media(min-width:1200px){html #hero-capital-card #hero-metrics-grid{grid-template-columns:repeat(7,minmax(0,1fr))!important;}html #hero-capital-card #hero-profit-tile{grid-column:auto!important;}html #hero-capital-card #hero-metrics-grid .stat-metric-number{font-size:clamp(15px,1.45vw,22px)!important;}}
+@media(min-width:680px) and (max-width:850px){html #hero-capital-card #snapshot-btn-label{display:none!important;}html #hero-capital-card #btn-snapshot-trigger{width:38px!important;min-width:38px!important;padding:0!important;}html #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > div:first-child{padding-right:46px!important;}}
+@media(max-width:679px){html body :is(#modal-edit-madre,#modal-edit-acciones){align-items:safe center!important;padding:12px!important;}html body :is(#modal-edit-madre,#modal-edit-acciones)> .apple-card{max-height:calc(100dvh - 24px - env(safe-area-inset-bottom,0px))!important;}html body :is(#form-delta-madre,#form-delta-acciones) input:not([type=radio]){font-size:16px!important;}}
+</style>
+
+<style id="ledger-v24-2-integrated-editorial">
+/* Visual refinement only: existing DOM, event handlers and financial code retained. */
+:root{--v242-font:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",system-ui,sans-serif;--v242-card-shadow:0 2px 8px rgba(30,38,48,.025);}
+html.dark{--v242-card-shadow:0 2px 8px rgba(0,0,0,.12);}
+html body #app-shell :is(#view-personal,#view-prestamos){font-family:var(--v242-font)!important;font-weight:400;letter-spacing:normal;}
+html body #app-shell :is(#view-personal,#view-prestamos) :is(.font-mono,.font-sans){font-family:var(--v242-font)!important;font-variant-numeric:tabular-nums;}
+html body #app-shell :is(#view-personal,#view-prestamos) :is(.font-black,.font-extrabold){font-weight:600!important;letter-spacing:-.025em!important;}
+html body #app-shell :is(#view-personal,#view-prestamos) :is(.font-bold,h1,h2,h3,h4){font-weight:600!important;letter-spacing:-.018em!important;}
+html body #app-shell :is(#view-personal,#view-prestamos) :is(.font-medium,.font-semibold){font-weight:500!important;}
+html body #app-shell #view-personal #personal-workspace .copilot-cat-card :is(.text-sm.font-black,.text-xs.font-extrabold){font-weight:600!important;}
+html body #app-shell #view-personal #personal-workspace .copilot-cat-card .text-xs.font-extrabold{white-space:normal!important;overflow-wrap:normal;}
+html body #app-shell #view-personal #personal-workspace .copilot-cat-card{--category-tint:#8E8E93;background:color-mix(in srgb,var(--v24-paper) 94%,var(--category-tint))!important;border-color:color-mix(in srgb,var(--v24-line) 86%,var(--category-tint))!important;box-shadow:none!important;}
+html body #app-shell #view-personal #personal-workspace .copilot-cat-card[data-category="Hogar"]{--category-tint:#7565C5;}
+html body #app-shell #view-personal #personal-workspace .copilot-cat-card[data-category="Salud y Deporte"]{--category-tint:#CA6984;}
+html body #app-shell #view-personal #personal-workspace .copilot-cat-card[data-category="Compras y Otros"]{--category-tint:#A37AC1;}
+html body #app-shell #view-personal #personal-workspace .copilot-cat-card[data-category="Supermercado"]{--category-tint:#4C9D80;}
+html body #app-shell #view-personal #personal-workspace .copilot-cat-card[data-category="Comida y Ocio"]{--category-tint:#C99547;}
+html body #app-shell #view-personal #personal-workspace .copilot-cat-card[data-category="Transporte"]{--category-tint:#7299BE;}
+html.dark body #app-shell #view-personal #personal-workspace .copilot-cat-card{background:color-mix(in srgb,var(--v24-paper) 90%,var(--category-tint))!important;}
+html body #app-shell #view-personal #personal-workspace .copilot-cat-card.is-active{border-color:var(--category-tint)!important;}
+html body #app-shell #view-personal #personal-workspace .copilot-cat-card .copilot-cat-dual-track{height:6px!important;background:color-mix(in srgb,var(--v24-line) 88%,var(--category-tint))!important;}
+html body #app-shell #view-prestamos .apple-card{background:var(--v24-paper)!important;border-color:var(--v24-line)!important;box-shadow:var(--v242-card-shadow)!important;}
+html body #app-shell #view-prestamos #debtors-directory-card .grid.grid-cols-3>button{background:var(--v24-raised)!important;border-color:var(--v24-line)!important;min-width:0;}
+html body #app-shell #view-prestamos :is(#debtors-total-receivable,#debtors-total-payable,#debtors-net-balance){white-space:normal!important;overflow-wrap:anywhere;line-height:1.2;}
+html body #app-shell header :is(#tab-desktop-airtm,#tab-desktop-personal,#tab-desktop-prestamos){font-family:var(--v242-font)!important;font-weight:550!important;}
+html body #app-shell :is(#tab-desktop-airtm,#tab-desktop-personal,#tab-desktop-prestamos,.ios-bottom-tab):focus:not(:focus-visible){outline:none!important;box-shadow:none!important;}
+
+html body #app-shell #bank-cards-grid .vault-bank-card{box-shadow:var(--v242-card-shadow)!important;}
+@media(min-width:680px){
+html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row{padding-bottom:clamp(22px,3vw,40px)!important;min-height:clamp(205px,25vw,260px)!important;}
+html body #app-shell #hero-capital-card .hero-sparkline-backdrop{top:clamp(52px,6.5vw,86px)!important;left:2.5%!important;right:2.5%!important;width:95%!important;height:clamp(150px,19vw,210px)!important;opacity:.62!important;mask-image:linear-gradient(90deg,transparent 0%,#000 9%,rgba(0,0,0,.32) 34%,rgba(0,0,0,.32) 61%,#000 83%,#000 98%,transparent 100%)!important;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 9%,rgba(0,0,0,.32) 34%,rgba(0,0,0,.32) 61%,#000 83%,#000 98%,transparent 100%)!important;}
+html.dark body #app-shell #hero-capital-card .hero-sparkline-backdrop{opacity:.76!important;}
+html body #app-shell #hero-capital-card.is-privacy-active .hero-sparkline-backdrop{opacity:1!important;mask-image:linear-gradient(90deg,transparent 0%,#000 8%,#000 94%,transparent 100%)!important;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 8%,#000 94%,transparent 100%)!important;transform:none!important;}
+html body #app-shell #hero-capital-card #stat-airtm-capital-total{position:relative;z-index:2;}
+html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .flex.flex-wrap.items-baseline{padding-top:clamp(12px,2vw,24px)!important;}
+html body #app-shell #hero-capital-card > .relative.z-10.mt-5.sm\:mt-6{margin-top:5px!important;}
+html body #app-shell #bank-cards-grid .vault-bank-card{min-height:100px!important;padding:11px 13px!important;}
+html body #app-shell #bank-cards-grid .vault-bank-card .vault-bank-balance{font-size:clamp(16px,1.7vw,22px)!important;font-weight:650!important;}
+html body #app-shell #bank-cards-grid .vault-bank-card .vault-bank-name{font-weight:500!important;}
+html body #app-shell #view-personal #personal-workspace #personal-hero-card .personal-ring-shell{width:clamp(155px,19vw,220px)!important;height:clamp(155px,19vw,220px)!important;}
+html body #app-shell #view-personal #personal-hero-card #personal-disp-eur{font-size:clamp(23px,3vw,33px)!important;line-height:1.1!important;font-weight:650!important;}
+}
+@media(min-width:680px) and (max-width:1023px){
+html body #app-shell #view-personal #personal-workspace #personal-hero-card .personal-ring-shell{width:clamp(145px,22vw,185px)!important;height:clamp(145px,22vw,185px)!important;}
+html body #app-shell #hero-capital-card #hero-metrics-grid{gap:7px!important;}
+}
+@media(min-width:1024px){html body #app-shell #view-personal #personal-workspace #personal-hero-card .personal-ring-shell{width:clamp(200px,20vw,255px)!important;height:clamp(200px,20vw,255px)!important;}}
+</style>
+
+
+<style id="ledger-v24-4-final-refinement">
+/* SVG focus must never draw the rectangular bounding box of a ring segment. */
+html body #app-shell #view-personal svg .wallet-v6-ring-segment:focus{outline:none!important;box-shadow:none!important;}
+html body #app-shell #view-personal svg .wallet-v6-ring-segment:focus-visible{stroke-width:17!important;filter:drop-shadow(0 0 2px currentColor);}
+html body #app-shell #view-personal .personal-ring-shell:has(.wallet-v6-ring-segment:focus-visible){box-shadow:0 0 0 2px var(--v24-accent)!important;border-radius:50%!important;}
+/* Rounded focus indicator for keyboard, no mouse outline; fields use inset focus. */
+html body :is(#app-shell,[id^="modal-"]) :is(button,[role="button"],a[href]):not(svg *):focus{outline:none!important;}
+html body :is(#app-shell,[id^="modal-"]) :is(button,[role="button"],a[href]):not(svg *):focus-visible{box-shadow:0 0 0 2px var(--v24-paper),0 0 0 4px var(--v24-accent)!important;}
+html body :is(#app-shell,[id^="modal-"]) :is(input,textarea,select):focus{outline:none!important;}
+html body :is(#app-shell,[id^="modal-"]) :is(input,textarea,select):focus-visible{box-shadow:inset 0 0 0 2px var(--v24-accent)!important;}
+/* Fixed expense rows: keep controls and statuses, reduce redundant space. */
+html body #app-shell #view-personal #personal-fixed-expenses-list>div{padding:10px 12px!important;gap:7px!important;min-height:0!important;box-shadow:none!important;}
+html body #app-shell #view-personal #personal-fixed-expenses-list>div .line-through{text-decoration:none!important;}
+html body #app-shell #view-personal #personal-fixed-expenses-list .fixed-category-label{background:var(--v24-raised)!important;color:var(--v24-muted)!important;white-space:normal!important;overflow-wrap:anywhere;}
+html body #app-shell #view-personal #personal-fixed-expenses-list>div>div:first-child .truncate{white-space:normal!important;overflow-wrap:anywhere;}
+@media(min-width:680px){html body #app-shell #view-personal #personal-fixed-expenses-list>div>div:last-child{margin-top:0!important;padding-top:5px!important;border-top:0!important;gap:7px!important;}}
+/* Summary cards adapt to the actual sidebar width rather than viewport alone. */
+html body #app-shell #view-prestamos #debtors-directory-card{container-type:inline-size;}
+html body #app-shell #view-prestamos #debtors-directory-card .grid.grid-cols-3{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+html body #app-shell #view-prestamos #debtors-directory-card .grid.grid-cols-3>button:nth-child(3){grid-column:1/-1;grid-row:1;text-align:center;}
+html body #app-shell #view-prestamos :is(#debtors-total-receivable,#debtors-total-payable,#debtors-net-balance){font-size:clamp(12px,6cqi,20px)!important;white-space:nowrap!important;overflow-wrap:normal!important;font-variant-numeric:tabular-nums;}
+html body #app-shell #view-prestamos :is(#dossier-total-prestado,#dossier-total-pagado,#dossier-resta){white-space:pre-line!important;overflow-wrap:normal!important;line-height:1.55!important;font-size:clamp(12px,1.5vw,17px)!important;}
+html body #app-shell #view-prestamos :is(#dossier-prestado-breakdown,#dossier-pagado-breakdown,#dossier-resta-breakdown){white-space:normal!important;overflow:visible!important;text-overflow:clip!important;}
+html body #app-shell #view-prestamos button[onclick="openLiquidityCalculator()"]{width:auto!important;max-width:100%;margin-left:auto;background:var(--v24-raised)!important;color:var(--v24-ink)!important;border:1px solid var(--v24-line)!important;box-shadow:none!important;}
+html body #app-shell #view-prestamos .liquidity-bank-notice.is-today{background:color-mix(in srgb,var(--v24-paper) 94%,#269d76)!important;border-color:var(--v24-line)!important;}
+@media(max-width:679px){html body #app-shell #view-prestamos :is(#dossier-total-prestado,#dossier-total-pagado,#dossier-resta){font-size:12px!important;}}
+@media(prefers-reduced-motion:reduce){html body #app-shell .ledger-ambient-visible *{animation-duration:.01ms!important;animation-iteration-count:1!important;}}
+</style>
+
 </body>
+
 </html>
