@@ -1,0 +1,8388 @@
+/* ============================================================================
+ * Capital & Ledger — Cloud Apple Edition (app.js)
+ * Classic deferred script (compatible with file:// local open & GitHub Pages).
+ * Financial, Supabase sync, and Airtm Smart Movements logic preserved 100%.
+ * ============================================================================ */
+const __ledgerReadyQueue = [];
+function __onLedgerDOMReady(fn) {
+  if (typeof fn === 'function') __ledgerReadyQueue.push(fn);
+}
+
+
+/* --- [inline-block-1] --- */
+// Detecta la Web App instalada y la preferencia de tema oscuro antes del primer layout.
+  (function(){
+    try {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+        document.documentElement.classList.add('ios-standalone');
+      }
+      const savedTheme = localStorage.getItem('CAPITAL_LEDGER_THEME');
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    } catch(e) {}
+  })();
+
+
+/* --- [inline-block-2] --- */
+// Generador de PNG en alta resolución (180x180) para iOS Safari Home Screen
+    (function generateCupertinoAppleTouchIcon() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 180;
+      canvas.height = 180;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const grad = ctx.createLinearGradient(0, 0, 180, 180);
+      grad.addColorStop(0, '#242426');
+      grad.addColorStop(1, '#09090b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 180, 180);
+
+      ctx.fillStyle = '#1c1c1e';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 2;
+      roundRect(ctx, 28, 52, 124, 76, 14, true, true);
+
+      const cardGrad = ctx.createLinearGradient(28, 76, 152, 136);
+      cardGrad.addColorStop(0, '#007AFF');
+      cardGrad.addColorStop(1, '#34C759');
+      ctx.fillStyle = cardGrad;
+      roundRect(ctx, 28, 76, 124, 60, 14, true, false);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.beginPath();
+      ctx.arc(48, 96, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      roundRect(ctx, 62, 92, 54, 7, 3.5, true, false);
+
+      const pngData = canvas.toDataURL('image/png');
+      const iconLink = document.getElementById('dynamic-apple-icon');
+      if (iconLink) iconLink.href = pngData;
+
+      function roundRect(c, x, y, w, h, r, fill, stroke) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+        if (fill) c.fill();
+        if (stroke) c.stroke();
+      }
+    })();
+
+
+/* --- [inline-block-3] --- */
+// Protege contra SecurityError en entornos sandbox (como Canvas) donde wss:// está restringido
+    (function guardRestrictedWebSocket() {
+      const NativeWebSocket = window.WebSocket;
+      if (!NativeWebSocket) return;
+      window.__WEBSOCKET_BLOCKED__ = false;
+
+      function SafeWebSocket(url, protocols) {
+        try {
+          return protocols !== undefined
+            ? new NativeWebSocket(url, protocols)
+            : new NativeWebSocket(url);
+        } catch (err) {
+          window.__WEBSOCKET_BLOCKED__ = true;
+          const dummy = {
+            url: String(url || ''),
+            readyState: 3, // CLOSED
+            protocol: '',
+            extensions: '',
+            bufferedAmount: 0,
+            binaryType: 'blob',
+             onopen: null,
+            onerror: null,
+            onclose: null,
+            onmessage: null,
+            send: function() {},
+            close: function() {},
+            addEventListener: function() {},
+            removeEventListener: function() {},
+            dispatchEvent: function() { return false; }
+          };
+          setTimeout(() => {
+            if (typeof dummy.onclose === 'function') {
+              dummy.onclose({ code: 1006, reason: 'WebSocket disabled in sandbox', wasClean: false });
+            }
+          }, 0);
+          return dummy;
+        }
+      }
+      SafeWebSocket.CONNECTING = NativeWebSocket.CONNECTING;
+      SafeWebSocket.OPEN = NativeWebSocket.OPEN;
+      SafeWebSocket.CLOSING = NativeWebSocket.CLOSING;
+      SafeWebSocket.CLOSED = NativeWebSocket.CLOSED;
+      SafeWebSocket.prototype = NativeWebSocket.prototype;
+      window.WebSocket = SafeWebSocket;
+    })();
+
+
+/* --- [inline-block-4] --- */
+if (typeof tailwind !== "undefined") tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: [
+              '-apple-system',
+              'BlinkMacSystemFont',
+              '"SF Pro Display"',
+              '"SF Pro Text"',
+              'system-ui',
+              '"Helvetica Neue"',
+              'sans-serif'
+            ],
+            mono: ['"SF Mono"', 'ui-monospace', 'Menlo', 'monospace']
+          },
+          screens: {
+            'xs': '420px',
+            'ipad': '680px',
+            'sm': '640px',
+            'md': '768px',
+            'lg': '1024px',
+            'xl': '1280px'
+          },
+          colors: {
+            apple: {
+              blue: '#007AFF',
+              green: '#34C759',
+              orange: '#FF9500',
+              red: '#FF3B30',
+              purple: '#AF52DE',
+              indigo: '#5856D6',
+              teal: '#5AC8FA',
+              yellow: '#FFCC00',
+              pink: '#FF2D55',
+              gray: {
+                25: '#FCFCFD',
+                50: '#F9F9FB',
+                100: '#F5F5F7',
+                200: '#E8E8ED',
+                300: '#D2D2D7',
+                400: '#86868B',
+                500: '#6E6E73',
+                600: '#424245',
+                700: '#2C2C2E',
+                800: '#1C1C1E',
+                850: '#141416',
+                900: '#000000'
+              }
+            }
+          },
+          boxShadow: {
+            'ios-sm': '0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02)',
+            'ios-card': '0 8px 30px rgba(0,0,0,0.04), 0 2px 6px rgba(0,0,0,0.02)',
+            'ios-float': '0 18px 45px -10px rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.04)',
+            'ios-sheet': '0 -10px 40px rgba(0,0,0,0.22)'
+          }
+        }
+      }
+    }
+
+
+/* --- [inline-block-5] --- */
+const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_Yw2-jhL-kTAjduVe3EV5qQ_-NbUxQsB";
+    
+    const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
+    const LOCAL_STORAGE_BACKUP = 'CAPITAL_LEDGER_APPLE_LOCAL_FALLBACK_V8';
+
+    const DEFAULT_SEED = {
+      fxRates: { PEN: 3.88, USD: 1.08, lastUpdated: 'En vivo' },
+      cycleStartDay: 15,
+      cycleBudgets: { '2026-09': 600.00, '2026-10': 600.00 },
+      acciones: 300.00,
+      accionesLog: [
+        { id: 'acc_init', date: '2026-09-01', type: 'APORTE', amount: 300.00, concept: 'Saldo inicial consolidado en cartera', balanceAfter: 300.00 }
+      ],
+      capitalSolesMadre: 1365.00,
+      capitalMadreLog: [
+        { id: 'cml_init', date: '2026-09-01', type: 'APORTE', amount: 1365.00, concept: 'Fondo base de capital madre en soles', balanceAfter: 1365.00 }
+      ],
+      bcp: { pen: 1240.50, usd: 0.00, cutDay: 20 },
+      bancos: {
+        'Airtm': 920.00, 'N26': 137.00, 'Openbank': 0.00, 'BBVA': 5.00, 'Imagin': 83.00, 'Santander': 202.00,
+        'Bunq': 8.00, 'Trade': 58.00, 'Wise': 193.00, 'ING': 316.00, 'Vivid': 30.00,
+        'Sabadell': 0.00, 'Monzo': 0.00, 'BCP': 314.00, 'Interbank': 401.00
+      },
+      personalBudget: 600.00,
+      personalCategoryBudgets: {},
+      personalCategoryBudgetsByCycle: {},
+      // Gastos fijos base mensuales con Alquiler y suscripciones
+      personalFixedExpenses: [
+        { id: 100, concept: 'Alquiler', amount: 250.00, chargeDay: 1, bank: 'N26' },
+        { id: 101, concept: 'Suscripciones / iCloud', amount: 2.99, chargeDay: 5, bank: 'N26' },
+        { id: 102, concept: 'Gimnasio / Cuota', amount: 35.00, chargeDay: 1, bank: 'N26' }
+      ],
+      // Registro de cheques de pago por ciclo: { [cycleKey]: { [fixedId]: { paid: bool, paidAt: date, bank: string } } }
+      fixedExpensesCycleState: {},
+      personalExpenses: [
+        { id: 'g_149', date: '2026-09-25', amount: 12.00, concept: 'Alimentación', bank: 'Imagin' },
+        { id: 'g_148', date: '2026-09-24', amount: 30.00, concept: 'Compras y Caprichos', bank: 'N26' },
+        { id: 'g_147', date: '2026-09-24', amount: 12.50, concept: 'Alimentación', bank: 'N26' }
+      ],
+      loans: [
+        { id: 'p_98', date: '2026-09-25', person: 'Amor', notes: 'HAMBURGUESA', type: 'YO_PRESTE', currency: 'EUR', amount: 12.00, lockedRate: 1 },
+        { id: 'p_97', date: '2026-09-25', person: 'Amor', notes: 'PAGO', type: 'YO_PAGUE', currency: 'EUR', amount: 105.00, lockedRate: 1 },
+        { id: 'p_68', date: '2026-09-02', person: 'Kily', notes: 'Monitor', type: 'YO_PRESTE', currency: 'EUR', amount: 170.00, lockedRate: 1 }
+      ],
+      arqueoHistory: [
+        {
+          id: 'arq_522',
+          timestamp: '2026-09-26 00:07:36',
+          capitalTotal: 3623.47,
+          dif: 316.67,
+          gastosDia: 0.00,
+          profitHoy: 316.67,
+          fxPen: 3.88,
+          fxUsd: 1.08,
+          bancos: {
+            'Airtm': 920.0, 'N26': 137.0, 'Openbank': 0.0, 'BBVA': 5.0, 'Imagin': 83.0, 'Santander': 202.0,
+            'Bunq': 8.0, 'Trade': 58.0, 'Wise': 193.0, 'ING': 316.0, 'Vivid': 30.0,
+            'Sabadell': 0.0, 'Monzo': 0.0, 'BCP': 314.0, 'Interbank': 401.0
+          },
+          porCobrarEur: 1539.62,
+          accionesEur: 300.0,
+          capitalSolesMadre: 1365.0
+        }
+      ]
+    };
+
+    let state = JSON.parse(JSON.stringify(DEFAULT_SEED));
+    ensureBankSchema();
+    let activeContactLoanFilter = 'ALL';
+    let activeContactLoanSide = 'ALL';
+    let activeLoanCycleFilter = null; // null = periodos activos; id = periodo saldado seleccionado
+    let activeDebtorsDirectoryView = 'active';
+    let selectedCycleKey = null;
+    let cycleSelectionIsManual = false;
+    let activeTabId = 'airtm';
+
+    // Renderizador de iconos con salida rápida O(1) si no quedan nodos [data-lucide] pendientes
+    let lucideRafId = 0;
+    function refreshIcons(rootEl = null) {
+      if (!window.lucide || typeof window.lucide.createIcons !== 'function') return;
+      if (rootEl && rootEl instanceof Element) {
+        if (!rootEl.querySelector('[data-lucide]')) return;
+        try {
+          window.lucide.createIcons({ root: rootEl });
+          return;
+        } catch (e) {}
+      }
+      if (lucideRafId) cancelAnimationFrame(lucideRafId);
+      lucideRafId = requestAnimationFrame(() => {
+        lucideRafId = 0;
+        if (!document.querySelector('[data-lucide]')) return;
+        try { window.lucide.createIcons(); } catch (e) {}
+      });
+    }
+
+    // Caché en memoria de estado de logos para no reintentar URLs caídas ni repintar innecesariamente
+    const BANK_LOGO_CACHE = new Map();
+    const BANK_CUSTOM_LOGOS = {
+      BCP: 'https://joseolaya.com/wp-content/uploads/2022/01/bcp-logo.png'
+    };
+    const BANK_DOMAINS = {
+      Airtm: 'airtm.com',
+      N26: 'n26.com',
+      Openbank: 'openbank.es',
+      BBVA: 'bbva.com',
+      Imagin: 'imagin.com',
+      Santander: 'santander.com',
+      Bunq: 'bunq.com',
+      Trade: 'traderepublic.com',
+      Wise: 'wise.com',
+      ING: 'ing.es',
+      Vivid: 'vivid.money',
+      Sabadell: 'bancsabadell.com',
+      Monzo: 'monzo.com',
+      Interbank: 'interbank.pe',
+      BCP: 'bcp.com.pe'
+    };
+
+    function preloadBankLogosIdle() {
+      const preload = () => {
+        Object.keys(BANK_DOMAINS).forEach((bank) => {
+          const url = BANK_CUSTOM_LOGOS[bank] || `https://cdn.brandfetch.io/${BANK_DOMAINS[bank]}/w/128/h/128`;
+          if (BANK_LOGO_CACHE.has(bank)) return;
+          const img = new Image();
+          img.decoding = 'async';
+          img.referrerPolicy = 'no-referrer';
+          img.onload = () => BANK_LOGO_CACHE.set(bank, url);
+          img.onerror = () => {
+            const fallbackUrl = `https://www.google.com/s2/favicons?domain=${BANK_DOMAINS[bank]}&sz=128`;
+            BANK_LOGO_CACHE.set(bank, fallbackUrl);
+          };
+          img.src = url;
+        });
+      };
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(preload, { timeout: 2500 });
+      } else {
+        setTimeout(preload, 900);
+      }
+    }
+
+    function showToast(title, message, isSuccess = true) {
+      const toast = document.getElementById('toast-notify');
+      const tTitle = document.getElementById('toast-title');
+      const tMsg = document.getElementById('toast-message');
+      const tIcon = document.getElementById('toast-icon-wrapper');
+
+      if (!toast) return;
+      tTitle.innerText = title;
+      tMsg.innerText = message;
+      if (isSuccess) {
+        tIcon.className = 'w-7 h-7 rounded-xl bg-apple-green/15 text-apple-green flex items-center justify-center';
+        tIcon.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i>';
+      } else {
+        tIcon.className = 'w-7 h-7 rounded-xl bg-apple-orange/15 text-apple-orange flex items-center justify-center';
+        tIcon.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i>';
+      }
+      refreshIcons(tIcon);
+
+      toast.classList.remove('translate-y-[-100px]', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-[-100px]', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3500);
+    }
+
+    function setCloudStatus(isOnline, text = "En línea") {
+      const pill = document.getElementById('cloud-status-pill');
+      const label = document.getElementById('cloud-status-label');
+      if (!pill || !label) return;
+
+      if (isOnline) {
+        pill.className = "inline-flex items-center gap-1 text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-apple-green/10 text-apple-green border border-apple-green/20";
+        label.innerText = text;
+      } else {
+        pill.className = "inline-flex items-center gap-1 text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-apple-orange/10 text-apple-orange border border-apple-orange/20";
+        label.innerText = text;
+      }
+    }
+
+    function formatEUR(val) {
+      return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' }).format(Number(val) || 0);
+    }
+    function formatPEN(val) {
+      return `S/. ${new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }).format(Number(val) || 0)}`;
+    }
+    function formatUSD(val) {
+      return `$ ${(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    function escapeHTML(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+    function formatNativeCurrencyBreakdown(eur, pen, usd) {
+      const parts = [];
+      if (Math.abs(eur || 0) >= 0.005) parts.push(formatEUR(eur));
+      if (Math.abs(pen || 0) >= 0.005) parts.push(formatPEN(pen));
+      if (Math.abs(usd || 0) >= 0.005) parts.push(formatUSD(usd));
+      return parts.length ? parts.join(' + ') : formatEUR(0);
+    }
+
+    async function fetchLiveFxRates(notifyUser = false) {
+      const dot = document.getElementById('fx-indicator-dot');
+      if (dot) dot.classList.add('animate-spin');
+
+      try {
+        const response = await fetch('https://open.er-api.com/v6/latest/EUR');
+        if (response.ok) {
+          const data = await response.json();
+          if (data && data.rates) {
+            state.fxRates.PEN = Number((parseFloat(data.rates.PEN) || 3.88).toFixed(4));
+            state.fxRates.USD = Number((parseFloat(data.rates.USD) || 1.08).toFixed(4));
+            state.fxRates.lastUpdated = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            updateFxUI();
+            if (notifyUser) {
+              showToast("Tipo de Cambio Verificado", `1€ = ${state.fxRates.PEN.toFixed(2)} S/. | ${state.fxRates.USD.toFixed(2)} $`, true);
+            }
+            return state.fxRates;
+          }
+        }
+      } catch (err) {
+        console.warn("Fallo temporal de API FX, usando tasa cached:", err);
+      } finally {
+        if (dot) dot.classList.remove('animate-spin');
+      }
+      updateFxUI();
+      return state.fxRates;
+    }
+
+    function updateFxUI() {
+      const pen = state.fxRates?.PEN || 3.88;
+      const usd = state.fxRates?.USD || 1.08;
+
+      const headPen = document.getElementById('header-fx-pen');
+      const headUsd = document.getElementById('header-fx-usd');
+      if (headPen) headPen.innerText = `${pen.toFixed(2)} S/.`;
+      if (headUsd) headUsd.innerText = `${usd.toFixed(2)} $`;
+
+      const preview = document.getElementById('loan-live-rate-preview');
+      if (preview) {
+        preview.innerHTML = `<span>1€ = ${pen.toFixed(2)} S/. | ${usd.toFixed(2)} $</span><span class="w-2 h-2 rounded-full bg-apple-green cloud-pulse"></span>`;
+      }
+    }
+
+    // Orden visual fijo: Airtm siempre aparece primero en Bóvedas/Cuentas y editores.
+    const BANK_ORDER = [
+      'Airtm', 'N26', 'Openbank', 'BBVA', 'Imagin', 'Santander', 'Bunq',
+      'Trade', 'Wise', 'ING', 'Vivid', 'Sabadell', 'Monzo', 'BCP', 'Interbank'
+    ];
+
+    function getOrderedBankNames(source = state.bancos) {
+      const data = source || {};
+      const known = BANK_ORDER.filter(name => Object.prototype.hasOwnProperty.call(data, name));
+      const extra = Object.keys(data).filter(name => !BANK_ORDER.includes(name));
+      return [...known, ...extra];
+    }
+
+    // Migración ligera: versiones anteriores no tenían Openbank.
+    // Se inicializa en 0 sin alterar ningún saldo existente.
+    function ensureBankSchema() {
+      if (!state.bancos) state.bancos = {};
+      if (state.bancos['Openbank'] === undefined) state.bancos['Openbank'] = 0;
+      if (state.bancos['Sabadell'] === undefined) state.bancos['Sabadell'] = 0;
+      if (state.bancos['Monzo'] === undefined) state.bancos['Monzo'] = 0;
+      return state.bancos;
+    }
+
+    let realtimeSyncTimer = null;
+    let isPersistingArqueoMetrics = false;
+
+    function scheduleRealtimeCloudSync() {
+      if (realtimeSyncTimer) clearTimeout(realtimeSyncTimer);
+      realtimeSyncTimer = setTimeout(() => {
+        realtimeSyncTimer = null;
+        if (isPersistingArqueoMetrics) return;
+        syncAllFromCloud().catch(err => console.warn('Sincronización Realtime:', err));
+      }, 450);
+    }
+
+    async function syncAllFromCloud(manualTrigger = false) {
+      if (!supabaseClient) {
+        setCloudStatus(false, "Offline / Local");
+        return;
+      }
+
+      const syncIcon = document.getElementById('sync-icon');
+      if (syncIcon) syncIcon.classList.add('animate-spin');
+
+      try {
+        // Consultas paralelas asíncronas en segundo plano para no bloquear el hilo principal ni encadenar 4 esperas de red
+        const [
+          { data: configRows, error: configError },
+          { data: gastosRows, error: gastosError },
+          { data: prestamosRows, error: prestamosError },
+          { data: arqueosRows, error: arqueosError }
+        ] = await Promise.all([
+          supabaseClient.from('app_config').select('*'),
+          supabaseClient.from('gastos').select('*').order('fecha', { ascending: false }),
+          supabaseClient.from('prestamos').select('*').order('fecha', { ascending: false }),
+          supabaseClient.from('arqueos').select('*').order('fecha', { ascending: false })
+        ]);
+        if (configError) throw configError;
+
+        // app_config es la configuración principal. Si todavía no existe
+        // (por ejemplo, después de migrar el Excel por primera vez), más abajo
+        // reconstruimos el estado actual directamente desde el último arqueo.
+        let hasCloudMainState = false;
+        if (configRows && configRows.length > 0) {
+          const mainState = configRows.find(r => r.key === 'main_state');
+          if (mainState && mainState.value) {
+            hasCloudMainState = true;
+            state.bancos = mainState.value.bancos || state.bancos;
+            if (state.bancos['Sabadell'] === undefined) state.bancos['Sabadell'] = 0.00;
+            if (state.bancos['Monzo'] === undefined) state.bancos['Monzo'] = 0.00;
+            if (state.bancos['Openbank'] === undefined) state.bancos['Openbank'] = 0.00;
+            state.acciones = mainState.value.acciones !== undefined ? mainState.value.acciones : state.acciones;
+            state.accionesLog = mainState.value.accionesLog || state.accionesLog || [];
+            state.capitalSolesMadre = mainState.value.capitalSolesMadre || state.capitalSolesMadre;
+            state.capitalMadreLog = mainState.value.capitalMadreLog || state.capitalMadreLog || [];
+            state.personalBudget = mainState.value.personalBudget || state.personalBudget;
+            state.cycleStartDay = mainState.value.cycleStartDay || state.cycleStartDay;
+            state.cycleBudgets = mainState.value.cycleBudgets || state.cycleBudgets;
+            state.personalFixedExpenses = mainState.value.personalFixedExpenses || state.personalFixedExpenses;
+            state.fixedExpensesCycleState = mainState.value.fixedExpensesCycleState || state.fixedExpensesCycleState || {};
+            if (mainState.value.personalCategoryBudgets && typeof mainState.value.personalCategoryBudgets === 'object') {
+              state.personalCategoryBudgets = mainState.value.personalCategoryBudgets;
+              try { localStorage.setItem(PERSONAL_BUDGET_STORAGE_KEY, JSON.stringify(state.personalCategoryBudgets)); } catch (_) {}
+            }
+            if (mainState.value.personalCategoryBudgetsByCycle && typeof mainState.value.personalCategoryBudgetsByCycle === 'object') {
+              state.personalCategoryBudgetsByCycle = mainState.value.personalCategoryBudgetsByCycle;
+            }
+            if (mainState.value.dailyOpeningBaseline && typeof mainState.value.dailyOpeningBaseline === 'object') {
+              state.dailyOpeningBaseline = mainState.value.dailyOpeningBaseline;
+              try { localStorage.setItem('CAPITAL_LEDGER_DAILY_OPENING_V1', JSON.stringify(state.dailyOpeningBaseline)); } catch (_) {}
+            }
+            state.bcp = mainState.value.bcp || state.bcp;
+          }
+        }
+
+        if (gastosError) throw gastosError;
+
+        if (Array.isArray(gastosRows)) {
+          state.personalExpenses = gastosRows.map(g => ({
+            id: g.id,
+            date: g.fecha,
+            amount: parseFloat(g.monto) || 0,
+            concept: g.concepto || 'Gasto',
+            bank: g.banco || 'N26',
+            autoDebit: !!g.descontar_cuenta,
+            debitAmount: parseFloat(g.monto_debitado) || (g.descontar_cuenta ? (parseFloat(g.monto) || 0) : 0)
+          }));
+        }
+
+        if (prestamosError) throw prestamosError;
+
+        if (Array.isArray(prestamosRows)) {
+          state.loans = prestamosRows.map(p => ({
+            id: p.id,
+            date: p.fecha,
+            person: p.persona,
+            notes: p.asunto,
+            type: (p.categoria === 'Yo presté' || p.categoria === 'Le presté') ? 'YO_PRESTE' : ((p.categoria === 'Me pagaron' || p.categoria === 'Me devolvió') ? 'ME_PAGARON' : ((p.categoria === 'Me prestaron' || p.categoria === 'Me prestó') ? 'ME_PRESTARON' : 'YO_PAGUE')),
+            currency: p.moneda || 'EUR',
+            amount: parseFloat(p.monto) || 0,
+            lockedRate: p.moneda === 'PEN' ? 3.88 : (p.moneda === 'USD' ? 1.08 : 1)
+          }));
+        }
+
+        if (arqueosError) throw arqueosError;
+
+        if (arqueosRows) {
+          // La respuesta de Supabase es la fuente de verdad: si no hay filas,
+          // también debemos vaciar el estado local para que una fila borrada
+          // no reaparezca después de sincronizar.
+          state.arqueoHistory = arqueosRows.map(a => ({
+            id: a.id,
+            timestamp: a.fecha,
+            capitalTotal: parseFloat(a.suma) || 0,
+            dif: parseFloat(a.dif) || 0,
+            gastosDia: parseFloat(a.gasto_personal_dia) || 0,
+            profitHoy: parseFloat(a.profit) || 0,
+            fxPen: 3.88,
+            fxUsd: 1.08,
+            bancos: {
+              'Airtm': parseFloat(a.airtm) || 0,
+              'N26': parseFloat(a.n26) || 0,
+              'Openbank': parseFloat(a.openbank) || 0,
+              'BBVA': parseFloat(a.bbva) || 0,
+              'Imagin': parseFloat(a.imagin) || 0,
+              'Santander': parseFloat(a.santander) || 0,
+              'Bunq': parseFloat(a.bunq) || 0,
+              'Trade': parseFloat(a.trade) || 0,
+              'Wise': parseFloat(a.wise) || 0,
+              'ING': parseFloat(a.ing) || 0,
+              'Vivid': parseFloat(a.vivid) || 0,
+              'Sabadell': parseFloat(a.sabadell) || 0,
+              'Monzo': parseFloat(a.monzo) || 0,
+              'BCP': parseFloat(a.bcp) || 0,
+              'Interbank': parseFloat(a.interbank) || 0
+            },
+            porCobrarEur: parseFloat(a.por_cobrar) || 0,
+            accionesEur: parseFloat(a.acciones) || 0,
+            capitalSolesMadre: parseFloat(a.capital_soles) || 1365
+          }));
+
+          // Si aún no existe app_config/main_state, el último arqueo de
+          // Supabase es la fuente de verdad para arrancar en cualquier
+          // dispositivo nuevo. Así el móvil no depende del localStorage del PC.
+          if (!hasCloudMainState && state.arqueoHistory.length > 0) {
+            const latest = [...state.arqueoHistory]
+              .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))[0];
+            if (latest) {
+              state.bancos = { ...(latest.bancos || {}) };
+              state.acciones = Number(latest.accionesEur || 0);
+              state.capitalSolesMadre = Number(latest.capitalSolesMadre || state.capitalSolesMadre || 1365);
+              if (state.bancos['Sabadell'] === undefined) state.bancos['Sabadell'] = 0;
+      if (state.bancos['Monzo'] === undefined) state.bancos['Monzo'] = 0;
+              if (state.bancos['Openbank'] === undefined) state.bancos['Openbank'] = 0;
+
+              // Creamos también main_state para que a partir de ahora PC,
+              // iPhone e iPad compartan exactamente el mismo estado base.
+              await supabaseClient.from('app_config').upsert({
+                key: 'main_state',
+                value: {
+                  bancos: state.bancos,
+                  acciones: state.acciones,
+                  accionesLog: state.accionesLog || [],
+                  capitalSolesMadre: state.capitalSolesMadre,
+                  capitalMadreLog: state.capitalMadreLog || [],
+                  personalBudget: state.personalBudget,
+                  cycleStartDay: state.cycleStartDay,
+                  cycleBudgets: state.cycleBudgets,
+                  personalFixedExpenses: state.personalFixedExpenses,
+                  fixedExpensesCycleState: state.fixedExpensesCycleState || {},
+                  bcp: state.bcp
+                }
+              });
+            }
+          }
+        }
+
+        // Primero reconstruimos y PINTAMOS el estado real de Supabase.
+        // No esperamos a actualizar fila por fila la tabla arqueos, porque eso
+        // hacía que en iPhone se viera el estado inicial/antiguo durante varios
+        // segundos y que pareciera que los datos aparecían solo al cambiar de pestaña.
+        recalculateArqueoMetrics();
+        if (typeof __syncTodayOpeningBaselineFromCloud === 'function') {
+          __syncTodayOpeningBaselineFromCloud();
+        }
+        localStorage.setItem(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
+        setCloudStatus(true, "En línea");
+
+        // Renderizamos primero la pestaña activa para respuesta inmediata en iPhone
+        if (activeTabId === 'airtm') {
+          renderAirtmModule();
+          requestAnimationFrame(() => { renderPersonalModule(); renderLoansModule(); });
+        } else if (activeTabId === 'personal') {
+          renderPersonalModule();
+          requestAnimationFrame(() => { renderAirtmModule(); renderLoansModule(); });
+        } else {
+          renderLoansModule();
+          requestAnimationFrame(() => { renderAirtmModule(); renderPersonalModule(); });
+        }
+
+        // Las métricas se recalculan en memoria para mostrar el valor correcto.
+        // No escribimos de vuelta aquí: hacerlo en cada sincronización provoca
+        // un bucle Realtime (UPDATE -> sync -> UPDATE -> ...).
+
+        if (manualTrigger) {
+          showToast("Nube Actualizada", "Todos los datos están al día con Supabase.", true);
+        }
+
+        if (manualTrigger && syncIcon) {
+          syncIcon.classList.remove('sync-success');
+          void syncIcon.offsetWidth;
+          syncIcon.classList.add('sync-success');
+          setTimeout(() => syncIcon.classList.remove('sync-success'), 500);
+        }
+        return true;
+      } catch (err) {
+        console.warn("Sincronización fallback local:", err);
+        setCloudStatus(false, navigator.onLine ? "Error de nube" : "Sin conexión");
+        if (manualTrigger || !navigator.onLine) showToast('No se pudo sincronizar', navigator.onLine ? 'La nube rechazó la operación o no respondió. Tus datos locales se conservan; vuelve a sincronizar.' : 'No hay cobertura. Los cambios en la nube quedan pendientes hasta recuperar conexión.', false);
+        return false;
+      } finally {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+      }
+    }
+
+    async function saveGlobalConfigToCloud() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
+        if (!supabaseClient) return;
+
+        const configPayload = {
+          bancos: state.bancos,
+          acciones: state.acciones,
+          accionesLog: state.accionesLog,
+          capitalSolesMadre: state.capitalSolesMadre,
+          capitalMadreLog: state.capitalMadreLog,
+          personalBudget: state.personalBudget,
+          cycleStartDay: state.cycleStartDay,
+          cycleBudgets: state.cycleBudgets,
+          personalFixedExpenses: state.personalFixedExpenses,
+          fixedExpensesCycleState: state.fixedExpensesCycleState,
+          personalCategoryBudgets: state.personalCategoryBudgets || {},
+          personalCategoryBudgetsByCycle: state.personalCategoryBudgetsByCycle || {},
+          dailyOpeningBaseline: state.dailyOpeningBaseline || null,
+          bcp: state.bcp
+        };
+
+        await supabaseClient.from('app_config').upsert({
+          key: 'main_state',
+          value: configPayload
+        });
+      } catch (e) {
+        console.warn("No se pudo guardar la configuración en la nube:", e);
+      }
+    }
+
+    function setupSupabaseRealtime() {
+      if (!supabaseClient) return;
+
+      // Si el entorno bloquea WebSockets (ej. vista previa en Canvas), usamos sincronización HTTP periódica silenciosa
+      const isSandboxedPreview = window.__WEBSOCKET_BLOCKED__ || (function() {
+        try {
+          return window.self !== window.top && /scf\.usercontent\.goog|googleusercontent\.com/i.test(window.location.hostname);
+        } catch (e) {
+          return true;
+        }
+      })();
+
+      if (isSandboxedPreview) {
+        setCloudStatus(true, "En línea (REST)");
+        if (!window.__supabasePollingInterval) {
+          window.__supabasePollingInterval = setInterval(() => {
+            if (!document.hidden && navigator.onLine && !isPersistingArqueoMetrics) {
+              syncAllFromCloud(false).catch(() => {});
+            }
+          }, 25000);
+        }
+        return;
+      }
+
+      try {
+        supabaseClient
+          .channel('schema-db-changes')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'gastos' }, scheduleRealtimeCloudSync)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'prestamos' }, scheduleRealtimeCloudSync)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'arqueos' }, scheduleRealtimeCloudSync)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'app_config' }, scheduleRealtimeCloudSync)
+          .subscribe((status) => {
+            if (status === 'SUBSCRUBED' || status === 'SUBSCRIBED') {
+              setCloudStatus(true, "En línea");
+            }
+          });
+      } catch (err) {
+        console.warn("Realtime WebSocket no disponible, usando REST:", err);
+        setCloudStatus(true, "En línea (REST)");
+      }
+    }
+
+    function calculateConsolidatedLoansNetEUR() {
+      // Cada moneda se suma y se resta estrictamente en su propia divisa,
+      // y solo el saldo neto de cada moneda se convierte a EUR para el Capital Total.
+      let netEur = 0;
+      let netPen = 0;
+      let netUsd = 0;
+      const curPenRate = state.fxRates?.PEN || 3.88;
+      const curUsdRate = state.fxRates?.USD || 1.08;
+
+      (state.loans || []).forEach(l => {
+        const factor = (l.type === 'YO_PRESTE' || l.type === 'YO_PAGUE') ? 1 : -1;
+        const amt = Number(l.amount || 0) * factor;
+        if (l.currency === 'PEN') netPen += amt;
+        else if (l.currency === 'USD') netUsd += amt;
+        else netEur += amt;
+      });
+
+      return netEur + (netPen / curPenRate) + (netUsd / curUsdRate);
+    }
+
+    // ==========================================================
+    // CONSOLIDACIÓN FINANCIERA — FUENTE ÚNICA DE VERDAD
+    // Airtm es una cuenta operativa separada y NO forma parte
+    // de la suma de bancos EUR. BCP + Interbank son PEN.
+    // ==========================================================
+    const EURO_BANK_KEYS = ['N26', 'Openbank', 'BBVA', 'Imagin', 'Santander', 'Bunq', 'Trade', 'Wise', 'ING', 'Vivid', 'Sabadell', 'Monzo'];
+    const PEN_BANK_KEYS = ['BCP', 'Interbank'];
+
+    function getBankBalance(bankName, source = state.bancos) {
+      return Number((source && source[bankName]) || 0);
+    }
+
+    function calculateAirtmBalance(source = state.bancos) {
+      return getBankBalance('Airtm', source);
+    }
+
+    function calculateTotalBancosEuro(source = state.bancos) {
+      return EURO_BANK_KEYS.reduce((sum, key) => sum + getBankBalance(key, source), 0);
+    }
+
+    function calculateTotalBancosSoles(source = state.bancos) {
+      return PEN_BANK_KEYS.reduce((sum, key) => sum + getBankBalance(key, source), 0);
+    }
+
+    // Convierte el bloque PEN a EUR descontando el capital madre reservado.
+    function calculateSolesAdjustmentEUR(bancosSoles, capitalMadre, fx) {
+      const safeFx = Number(fx) > 0 ? Number(fx) : 3.88;
+      return (Number(bancosSoles || 0) - Number(capitalMadre || 0)) / safeFx;
+    }
+
+    // Misma fórmula patrimonial que usa el Excel:
+    // Bancos EUR (sin Airtm) + Airtm + Acciones + Neto préstamos
+    // + (BCP + Interbank - Capital Madre) / FX PEN.
+    // Esta función es la única fuente de verdad para el capital vivo y
+    // para recalcular un snapshot editado.
+    function calculateCapitalFromComponents({ bancos, acciones = 0, loansEur = 0, capitalMadre = 1365, fx = 3.88 }) {
+      const bancosEur = calculateTotalBancosEuro(bancos);
+      const airtm = calculateAirtmBalance(bancos);
+      const bancosSoles = calculateTotalBancosSoles(bancos);
+      const solesAdjustment = calculateSolesAdjustmentEUR(bancosSoles, capitalMadre, fx);
+      return bancosEur + airtm + Number(acciones || 0) + Number(loansEur || 0) + solesAdjustment;
+    }
+
+    // Calcula el total de gastos fijos pendientes de pago en el ciclo actual
+    function calculatePendingFixedExpensesSum(cycleKey) {
+      const cycState = (state.fixedExpensesCycleState && state.fixedExpensesCycleState[cycleKey]) || {};
+      let pendingSum = 0;
+      (state.personalFixedExpenses || []).forEach(f => {
+        const isPaid = cycState[f.id] && cycState[f.id].paid;
+        if (!isPaid) {
+          pendingSum += Number(f.amount || 0);
+        }
+      });
+      return pendingSum;
+    }
+
+    function calculateLiveCapitalTotal() {
+      const fx = (state.fxRates?.PEN && state.fxRates.PEN > 0) ? state.fxRates.PEN : 3.88;
+      return calculateCapitalFromComponents({
+        bancos: state.bancos,
+        acciones: state.acciones || 0,
+        loansEur: calculateConsolidatedLoansNetEUR(),
+        capitalMadre: Number(state.capitalSolesMadre || 1365),
+        fx
+      });
+    }
+
+    function getExpensesForDate(dateStr) {
+      const target = String(dateStr || '').slice(0, 10);
+      let sum = 0;
+      (state.personalExpenses || []).forEach(e => {
+        const expenseDate = String(e.date || '').slice(0, 10);
+        if (expenseDate === target) {
+          sum += Number(e.amount || 0);
+        }
+      });
+      return Number(sum.toFixed(2));
+    }
+
+    // Gastos que deben quedar asociados al siguiente cierre registrado.
+    // Si hubo días sin Arqueo, los gastos de esos días no se pierden: se
+    // incorporan al siguiente cierre disponible. Si el cierre es del mismo
+    // día que el anterior, solo se toma ese día.
+    function getExpensesForArqueoClosure(dateStr, previousClosureDateStr = null) {
+      const target = String(dateStr || '').slice(0, 10);
+      const previous = previousClosureDateStr ? String(previousClosureDateStr).slice(0, 10) : '';
+      let sum = 0;
+
+      (state.personalExpenses || []).forEach(e => {
+        const expenseDate = String(e.date || '').slice(0, 10);
+        if (!expenseDate || expenseDate > target) return;
+        if (previous && expenseDate <= previous) return;
+        sum += Number(e.amount || 0);
+      });
+
+      return Number(sum.toFixed(2));
+    }
+
+    // =========================================================================
+    // CIERRE Y REFERENCIA DIARIA NATURAL (00:00 – 23:59) PARA "PROFIT HOY"
+    // Compara estrictamente frente al último arqueo del día natural anterior
+    // (o el primer arqueo de hoy / apertura 00:00 de hoy si ayer no hubo arqueo),
+    // evitando arrastrar variaciones o gastos de días/semanas anteriores.
+    // =========================================================================
+    const DAILY_OPENING_BASELINE_KEY = 'CAPITAL_LEDGER_DAILY_OPENING_V1';
+
+    function __getLocalDayAndYesterdayISO(now = new Date()) {
+      const pad = (n) => String(n).padStart(2, '0');
+      const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12, 0, 0);
+      const yesterdayStr = `${y.getFullYear()}-${pad(y.getMonth() + 1)}-${pad(y.getDate())}`;
+      return { todayStr, yesterdayStr };
+    }
+
+    function __readDailyOpeningBaseline() {
+      if (state.dailyOpeningBaseline && typeof state.dailyOpeningBaseline === 'object' && state.dailyOpeningBaseline.date) {
+        return state.dailyOpeningBaseline;
+      }
+      try {
+        const raw = localStorage.getItem(DAILY_OPENING_BASELINE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && parsed.date) {
+            state.dailyOpeningBaseline = parsed;
+            return parsed;
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function __writeDailyOpeningBaseline(obj) {
+      state.dailyOpeningBaseline = obj;
+      try {
+        localStorage.setItem(DAILY_OPENING_BASELINE_KEY, JSON.stringify(obj));
+      } catch (_) {}
+      return obj;
+    }
+
+    function __ensureTodayOpeningBaseline(liveCap = null) {
+      const { todayStr } = __getLocalDayAndYesterdayISO(new Date());
+      const cur = __readDailyOpeningBaseline();
+      if (cur && cur.date === todayStr && Number.isFinite(Number(cur.capital))) {
+        return cur;
+      }
+      const cap = liveCap !== null ? Number(liveCap) : calculateLiveCapitalTotal();
+      return __writeDailyOpeningBaseline({
+        date: todayStr,
+        capital: Number(cap.toFixed(2)),
+        bancos: { ...(state.bancos || {}) },
+        locked: false,
+        cloudSynced: false,
+        updatedAt: new Date().toISOString()
+      });
+    }
+
+    function __syncTodayOpeningBaselineFromCloud() {
+      const { todayStr } = __getLocalDayAndYesterdayISO(new Date());
+      const cap = calculateLiveCapitalTotal();
+      const cur = __readDailyOpeningBaseline();
+      if (!cur || cur.date !== todayStr) {
+        __writeDailyOpeningBaseline({
+          date: todayStr,
+          capital: Number(cap.toFixed(2)),
+          bancos: { ...(state.bancos || {}) },
+          locked: false,
+          cloudSynced: true,
+          updatedAt: new Date().toISOString()
+        });
+      } else if (!cur.locked && !cur.cloudSynced) {
+        __writeDailyOpeningBaseline({
+          ...cur,
+          capital: Number(cap.toFixed(2)),
+          bancos: { ...(state.bancos || {}) },
+          cloudSynced: true,
+          updatedAt: new Date().toISOString()
+        });
+      }
+    }
+
+    function __lockTodayOpeningBaseline() {
+      const { todayStr } = __getLocalDayAndYesterdayISO(new Date());
+      const cur = __ensureTodayOpeningBaseline();
+      if (cur && cur.date === todayStr && !cur.locked) {
+        __writeDailyOpeningBaseline({
+          ...cur,
+          locked: true,
+          lockedAt: new Date().toISOString()
+        });
+      }
+    }
+    window.__lockTodayOpeningBaseline = __lockTodayOpeningBaseline;
+
+    function __computeTodayDailyReference(capitalTotal) {
+      const { todayStr, yesterdayStr } = __getLocalDayAndYesterdayISO(new Date());
+      const historySorted = [...(state.arqueoHistory || [])]
+        .sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
+
+      const yesterdaySnapshots = historySorted.filter(item => getArqueoDateOnly(item.timestamp) === yesterdayStr);
+      const lastYesterdaySnap = yesterdaySnapshots.length ? yesterdaySnapshots[yesterdaySnapshots.length - 1] : null;
+      const todaySnapshots = historySorted.filter(item => getArqueoDateOnly(item.timestamp) === todayStr);
+      const firstTodaySnap = todaySnapshots.length ? todaySnapshots[0] : null;
+      const openingBaseline = __ensureTodayOpeningBaseline(capitalTotal);
+
+      let refCapital = capitalTotal;
+      let refBancos = openingBaseline?.bancos || state.bancos || {};
+      let refTimestamp = '';
+      let source = 'opening';
+
+      if (lastYesterdaySnap) {
+        // 1. Prioridad máxima: último arqueo/cierre registrado del día natural anterior
+        refCapital = Number(lastYesterdaySnap.capitalTotal || 0);
+        refBancos = lastYesterdaySnap.bancos || {};
+        refTimestamp = String(lastYesterdaySnap.timestamp || '');
+        source = 'yesterday_close';
+      } else if (firstTodaySnap) {
+        // 2. Si ayer no hubo arqueo: apertura bloqueada hoy antes del primer snapshot, o el primer arqueo de hoy
+        const firstTs = String(firstTodaySnap.timestamp || '').replace(' ', 'T');
+        if (openingBaseline && openingBaseline.date === todayStr && openingBaseline.locked && openingBaseline.lockedAt && openingBaseline.lockedAt < firstTs) {
+          refCapital = Number(openingBaseline.capital || 0);
+          refBancos = openingBaseline.bancos || {};
+          source = 'today_locked_opening';
+        } else {
+          refCapital = Number(firstTodaySnap.capitalTotal || 0);
+          refBancos = firstTodaySnap.bancos || {};
+          refTimestamp = String(firstTodaySnap.timestamp || '');
+          source = 'today_first_arqueo';
+        }
+      } else if (openingBaseline && openingBaseline.date === todayStr) {
+        // 3. Ni ayer ni hoy tienen arqueo aún: apertura 00:00 de hoy (0,00 € si hoy no ha habido movimientos)
+        refCapital = Number(openingBaseline.capital ?? capitalTotal);
+        refBancos = openingBaseline.bancos || {};
+        source = 'today_opening';
+      }
+
+      // Gastos estrictamente del día natural actual (00:00 a 23:59)
+      let gastosHoy = 0;
+      const refTimeClean = source === 'today_first_arqueo' ? refTimestamp.replace('T', ' ').slice(0, 16) : '';
+      (state.personalExpenses || []).forEach(e => {
+        const rawDate = String(e.date || e.fecha || '');
+        if (rawDate.slice(0, 10) !== todayStr) return;
+        if (refTimeClean && rawDate.length >= 16) {
+          const expClean = rawDate.replace('T', ' ').slice(0, 16);
+          if (expClean <= refTimeClean) return;
+        }
+        gastosHoy += Number(e.amount || 0);
+      });
+      gastosHoy = Number(gastosHoy.toFixed(2));
+
+      const variacionHoy = Number((capitalTotal - refCapital).toFixed(2));
+      const rawProfit = Number((variacionHoy + gastosHoy).toFixed(2));
+      const profitHoy = Math.abs(rawProfit) < 0.005 ? 0 : rawProfit;
+
+      return { todayStr, profitHoy, refCapital, refBancos, source };
+    }
+    window.__computeTodayDailyReference = __computeTodayDailyReference;
+
+    // Vigilancia ligera de cambio de día natural (00:00) si la app queda abierta
+    let __lastObservedCalendarDay = __getLocalDayAndYesterdayISO(new Date()).todayStr;
+    const __checkMidnightRollover = () => {
+      const nowDay = __getLocalDayAndYesterdayISO(new Date()).todayStr;
+      if (nowDay !== __lastObservedCalendarDay) {
+        __lastObservedCalendarDay = nowDay;
+        __ensureTodayOpeningBaseline();
+        if (typeof renderAirtmModule === 'function') renderAirtmModule();
+      }
+    };
+    setInterval(__checkMidnightRollover, 60000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') __checkMidnightRollover();
+    }, { passive: true });
+
+    // ==========================================================
+    // MODULE 1: ARQUEOS & AIRTM
+    // ==========================================================
+    // Último snapshot anterior al estado actual. Solo se usa para mostrar
+    // la referencia numérica pequeña de Airtm / Bancos EUR / Bancos PEN.
+    function renderAirtmModule() {
+      const capitalTotal = calculateLiveCapitalTotal();
+      const airtm = calculateAirtmBalance();
+      const totalBancos = calculateTotalBancosEuro();
+      const bancosSoles = calculateTotalBancosSoles();
+      const loansEur = calculateConsolidatedLoansNetEUR();
+      const capMadre = Number(state.capitalSolesMadre || 1365);
+      const difMadre = capMadre - bancosSoles;
+
+      const cyc = calculatePersonalCycle();
+      const pendingFijos = calculatePendingFixedExpensesSum(cyc.activeKey);
+
+      const statCap = document.getElementById('stat-airtm-capital-total');
+      if (statCap) animateNumericValue(statCap, capitalTotal, formatEUR);
+
+      const statAirtm = document.getElementById('stat-airtm-balance');
+      if (statAirtm) animateNumericValue(statAirtm, airtm, formatEUR);
+
+      const statTotalBancos = document.getElementById('stat-total-bancos');
+      if (statTotalBancos) animateNumericValue(statTotalBancos, totalBancos, formatEUR);
+
+      const statBancosSoles = document.getElementById('stat-total-bancos-soles');
+      if (statBancosSoles) animateNumericValue(statBancosSoles, bancosSoles, formatPEN, 560);
+
+      const statAcc = document.getElementById('stat-acciones');
+      if (statAcc) animateNumericValue(statAcc, state.acciones || 0, formatEUR);
+
+      const statAccCount = document.getElementById('stat-acciones-count');
+      if (statAccCount) statAccCount.innerText = `${(state.accionesLog || []).length} movs registrados`;
+
+      const statLoans = document.getElementById('stat-loans-to-capital');
+      if (statLoans) animateNumericValue(statLoans, loansEur, formatEUR);
+
+      const statCapSoles = document.getElementById('stat-capital-soles');
+      if (statCapSoles) animateNumericValue(statCapSoles, capMadre, formatPEN, 560);
+
+      const statMadreCount = document.getElementById('stat-madre-count');
+      if (statMadreCount) statMadreCount.innerText = `${(state.capitalMadreLog || []).length} movs registrados`;
+
+      // Actualizar barra de distribución patrimonial estilo Apple Wallet
+      const positiveTotal = Math.max(1, Math.max(0, airtm) + Math.max(0, totalBancos) + Math.max(0, loansEur) + Math.max(0, state.acciones || 0));
+      const pAirtm = Math.max(3, Math.round((Math.max(0, airtm) / positiveTotal) * 100));
+      const pEur = Math.max(3, Math.round((Math.max(0, totalBancos) / positiveTotal) * 100));
+      const pLoans = Math.max(3, Math.round((Math.max(0, loansEur) / positiveTotal) * 100));
+      const pAcc = Math.max(3, Math.round((Math.max(0, state.acciones || 0) / positiveTotal) * 100));
+
+      const segAirtm = document.getElementById('alloc-seg-airtm');
+      const segEur = document.getElementById('alloc-seg-eur');
+      const segLoans = document.getElementById('alloc-seg-loans');
+      const segAcc = document.getElementById('alloc-seg-acc');
+      if (segAirtm) segAirtm.style.width = `${pAirtm}%`;
+      if (segEur) segEur.style.width = `${pEur}%`;
+      if (segLoans) segLoans.style.width = `${pLoans}%`;
+      if (segAcc) segAcc.style.width = `${pAcc}%`;
+
+      const shareAirtm = document.getElementById('stat-airtm-share');
+      if (shareAirtm) shareAirtm.innerText = `${Math.round((Math.max(0, airtm) / positiveTotal) * 100)}% del activo`;
+      const shareEur = document.getElementById('stat-bancos-eur-share');
+      if (shareEur) shareEur.innerText = `${Math.round((Math.max(0, totalBancos) / positiveTotal) * 100)}% en 12 cuentas`;
+      const allocSummary = document.getElementById('wealth-allocation-summary');
+      if (allocSummary) allocSummary.innerText = `Liquidez: ${formatEUR(airtm + totalBancos)}`;
+
+      // Alerta de fijos pendientes en el balance general
+      const alertBadge = document.getElementById('airtm-fijos-alert-badge');
+      const alertText = document.getElementById('airtm-fijos-alert-text');
+      if (alertBadge && alertText) {
+        if (pendingFijos > 0) {
+          alertBadge.classList.remove('hidden');
+          alertText.innerText = `Fijos · ${formatEUR(pendingFijos)}`;
+        } else {
+          alertBadge.classList.add('hidden');
+        }
+      }
+
+      const dailyRef = __computeTodayDailyReference(capitalTotal);
+      const profitHoy = dailyRef.profitHoy;
+
+      const profitElem = document.getElementById('stat-profit-hoy');
+      if (profitElem) {
+        if (profitHoy > 0.004) {
+          profitElem.innerText = `+${formatEUR(profitHoy)}`;
+          profitElem.className = 'stat-metric-number text-lg sm:text-xl font-black font-mono text-apple-green mt-1.5 leading-tight whitespace-nowrap tracking-tight';
+        } else if (profitHoy < -0.004) {
+          profitElem.innerText = formatEUR(profitHoy);
+          profitElem.className = 'stat-metric-number text-lg sm:text-xl font-black font-mono text-apple-red mt-1.5 leading-tight whitespace-nowrap tracking-tight';
+        } else {
+          profitElem.innerText = formatEUR(0);
+          profitElem.className = 'stat-metric-number text-lg sm:text-xl font-black font-mono text-apple-green mt-1.5 leading-tight whitespace-nowrap tracking-tight';
+        }
+      }
+
+      const badgeMadre = document.getElementById('airtm-mother-badge');
+      const halo = document.getElementById('airtm-halo');
+      const badgeStatus = document.getElementById('airtm-status-badge');
+
+      if (badgeMadre && halo && badgeStatus) {
+        if (difMadre > 0) {
+          badgeMadre.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-red/10 text-apple-red border border-apple-red/20';
+          badgeMadre.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-apple-red"></span> <span>-${formatPEN(difMadre)}</span>`;
+          badgeStatus.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-orange/15 text-apple-orange border border-apple-orange/20';
+          badgeStatus.innerText = 'Soles comprometidos';
+          halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-red/15';
+        } else if (difMadre < 0) {
+          const excedente = Math.abs(difMadre);
+          badgeMadre.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-green/10 text-apple-green border border-apple-green/20';
+          badgeMadre.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-apple-green"></span> <span>+${formatPEN(excedente)}</span>`;
+          badgeStatus.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-green/15 text-apple-green border border-apple-green/20';
+          badgeStatus.innerText = 'Capital Operativo Libre';
+          halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-green/15';
+        } else {
+          badgeMadre.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-gray-200/70 text-apple-gray-700 dark:bg-apple-gray-800 dark:text-gray-300 border border-black/5 dark:border-white/10';
+          badgeMadre.innerHTML = `<span>${formatPEN(capMadre)}</span>`;
+          badgeStatus.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-gray-200/70 text-apple-gray-600 dark:bg-apple-gray-700/80 dark:text-apple-gray-300 border border-black/5 dark:border-white/10';
+          badgeStatus.innerText = 'Equilibrio exacto';
+          halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-blue/10';
+        }
+      }
+
+      const container = document.getElementById('bank-cards-grid');
+      if (container && state.bancos) {
+        container.innerHTML = '';
+        const bankGradients = {
+          'Airtm': 'from-blue-600 to-sky-400',
+          'N26': 'from-teal-600 to-emerald-700',
+          'Openbank': 'from-red-600 to-red-800',
+          'BBVA': 'from-blue-700 to-indigo-900',
+          'Imagin': 'from-sky-500 to-cyan-700',
+          'Santander': 'from-red-600 to-rose-800',
+          'Bunq': 'from-pink-500 to-purple-600',
+          'Trade': 'from-zinc-700 to-black',
+          'Wise': 'from-lime-500 to-emerald-600',
+          'ING': 'from-orange-500 to-amber-600',
+          'Vivid': 'from-violet-600 to-purple-800',
+          'Sabadell': 'from-sky-700 to-blue-900',
+          'Monzo': 'from-rose-500 to-orange-500',
+          'BCP': 'from-blue-800 to-sky-900',
+          'Interbank': 'from-emerald-600 to-teal-800'
+        };
+
+        // Variación del día natural actual (00:00 - 23:59) para cada bóveda/cuenta
+        const dayReferenceBancos = dailyRef.refBancos || null;
+        const fragCards = document.createDocumentFragment();
+
+        for (const name of getOrderedBankNames(state.bancos)) {
+          const balance = Number(state.bancos[name] || 0);
+          const isZeroBalance = Math.abs(balance) < 0.005;
+          const isSoles = (name === 'BCP' || name === 'Interbank');
+          const grad = bankGradients[name] || 'from-gray-500 to-gray-700';
+          const refBankBalance = (dayReferenceBancos && dayReferenceBancos[name] !== undefined)
+            ? Number(dayReferenceBancos[name] || 0)
+            : balance;
+          const vaultDelta = Number((balance - refBankBalance).toFixed(2));
+          const logo = getBankMiniLogo(name, grad);
+          const hasDelta = Math.abs(vaultDelta) >= 0.005;
+          const deltaText = !hasDelta
+            ? '-'
+            : vaultDelta > 0
+              ? `+${isSoles ? formatPEN(vaultDelta) : formatEUR(vaultDelta)}`
+              : `${isSoles ? formatPEN(vaultDelta) : formatEUR(vaultDelta)}`;
+          const deltaClass = !hasDelta
+            ? 'is-neutral'
+            : vaultDelta > 0
+              ? 'is-positive'
+              : 'is-negative';
+
+          const card = document.createElement('div');
+          card.className = 'vault-bank-card vault-capsule-card ios-tap apple-card cursor-pointer';
+          card.dataset.bank = name;
+          card.onclick = () => openBankQuickEditor(name);
+          card.innerHTML = `
+            <div class="vault-capsule-left">
+              ${logo}
+              <div class="vault-capsule-info">
+                <div class="vault-capsule-idle-slot"></div>
+                <span class="vault-bank-name">${name}</span>
+                <span class="vault-bank-currency">${isSoles ? 'PEN' : 'EUR'}</span>
+              </div>
+            </div>
+            <div class="vault-capsule-right">
+              <p class="vault-bank-balance${isZeroBalance ? ' is-zero-balance' : ''}">${isSoles ? formatPEN(balance) : formatEUR(balance)}</p>
+              <span class="vault-bank-delta ${deltaClass}">${deltaText}</span>
+            </div>
+          `;
+          fragCards.appendChild(card);
+        }
+        container.replaceChildren(fragCards);
+      }
+
+      renderCapitalEvolutionSparkline(capitalTotal);
+      renderArqueoHistoryTable();
+    }
+
+    function renderCapitalEvolutionSparkline(liveCapital) {
+      const svg = document.getElementById('capital-evolution-svg');
+      const pill = document.getElementById('capital-evolution-pill');
+      const rangeLabel = document.getElementById('capital-evolution-range-label');
+      if (!svg) return;
+
+      // Agrupar por fecha tomando el último cierre de cada día + punto en vivo actual
+      const sorted = [...(state.arqueoHistory || [])]
+        .filter(item => Number.isFinite(Number(item.capitalTotal)))
+        .sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
+
+      const byDate = new Map();
+      sorted.forEach(item => {
+        const d = getArqueoDateOnly(item.timestamp);
+        if (d) byDate.set(d, { date: d, value: Number(item.capitalTotal || 0) });
+      });
+
+      let points = Array.from(byDate.values()).slice(-24);
+      const todayIso = getLocalDateISO(new Date());
+      if (Number.isFinite(Number(liveCapital)) && Number(liveCapital) > 0) {
+        if (points.length && points[points.length - 1].date === todayIso) {
+          points[points.length - 1].value = Number(liveCapital);
+        } else {
+          points.push({ date: todayIso, value: Number(liveCapital) });
+        }
+      }
+
+      if (points.length < 2) {
+        const base = Number(liveCapital || 0);
+        points = [
+          { date: todayIso, value: base * 0.985 },
+          { date: todayIso, value: base }
+        ];
+      }
+
+      const values = points.map(p => p.value);
+      const firstVal = values[0] || 0;
+      const lastVal = values[values.length - 1] || 0;
+      const delta = lastVal - firstVal;
+      const pct = firstVal > 0 ? (delta / firstVal) * 100 : 0;
+      const isPositive = delta >= -0.005;
+
+      const isDarkTheme = document.documentElement.classList.contains('dark');
+      const strokeColor = isPositive ? (isDarkTheme ? '#0A84FF' : '#34C759') : '#FF9500';
+      const minVal = Math.min(...values);
+      const maxVal = Math.max(...values);
+      const span = Math.max(maxVal - minVal, Math.max(lastVal * 0.02, 10));
+
+      const width = 640;
+      const height = 160;
+      const topPad = 42;
+      const bottomPad = 22;
+      const leftPad = 14;
+      const rightPad = 18;
+      const usableW = width - leftPad - rightPad;
+      const usableH = height - topPad - bottomPad;
+
+      const coords = points.map((p, idx) => {
+        const x = leftPad + (idx / Math.max(1, points.length - 1)) * usableW;
+        const norm = (p.value - minVal) / span;
+        const y = topPad + (1 - norm) * usableH;
+        return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), value: p.value, date: p.date };
+      });
+
+      // Curva suave Catmull-Rom / Bézier cúbica estilo Apple Stocks
+      let dPath = `M ${coords[0].x} ${coords[0].y}`;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const p0 = coords[i === 0 ? 0 : i - 1];
+        const p1 = coords[i];
+        const p2 = coords[i + 1];
+        const p3 = coords[i + 2 < coords.length ? i + 2 : i + 1];
+        const cp1x = Number((p1.x + (p2.x - p0.x) / 6).toFixed(1));
+        const cp1y = Number((p1.y + (p2.y - p0.y) / 6).toFixed(1));
+        const cp2x = Number((p2.x - (p3.x - p1.x) / 6).toFixed(1));
+        const cp2y = Number((p2.y - (p3.y - p1.y) / 6).toFixed(1));
+        dPath += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
+      }
+
+      const lastPt = coords[coords.length - 1];
+      const areaPath = `${dPath} L ${lastPt.x} ${height} L ${coords[0].x} ${height} Z`;
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="capitalSparkGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.30" />
+            <stop offset="68%" stop-color="${strokeColor}" stop-opacity="0.10" />
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.0" />
+          </linearGradient>
+          <linearGradient id="capitalLineFade" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.48" />
+            <stop offset="35%" stop-color="${strokeColor}" stop-opacity="0.78" />
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="1" />
+          </linearGradient>
+        </defs>
+        <path d="${areaPath}" fill="url(#capitalSparkGrad)" />
+        <path d="${dPath}" fill="none" stroke="${strokeColor}" stroke-opacity="0.20" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" class="sparkline-glow-line" />
+        <path d="${dPath}" fill="none" stroke="url(#capitalLineFade)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="sparkline-path-line" pathLength="1" />
+        <circle cx="${lastPt.x}" cy="${lastPt.y}" r="7" fill="${strokeColor}" fill-opacity="0.16" />
+        <circle cx="${lastPt.x}" cy="${lastPt.y}" r="4.2" fill="${strokeColor}" stroke="white" stroke-opacity="0.82" stroke-width="1.4" class="sparkline-dot-pulse" />
+        <!-- V11 · Luz viajera por la curva real. SVG nativo, sin temporizadores por fotograma. -->
+        <circle class="ledger-capital-traveler" r="3.2" fill="${strokeColor}" opacity="0" aria-hidden="true">
+          <animateMotion dur="23s" repeatCount="indefinite" path="${dPath}" calcMode="linear" />
+          <animate attributeName="opacity" dur="23s" repeatCount="indefinite" values="0;0;.75;.88;.7;0;0" keyTimes="0;.13;.20;.52;.68;.81;1" />
+        </circle>
+      `;
+
+      if (pill) {
+        if (points.length >= 2 && Math.abs(delta) >= 0.01) {
+          pill.classList.remove('hidden');
+          pill.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono font-bold border ${
+            isPositive
+              ? 'bg-apple-green/10 text-apple-green border-apple-green/20'
+              : 'bg-apple-orange/10 text-apple-orange border-apple-orange/20'
+          }`;
+          pill.innerHTML = `${isPositive ? '▲' : '▼'} ${isPositive ? '+' : ''}${formatEUR(delta)} (${isPositive ? '+' : ''}${pct.toFixed(1)}%)`;
+        } else {
+          pill.classList.add('hidden');
+        }
+      }
+
+      if (rangeLabel) {
+        if (points.length > 2) {
+          rangeLabel.innerText = `Evolución últimos ${points.length} cierres`;
+        } else {
+          rangeLabel.innerText = '';
+        }
+      }
+    }
+
+    function renderArqueoHistoryTable(filter = '') {
+      const tbody = document.getElementById('arqueo-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      const query = filter.toLowerCase().trim();
+      const list = (state.arqueoHistory || []).filter(item => {
+        if (!query) return true;
+        return (item.timestamp && item.timestamp.toLowerCase().includes(query));
+      });
+
+      const countPill = document.getElementById('arqueo-count-pill');
+      if (countPill) countPill.innerText = `${list.length} snapshots`;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="22" class="py-8 text-center text-xs text-apple-gray-400">Sin snapshots registrados en la base de datos</td></tr>`;
+        return;
+      }
+
+      list.forEach((item) => {
+        const tr = document.createElement('tr');
+        tr.className = 'longpress-row hover:bg-apple-gray-50/70 dark:hover:bg-apple-gray-800/40 transition group';
+        tr.id = `row-${item.id}`;
+
+        const longPressIndicator = document.createElement('span');
+        longPressIndicator.className = 'longpress-indicator';
+        longPressIndicator.setAttribute('aria-hidden', 'true');
+        tr.appendChild(longPressIndicator);
+
+        let pressTimer = null;
+        let pressStartX = 0;
+        let pressStartY = 0;
+        let longPressTriggered = false;
+
+        const cancelLongPress = () => {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+          if (!longPressTriggered) tr.classList.remove('longpress-arming');
+        };
+
+        tr.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          pressStartX = e.clientX;
+          pressStartY = e.clientY;
+          longPressTriggered = false;
+          tr.classList.add('longpress-arming');
+          pressTimer = setTimeout(() => {
+            longPressTriggered = true;
+            tr.classList.remove('longpress-arming');
+            tr.classList.add('longpress-ready');
+            if (navigator.vibrate) navigator.vibrate(12);
+            setTimeout(() => tr.classList.remove('longpress-ready'), 280);
+            openEditArqueoModal(item.id);
+            pressTimer = null;
+          }, 650);
+        });
+
+        tr.addEventListener('pointermove', (e) => {
+          if (!pressTimer) return;
+          const movedX = Math.abs(e.clientX - pressStartX);
+          const movedY = Math.abs(e.clientY - pressStartY);
+          if (movedX > 10 || movedY > 10) cancelLongPress();
+        });
+
+        tr.addEventListener('pointerup', cancelLongPress);
+        tr.addEventListener('pointercancel', cancelLongPress);
+        tr.addEventListener('pointerleave', (e) => {
+          if (e.pointerType === 'mouse') cancelLongPress();
+        });
+
+        const itemDate = getArqueoDateOnly(item.timestamp);
+        const isLastOfDay = (state.arqueoHistory || [])
+          .filter(x => getArqueoDateOnly(x.timestamp) === itemDate)
+          .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))[0]?.id === item.id;
+
+        const difVal = isLastOfDay ? Number(item.dif || 0) : 0;
+        const difBadge = !isLastOfDay
+          ? '<span class="text-apple-gray-300">—</span>'
+          : (difVal >= 0
+            ? `<span class="text-apple-green font-semibold">+${formatEUR(difVal)}</span>`
+            : `<span class="text-apple-red font-semibold">${formatEUR(difVal)}</span>`);
+
+        const gastosVal = isLastOfDay ? Number(item.gastosDia || 0) : 0;
+        const gastosBadge = !isLastOfDay
+          ? '<span class="text-apple-gray-300">—</span>'
+          : (gastosVal > 0 ? formatEUR(gastosVal) : '—');
+
+        const profitVal = isLastOfDay ? Number(item.profitHoy || 0) : 0;
+        const profitBadge = !isLastOfDay
+          ? '<span class="text-apple-gray-300">—</span>'
+          : (profitVal >= 0
+            ? `<span class="text-apple-green font-bold">+${formatEUR(profitVal)}</span>`
+            : `<span class="text-apple-red font-bold">${formatEUR(profitVal)}</span>`);
+
+        const b = item.bancos || {};
+
+        tr.innerHTML = `
+          <td class="arqueo-sticky-col py-3 px-3 font-semibold text-apple-gray-800 dark:text-gray-200">${item.timestamp}</td>
+          <td class="py-3 px-3 text-right font-black text-apple-gray-900 dark:text-white">${formatEUR(item.capitalTotal)}</td>
+          <td class="py-3 px-3 text-right" title="Capital actual − cierre anterior registrado">${difBadge}</td>
+          <td class="py-3 px-3 text-right text-apple-gray-400">${gastosBadge}</td>
+          <td class="py-3 px-3 text-right" title="Variación + gastos del día">${profitBadge}</td>
+          <td class="py-3 px-2 text-right">${b['Airtm'] !== undefined ? formatEUR(b['Airtm']) : '—'}</td>
+          <td class="py-3 px-2 text-right">${b['N26'] !== undefined ? formatEUR(b['N26']) : '—'}</td>
+          <td class="py-3 px-2 text-right text-apple-red font-bold">${b['Openbank'] !== undefined ? formatEUR(b['Openbank']) : '—'}</td>
+          <td class="py-3 px-2 text-right">${b['BBVA'] !== undefined ? formatEUR(b['BBVA']) : '—'}</td>
+          <td class="py-3 px-2 text-right">${b['Imagin'] !== undefined ? formatEUR(b['Imagin']) : '—'}</td>
+          <td class="py-3 px-2 text-right">${b['Santander'] !== undefined ? formatEUR(b['Santander']) : '—'}</td>
+          <td class="py-3 px-2 text-right">${b['Bunq'] !== undefined ? formatEUR(b['Bunq']) : '—'}</td>
+          <td class="py-3 px-2 text-right">${b['Trade'] !== undefined ? formatEUR(b['Trade']) : '—'}</td>
+          <td class="py-3 px-2 text-right">${b['Wise'] !== undefined ? formatEUR(b['Wise']) : '—'}</td>
+          <td class="py-3 px-2 text-right">${b['ING'] !== undefined ? formatEUR(b['ING']) : '—'}</td>
+          <td class="py-3 px-2 text-right">${b['Vivid'] !== undefined ? formatEUR(b['Vivid']) : '—'}</td>
+          <td class="py-3 px-2 text-right text-apple-blue font-bold">${b['Sabadell'] !== undefined ? formatEUR(b['Sabadell']) : '—'}</td>
+          <td class="py-3 px-2 text-right text-apple-pink font-bold">${b['Monzo'] !== undefined ? formatEUR(b['Monzo']) : '—'}</td>
+          <td class="py-3 px-2 text-right">${b['BCP'] !== undefined ? formatPEN(b['BCP']) : '—'}</td>
+          <td class="py-3 px-2 text-right">${b['Interbank'] !== undefined ? formatPEN(b['Interbank']) : '—'}</td>
+          <td class="py-3 px-2 text-right text-apple-blue">${formatEUR(item.porCobrarEur || 0)}</td>
+          <td class="py-3 px-3 text-center">
+            <button onclick="openEditArqueoModal('${item.id}')" class="ios-tap px-2.5 py-1 rounded-lg text-apple-blue hover:bg-apple-blue/10 border border-apple-blue/20 transition flex items-center gap-1 mx-auto text-[11px] font-semibold" title="Editar snapshot o eliminarlo">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+              <span>Editar</span>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      refreshIcons(tbody);
+    }
+
+    function getArqueoDateOnly(timestamp) {
+      if (!timestamp) return '';
+      return String(timestamp).slice(0, 10);
+    }
+
+    function getPreviousArqueoReference(timestamp, excludeId = null) {
+      const currentDate = getArqueoDateOnly(timestamp);
+      return (state.arqueoHistory || [])
+        .filter(item => item.id !== excludeId && getArqueoDateOnly(item.timestamp) < currentDate)
+        .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))[0] || null;
+    }
+
+    function recalculateArqueoMetrics() {
+      const sorted = [...(state.arqueoHistory || [])]
+        .sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
+
+      const lastByDate = new Map();
+      const difByDate = new Map();
+
+      sorted.forEach((item, index) => {
+        const date = getArqueoDateOnly(item.timestamp);
+        lastByDate.set(date, item);
+
+        const previous = index > 0 ? sorted[index - 1] : null;
+        const dif = previous
+          ? Number((Number(item.capitalTotal || 0) - Number(previous.capitalTotal || 0)).toFixed(2))
+          : 0;
+
+        item.dif = dif;
+        item.gastosDia = 0;
+        item.profitHoy = 0;
+
+        difByDate.set(date, Number(((difByDate.get(date) || 0) + dif).toFixed(2)));
+      });
+
+      const dates = [...lastByDate.keys()].filter(Boolean).sort();
+
+      dates.forEach((date, index) => {
+        const item = lastByDate.get(date);
+        const previousDate = index > 0 ? dates[index - 1] : null;
+        const gastos = getExpensesForArqueoClosure(date, previousDate);
+        const difDia = Number((difByDate.get(date) || 0).toFixed(2));
+
+        item.gastosDia = gastos;
+        item.profitHoy = Number((difDia + gastos).toFixed(2));
+      });
+
+      sorted.forEach(item => {
+        const date = getArqueoDateOnly(item.timestamp);
+        const cierre = lastByDate.get(date);
+        if (cierre && item.id !== cierre.id) {
+          item.gastosDia = 0;
+          item.profitHoy = 0;
+        }
+      });
+    }
+
+    async function persistArqueoMetrics() {
+      const prevMap = new Map(
+        (state.arqueoHistory || []).map(item => [
+          item.id,
+          `${Number(item.dif || 0).toFixed(2)}|${Number(item.profitHoy || 0).toFixed(2)}|${Number(item.gastosDia || 0).toFixed(2)}`
+        ])
+      );
+
+      recalculateArqueoMetrics();
+      localStorage.setItem(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
+      if (!supabaseClient) return;
+
+      const changedItems = (state.arqueoHistory || []).filter(item => {
+        const nextSig = `${Number(item.dif || 0).toFixed(2)}|${Number(item.profitHoy || 0).toFixed(2)}|${Number(item.gastosDia || 0).toFixed(2)}`;
+        return prevMap.get(item.id) !== nextSig;
+      });
+
+      if (changedItems.length === 0) return;
+
+      isPersistingArqueoMetrics = true;
+      try {
+        await Promise.all(changedItems.map(async (item) => {
+          const { error } = await supabaseClient.from('arqueos').update({
+            dif: Number(item.dif || 0),
+            profit: Number(item.profitHoy || 0),
+            gasto_personal_dia: Number(item.gastosDia || 0)
+          }).eq('id', item.id);
+          if (error) throw error;
+        }));
+      } finally {
+        isPersistingArqueoMetrics = false;
+      }
+    }
+
+    async function takeArqueoSnapshot() {
+      const btn = document.getElementById('btn-snapshot-trigger');
+      const label = document.getElementById('snapshot-btn-label');
+      if (btn && label) {
+        btn.classList.add('opacity-75');
+        label.innerText = 'Verificando FX en vivo...';
+      }
+
+      await fetchLiveFxRates();
+
+      const liveCap = calculateLiveCapitalTotal();
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const timeStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+      const sortedSnapshots = [...(state.arqueoHistory || [])]
+        .sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
+      const previousSnap = sortedSnapshots.length ? sortedSnapshots[sortedSnapshots.length - 1] : null;
+      const dif = previousSnap
+        ? Number((liveCap - Number(previousSnap.capitalTotal || 0)).toFixed(2))
+        : 0;
+
+      const gastosDia = 0;
+      const profitHoy = 0;
+      const snapId = 'arq_' + Date.now();
+
+      const newSnap = {
+        id: snapId,
+        fecha: timeStr,
+        airtm: state.bancos['Airtm'] || 0,
+        n26: state.bancos['N26'] || 0,
+        openbank: state.bancos['Openbank'] || 0,
+        bbva: state.bancos['BBVA'] || 0,
+        imagin: state.bancos['Imagin'] || 0,
+        santander: state.bancos['Santander'] || 0,
+        bunq: state.bancos['Bunq'] || 0,
+        trade: state.bancos['Trade'] || 0,
+        wise: state.bancos['Wise'] || 0,
+        ing: state.bancos['ING'] || 0,
+        vivid: state.bancos['Vivid'] || 0,
+        sabadell: state.bancos['Sabadell'] || 0,
+        monzo: state.bancos['Monzo'] || 0,
+        bcp: state.bancos['BCP'] || 0,
+        interbank: state.bancos['Interbank'] || 0,
+        por_cobrar: calculateConsolidatedLoansNetEUR(),
+        deudas: 0,
+        suma: Number(liveCap.toFixed(2)),
+        profit: Number(profitHoy.toFixed(2)),
+        acciones: Number((state.acciones || 0).toFixed(2)),
+        capital_soles: Number((state.capitalSolesMadre || 1365).toFixed(2)),
+        gasto_personal_dia: Number(gastosDia.toFixed(2)),
+        dif: Number(dif.toFixed(2))
+      };
+
+      if (supabaseClient) {
+        let { error } = await supabaseClient.from('arqueos').insert(newSnap);
+        if (error && String(error.message || '').toLowerCase().includes('monzo')) {
+          const { monzo, ...snapCompat } = newSnap;
+          const retry = await supabaseClient.from('arqueos').insert(snapCompat);
+          error = retry.error;
+        }
+        if (error) throw error;
+      } else {
+        state.arqueoHistory.unshift({
+          id: newSnap.id, timestamp: newSnap.fecha, capitalTotal: newSnap.suma, dif: newSnap.dif,
+          gastosDia: newSnap.gasto_personal_dia, profitHoy: newSnap.profit, fxPen: state.fxRates?.PEN || 3.88,
+          fxUsd: state.fxRates?.USD || 1.08, bancos: {
+            Airtm:newSnap.airtm,N26:newSnap.n26,Openbank:newSnap.openbank,BBVA:newSnap.bbva,Imagin:newSnap.imagin,Santander:newSnap.santander,
+            Bunq:newSnap.bunq,Trade:newSnap.trade,Wise:newSnap.wise,ING:newSnap.ing,Vivid:newSnap.vivid,Sabadell:newSnap.sabadell,Monzo:newSnap.monzo,
+            BCP:newSnap.bcp,Interbank:newSnap.interbank
+          }, porCobrarEur:newSnap.por_cobrar, accionesEur:newSnap.acciones, capitalSolesMadre:newSnap.capital_soles
+        });
+      }
+      await syncAllFromCloud();
+      await persistArqueoMetrics();
+      renderArqueoHistoryTable(document.getElementById('arqueo-search')?.value || '');
+
+      if (btn && label) {
+        btn.classList.remove('opacity-75');
+        label.innerText = 'Registrar Snapshot';
+      }
+      showToast('Snapshot Guardado', `Arqueo subido con FX ${state.fxRates.PEN.toFixed(2)} S/.: ${formatEUR(liveCap)}`, true);
+    }
+
+    function openEditArqueoModal(id) {
+      const snap = (state.arqueoHistory || []).find(x => x.id === id);
+      if (!snap) return;
+
+      document.getElementById('edit-arq-id').value = snap.id;
+      document.getElementById('edit-arq-timestamp').value = snap.timestamp;
+      document.getElementById('edit-arq-gastos').value = snap.gastosDia || 0;
+      document.getElementById('edit-arq-profit').value = Number(snap.profitHoy || 0).toFixed(2);
+
+      const grid = document.getElementById('edit-arq-bancos-grid');
+      if (grid) {
+        grid.innerHTML = '';
+        const banksList = getOrderedBankNames(snap.bancos || state.bancos);
+
+        banksList.forEach(bName => {
+          const isSoles = (bName === 'BCP' || bName === 'Interbank');
+          const val = snap.bancos ? (snap.bancos[bName] || 0) : 0;
+          const col = document.createElement('div');
+          col.innerHTML = `
+            <label class="block text-[10px] font-semibold text-apple-gray-500 mb-0.5">${bName} (${isSoles ? 'S/.' : '€'})</label>
+            <input type="number" step="0.01" name="edit_b_${bName}" value="${val}" inputmode="decimal" class="w-full px-2 py-1.5 text-xs font-mono font-bold rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none focus:border-apple-blue">
+          `;
+          grid.appendChild(col);
+        });
+      }
+
+      openModal('modal-edit-arqueo');
+    }
+
+    async function handleSaveEditedArqueo(e) {
+      e.preventDefault();
+      const form = new FormData(e.target);
+      const id = form.get('arqueo_id');
+      const snap = (state.arqueoHistory || []).find(x => x.id === id);
+      if (!snap) return;
+
+      snap.timestamp = form.get('timestamp');
+      const editReference = getPreviousArqueoReference(snap.timestamp, snap.id);
+      snap.gastosDia = getExpensesForArqueoClosure(
+        snap.timestamp,
+        editReference ? getArqueoDateOnly(editReference.timestamp) : null
+      );
+
+      const updatedBanks = {};
+      const banksList = getOrderedBankNames(snap.bancos || state.bancos);
+      banksList.forEach(bName => {
+        updatedBanks[bName] = parseFloat(form.get(`edit_b_${bName}`)) || 0;
+      });
+      snap.bancos = updatedBanks;
+
+      const capMadre = Number(snap.capitalSolesMadre || state.capitalSolesMadre || 1365);
+      const fx = Number(snap.fxPen || state.fxRates?.PEN || 3.88);
+      const newTotal = calculateCapitalFromComponents({
+        bancos: updatedBanks,
+        acciones: snap.accionesEur || 0,
+        loansEur: snap.porCobrarEur || 0,
+        capitalMadre: capMadre,
+        fx
+      });
+      snap.capitalTotal = Number(newTotal.toFixed(2));
+
+      const referenceSnap = getPreviousArqueoReference(snap.timestamp, snap.id);
+      snap.dif = Number(((referenceSnap ? snap.capitalTotal - Number(referenceSnap.capitalTotal || 0) : 0)).toFixed(2));
+      const editDate = getArqueoDateOnly(snap.timestamp);
+      const editPreviousDate = referenceSnap ? getArqueoDateOnly(referenceSnap.timestamp) : null;
+      snap.gastosDia = getExpensesForArqueoClosure(editDate, editPreviousDate);
+      snap.profitHoy = Number((snap.dif + snap.gastosDia).toFixed(2));
+
+      if (supabaseClient) {
+        await supabaseClient.from('arqueos').update({
+          fecha: snap.timestamp,
+          airtm: updatedBanks['Airtm'] || 0,
+          n26: updatedBanks['N26'] || 0,
+          openbank: updatedBanks['Openbank'] || 0,
+          bbva: updatedBanks['BBVA'] || 0,
+          imagin: updatedBanks['Imagin'] || 0,
+          santander: updatedBanks['Santander'] || 0,
+          bunq: updatedBanks['Bunq'] || 0,
+          trade: updatedBanks['Trade'] || 0,
+          wise: updatedBanks['Wise'] || 0,
+          ing: updatedBanks['ING'] || 0,
+          vivid: updatedBanks['Vivid'] || 0,
+          sabadell: updatedBanks['Sabadell'] || 0,
+          bcp: updatedBanks['BCP'] || 0,
+          interbank: updatedBanks['Interbank'] || 0,
+          gasto_personal_dia: snap.gastosDia,
+          profit: snap.profitHoy,
+          suma: snap.capitalTotal
+        }).eq('id', id);
+      }
+
+      await syncAllFromCloud();
+      await persistArqueoMetrics();
+      renderArqueoHistoryTable(document.getElementById('arqueo-search')?.value || '');
+      closeModal('modal-edit-arqueo');
+      showToast('Snapshot Actualizado', 'Capital, variación, gastos y profit han quedado recalculados.', true);
+    }
+
+    async function confirmDeleteFromEditModal() {
+      const id = document.getElementById('edit-arq-id').value;
+      if (!id) return;
+
+      try {
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from('arqueos').delete().eq('id', id);
+          if (error) throw error;
+        }
+
+        state.arqueoHistory = (state.arqueoHistory || []).filter(item => String(item.id) !== String(id));
+        recalculateArqueoMetrics();
+        if (typeof __syncTodayOpeningBaselineFromCloud === 'function') {
+          __syncTodayOpeningBaselineFromCloud();
+        }
+        localStorage.setItem(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
+
+        if (supabaseClient) {
+          for (const item of state.arqueoHistory || []) {
+            const { error: metricError } = await supabaseClient.from('arqueos').update({
+              dif: Number(item.dif || 0),
+              profit: Number(item.profitHoy || 0),
+              gasto_personal_dia: Number(item.gastosDia || 0)
+            }).eq('id', item.id);
+            if (metricError) throw metricError;
+          }
+        }
+
+        closeModal('modal-edit-arqueo');
+        renderArqueoHistoryTable(document.getElementById('arqueo-search')?.value || '');
+        await syncAllFromCloud();
+        showToast('Snapshot Eliminado', 'La fila fue eliminada y las métricas posteriores fueron recalculadas.', true);
+      } catch (err) {
+        console.error('Error eliminando snapshot:', err);
+        showToast('No se pudo eliminar', 'La fila no se eliminó porque Supabase devolvió un error.', false);
+      }
+    }
+
+    function getCycleKeyForDate(dateObj, startDay = 15) {
+      const yr = dateObj.getFullYear();
+      const mo = dateObj.getMonth();
+      const dt = dateObj.getDate();
+
+      let cycleYear = yr;
+      let cycleMonth = mo;
+
+      if (dt < startDay) {
+        cycleMonth = mo - 1;
+        if (cycleMonth < 0) {
+          cycleMonth = 11;
+          cycleYear = yr - 1;
+        }
+      }
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${cycleYear}-${pad(cycleMonth + 1)}`;
+    }
+
+    /* =========================================================================
+       PERSONAL MEMOIZATION & 60FPS SECTION DIFFING ENGINE
+       Evita recalcular totales, porcentajes y barras o repintar DOM intacto.
+       ========================================================================= */
+    const __personalPerfCache = {
+      cycleSig: '',
+      cycleResult: null,
+      cycleExpensesSig: '',
+      cycleExpensesList: [],
+      fixedStateSig: '',
+      paidExpenseCatMap: new Map(),
+      expenseByIdMap: new Map(),
+      expensesSigForIdMap: '',
+      parsedConceptMap: new Map(),
+      visualStyleMap: new Map(),
+      fixedCatMap: new Map(),
+      insightsSig: '',
+      insightsModel: null,
+      domHeroSig: '',
+      domDropdownSig: '',
+      domFixedSig: '',
+      domBcpSig: '',
+      domExpensesSig: '',
+      domCategoriesSig: '',
+      domWalletRingSig: '',
+      expensesChunkRaf: 0
+    };
+
+    function __hashExpensesFast(list) {
+      if (!Array.isArray(list) || !list.length) return '0';
+      let h = 2166136261 >>> 0;
+      let sum = 0;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        const amt = Number(e?.amount || 0);
+        sum += amt;
+        const s = `${e?.id}|${e?.date || e?.fecha || ''}|${amt}|${e?.concept || ''}|${e?.bank || ''}`;
+        for (let j = 0; j < s.length; j++) {
+          h ^= s.charCodeAt(j);
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+      }
+      return `${list.length}:${sum.toFixed(2)}:${h}`;
+    }
+
+    function __hashFixedFast() {
+      const fixed = Array.isArray(state.personalFixedExpenses) ? state.personalFixedExpenses : [];
+      const fPart = fixed.map(f => `${f?.id}:${f?.amount}:${f?.concept}:${f?.bank}:${f?.chargeDay}:${f?.category || ''}:${f?.subcategory || ''}`).join(';');
+      let sPart = '';
+      const cs = state.fixedExpensesCycleState;
+      if (cs && typeof cs === 'object') {
+        const keys = Object.keys(cs).sort();
+        for (let i = 0; i < keys.length; i++) {
+          const ck = keys[i];
+          const entries = cs[ck];
+          if (!entries || typeof entries !== 'object') continue;
+          const fIds = Object.keys(entries).sort();
+          for (let j = 0; j < fIds.length; j++) {
+            const p = entries[fIds[j]];
+            if (p) sPart += `${ck}.${fIds[j]}:${p.paid ? 1 : 0}:${p.expenseId || ''}:${p.paidAmount ?? ''}:${p.bank || ''}:${p.paidCategory || ''}:${p.paidSubcategory || ''}:${p.paidConcept || ''}|`;
+          }
+        }
+      }
+      return `${fixed.length}#${fPart}#${sPart}`;
+    }
+
+    function __getExpenseByIdFast(id) {
+      const expList = Array.isArray(state.personalExpenses) ? state.personalExpenses : [];
+      const sig = __hashExpensesFast(expList);
+      if (__personalPerfCache.expensesSigForIdMap !== sig) {
+        const m = new Map();
+        for (let i = 0; i < expList.length; i++) {
+          const item = expList[i];
+          if (item && item.id !== undefined) m.set(String(item.id), item);
+        }
+        __personalPerfCache.expenseByIdMap = m;
+        __personalPerfCache.expensesSigForIdMap = sig;
+      }
+      return __personalPerfCache.expenseByIdMap.get(String(id)) || null;
+    }
+
+    function __getPersonalCycleSignature(activeKey, nowDayKey) {
+      const startDay = state.cycleStartDay || 15;
+      const budget = Number((state.cycleBudgets && state.cycleBudgets[activeKey]) || state.personalBudget || 600);
+      return `${activeKey}|${startDay}|${nowDayKey}|${budget}|${__hashExpensesFast(state.personalExpenses)}|${__hashFixedFast()}`;
+    }
+
+    window.__getPersonalPerfCache = __personalPerfCache;
+
+    function calculatePersonalCycle(targetCycleKey = null) {
+      const now = new Date();
+      const startDay = state.cycleStartDay || 15;
+      const currentCycleKey = getCycleKeyForDate(now, startDay);
+      const activeKey = targetCycleKey || (cycleSelectionIsManual ? selectedCycleKey : currentCycleKey) || currentCycleKey;
+      selectedCycleKey = activeKey;
+
+      const nowDayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}-${now.getHours()}`;
+      const sig = __getPersonalCycleSignature(activeKey, nowDayKey);
+      if (__personalPerfCache.cycleSig === sig && __personalPerfCache.cycleResult) {
+        return __personalPerfCache.cycleResult;
+      }
+
+      const [cYr, cMo] = activeKey.split('-').map(Number);
+      const cycleStart = new Date(cYr, cMo - 1, startDay);
+      const nextMonth = cMo === 12 ? 1 : cMo + 1;
+      const nextYear = cMo === 12 ? cYr + 1 : cYr;
+      const cycleEnd = new Date(nextYear, nextMonth - 1, startDay - 1, 23, 59, 59);
+      const startMs = cycleStart.getTime();
+      const endMs = cycleEnd.getTime();
+
+      if (!state.cycleBudgets) state.cycleBudgets = {};
+      const budget = Number(state.cycleBudgets[activeKey] || state.personalBudget || 600);
+
+      const cycState = (state.fixedExpensesCycleState && state.fixedExpensesCycleState[activeKey]) || {};
+      const fixedExpenseIdsInCycle = new Set();
+      const cycValues = Object.values(cycState);
+      for (let i = 0; i < cycValues.length; i++) {
+        const info = cycValues[i];
+        if (info && info.paid && info.expenseId) fixedExpenseIdsInCycle.add(String(info.expenseId));
+      }
+
+      let totalSpent = 0;
+      const expList = state.personalExpenses || [];
+      for (let i = 0; i < expList.length; i++) {
+        const exp = expList[i];
+        if (fixedExpenseIdsInCycle.has(String(exp.id))) continue;
+        const rawD = exp.date;
+        const ts = typeof rawD === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawD)
+          ? Date.parse(`${rawD}T12:00:00`)
+          : Date.parse(rawD);
+        if (ts >= startMs && ts <= endMs) {
+          totalSpent += Number(exp.amount || 0);
+        }
+      }
+
+      let totalFixed = 0;
+      let totalFixedPaid = 0;
+      let totalFixedPending = 0;
+      let countPaid = 0;
+      let countPending = 0;
+
+      const fixedList = state.personalFixedExpenses || [];
+      for (let i = 0; i < fixedList.length; i++) {
+        const f = fixedList[i];
+        const paymentInfo = cycState[f.id] || cycState[String(f.id)] || null;
+        const isPaid = !!(paymentInfo && paymentInfo.paid);
+        const linkedPaidExpense = paymentInfo?.expenseId ? __getExpenseByIdFast(paymentInfo.expenseId) : null;
+        const cycleAmount = isPaid
+          ? Math.max(0, Number(paymentInfo.paidAmount ?? linkedPaidExpense?.amount ?? f.amount) || 0)
+          : Math.max(0, Number(f.amount || 0));
+        totalFixed += cycleAmount;
+        if (isPaid) {
+          totalFixedPaid += cycleAmount;
+          countPaid++;
+        } else {
+          totalFixedPending += cycleAmount;
+          countPending++;
+        }
+      }
+
+      const variableBudget = Math.max(0, budget - totalFixed);
+      const availableVariable = Math.max(0, variableBudget - totalSpent);
+      const availableTotal = budget - (totalSpent + totalFixed);
+
+      const msPerDay = 1000 * 60 * 60 * 24;
+      const daysRemaining = Math.max(1, Math.ceil((cycleEnd - now) / msPerDay));
+      const dailyAllowance = availableVariable > 0 ? (availableVariable / daysRemaining) : 0;
+
+      const daysPassed = Math.max(1, Math.floor((now - cycleStart) / msPerDay));
+      const burnRatePerDay = totalSpent / daysPassed;
+      const projectedTotalSpent = totalFixed + totalSpent + (burnRatePerDay * daysRemaining);
+      const projectedDifference = budget - projectedTotalSpent;
+
+      const result = {
+        activeKey,
+        currentCycleKey,
+        isCurrent: activeKey === currentCycleKey,
+        budget,
+        totalFixed,
+        totalFixedPaid,
+        totalFixedPending,
+        countPaid,
+        countPending,
+        variableBudget,
+        availableVariable,
+        availableTotal,
+        totalSpent,
+        daysRemaining,
+        dailyAllowance,
+        burnRatePerDay,
+        projectedDifference,
+        cycleStart,
+        cycleEnd,
+        __sig: sig
+      };
+      __personalPerfCache.cycleSig = sig;
+      __personalPerfCache.cycleResult = result;
+      return result;
+    }
+
+    function changeActiveCycle(key) {
+      selectedCycleKey = key;
+      cycleSelectionIsManual = true;
+      renderPersonalModule();
+    }
+
+    function populateCycleDropdown(activeKey) {
+      const selects = [
+        document.getElementById('select-active-cycle'),
+        document.getElementById('select-active-cycle-mobile')
+      ].filter(Boolean);
+      if (!selects.length) return;
+
+      const now = new Date();
+      const startDay = state.cycleStartDay || 15;
+      const dropSig = `${activeKey}|${startDay}|${now.getFullYear()}-${now.getMonth()}`;
+      if (__personalPerfCache.domDropdownSig === dropSig && selects[0].options.length > 0) {
+        selects.forEach(s => { if (s.value !== activeKey) s.value = activeKey; });
+        return;
+      }
+      __personalPerfCache.domDropdownSig = dropSig;
+
+      const months = [];
+      for (let i = -3; i <= 3; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() + i, startDay);
+        const pad = (n) => String(n).padStart(2, '0');
+        const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+        if (!months.includes(k)) months.push(k);
+      }
+
+      selects.forEach(select => {
+        const frag = document.createDocumentFragment();
+        months.forEach(k => {
+          const opt = document.createElement('option');
+          opt.value = k;
+          const [yr, mo] = k.split('-');
+          const monthName = new Date(parseInt(yr), parseInt(mo) - 1, 1).toLocaleString('es-ES', { month: 'short' });
+          opt.textContent = `${monthName.toUpperCase()} ${yr}`;
+          if (k === activeKey) opt.selected = true;
+          frag.appendChild(opt);
+        });
+        select.replaceChildren(frag);
+      });
+    }
+
+    function renderPersonalModule() {
+      const cyc = calculatePersonalCycle();
+      populateCycleDropdown(cyc.activeKey);
+
+      if (__personalPerfCache.domHeroSig !== cyc.__sig) {
+        __personalPerfCache.domHeroSig = cyc.__sig;
+
+        const d1 = `${cyc.cycleStart.getDate()}/${cyc.cycleStart.getMonth()+1}`;
+        const d2 = `${cyc.cycleEnd.getDate()}/${cyc.cycleEnd.getMonth()+1}`;
+        const rangeLabel = document.getElementById('personal-cycle-range');
+        if (rangeLabel) rangeLabel.textContent = `(${d1} al ${d2})`;
+        const rangeLabelMob = document.getElementById('personal-cycle-range-mobile');
+        if (rangeLabelMob) rangeLabelMob.textContent = `(${d1}–${d2})`;
+
+        const circle = document.getElementById('personal-ring-circle');
+        if (circle) {
+          const circumference = 314.16;
+          const totalComprometido = cyc.totalFixed + cyc.totalSpent;
+          const pct = Math.min(100, Math.max(0, (totalComprometido / cyc.budget) * 100));
+          const offset = circumference - (pct / 100) * circumference;
+          circle.style.strokeDashoffset = offset;
+
+          const ringStart = document.getElementById('personal-ring-gradient-start');
+          const ringEnd = document.getElementById('personal-ring-gradient-end');
+          const ringColors = pct > 90
+            ? ['#FF453A', '#FF6961']
+            : pct > 75
+              ? ['#FF9500', '#FFD166']
+              : ['#007AFF', '#5AC8FA'];
+          if (ringStart) ringStart.setAttribute('stop-color', ringColors[0]);
+          if (ringEnd) ringEnd.setAttribute('stop-color', ringColors[1]);
+          circle.setAttribute('aria-label', `${Math.round(pct)}% del presupuesto comprometido`);
+
+          const dispEl = document.getElementById('personal-disp-eur');
+          if (dispEl) animateNumericValue(dispEl, cyc.availableVariable, formatEUR, 420);
+
+          const ringPct = document.getElementById('personal-ring-percent');
+          if (ringPct) ringPct.textContent = `${Math.min(100, Math.max(0, (totalComprometido / Math.max(1, cyc.budget)) * 100)).toLocaleString('es-ES', {maximumFractionDigits:0})}% comprometido`;
+
+          const daysPill = document.getElementById('personal-days-remaining-pill');
+          if (daysPill) {
+            daysPill.textContent = cyc.isCurrent ? `${cyc.daysRemaining} días restantes` : 'Ciclo histórico';
+          }
+          const daysPillMob = document.getElementById('personal-days-remaining-pill-mobile');
+          if (daysPillMob) {
+            daysPillMob.textContent = cyc.isCurrent ? `${cyc.daysRemaining} días` : 'Histórico';
+          }
+
+          const dailyAllow = document.getElementById('personal-daily-allowance');
+          if (dailyAllow) dailyAllow.textContent = `${formatEUR(cyc.dailyAllowance)} / día`;
+          const dailyAllowMob = document.getElementById('personal-daily-allowance-mobile');
+          if (dailyAllowMob) dailyAllowMob.textContent = `${formatEUR(cyc.dailyAllowance)}/día`;
+
+          const budgetFix = document.getElementById('personal-budget-fixed');
+          if (budgetFix) animateNumericValue(budgetFix, cyc.budget, formatEUR, 420);
+
+          const totFixedSpent = document.getElementById('personal-total-fixed-spent');
+          if (totFixedSpent) animateNumericValue(totFixedSpent, cyc.totalFixed, formatEUR, 420);
+
+          const fixedStatusMini = document.getElementById('personal-fixed-status-mini');
+          if (fixedStatusMini) {
+            fixedStatusMini.textContent = `${cyc.countPaid}/${cyc.countPaid + cyc.countPending} pagados`;
+          }
+
+          const totSpent = document.getElementById('personal-total-spent');
+          if (totSpent) animateNumericValue(totSpent, cyc.totalSpent, formatEUR, 420);
+
+          const varBudgetMini = document.getElementById('personal-var-budget-mini');
+          if (varBudgetMini) {
+            varBudgetMini.textContent = `De ${formatEUR(cyc.variableBudget)} para gastos diarios`;
+          }
+
+          const projBanner = document.getElementById('personal-projection-banner');
+          if (projBanner) {
+            if (!cyc.isCurrent) {
+              const balanceCiclo = cyc.budget - (cyc.totalFixed + cyc.totalSpent);
+              projBanner.innerHTML = `
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full ${balanceCiclo >= 0 ? 'bg-apple-green' : 'bg-apple-red'}"></span>
+                  <span class="text-apple-gray-600 dark:text-apple-gray-300">Resultado final del ciclo:</span>
+                </div>
+                <span class="font-bold font-mono ${balanceCiclo >= 0 ? 'text-apple-green' : 'text-apple-red'}">${balanceCiclo >= 0 ? '+' : ''}${formatEUR(balanceCiclo)}</span>
+              `;
+            } else if (cyc.projectedDifference >= 0) {
+              projBanner.innerHTML = `
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-apple-green"></span>
+                  <span class="text-apple-gray-600 dark:text-apple-gray-300">Ritmo saludable: Proyección de ahorro</span>
+                </div>
+                <span class="font-bold font-mono text-apple-green">+${formatEUR(cyc.projectedDifference)}</span>
+              `;
+            } else {
+              projBanner.innerHTML = `
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-apple-red cloud-pulse"></span>
+                  <span class="text-apple-gray-600 dark:text-apple-gray-300">Alerta: Proyección de desvío</span>
+                </div>
+                <span class="font-bold font-mono text-apple-red">-${formatEUR(Math.abs(cyc.projectedDifference))}</span>
+              `;
+            }
+          }
+        }
+      }
+
+      renderFixedExpensesList(cyc);
+      renderPersonalCategoryInsights(cyc);
+
+      const todayDay = new Date().getDate();
+      const bcpSig = `${state.bcp?.pen || 0}|${state.bcp?.usd || 0}|${state.bcp?.cutDay || 20}|${todayDay}`;
+      if (__personalPerfCache.domBcpSig !== bcpSig) {
+        __personalPerfCache.domBcpSig = bcpSig;
+        const bcpPen = document.getElementById('bcp-val-pen');
+        if (bcpPen) bcpPen.textContent = formatPEN(state.bcp?.pen || 0);
+
+        const bcpUsd = document.getElementById('bcp-val-usd');
+        if (bcpUsd) bcpUsd.textContent = `$ ${(state.bcp?.usd || 0).toFixed(2)}`;
+
+        const bcpCountdown = document.getElementById('bcp-days-countdown');
+        if (bcpCountdown) {
+          const cut = state.bcp?.cutDay || 20;
+          let daysToCut = cut - todayDay;
+          if (daysToCut < 0) daysToCut += 30;
+          bcpCountdown.textContent = daysToCut === 0 ? '¡Corte hoy!' : `Corte en ${daysToCut} días`;
+        }
+      }
+
+      renderPersonalExpensesList();
+    }
+
+    function renderFixedExpensesList(precomputedCycle = null) {
+      const list = document.getElementById('personal-fixed-expenses-list');
+      const badge = document.getElementById('badge-fixed-count');
+      if (!list) return;
+
+      const items = state.personalFixedExpenses || [];
+      const cyc = precomputedCycle || calculatePersonalCycle();
+      const activeKey = cyc.activeKey;
+
+      if (!state.fixedExpensesCycleState) state.fixedExpensesCycleState = {};
+      const cycState = state.fixedExpensesCycleState[activeKey] || {};
+
+      const fixedDomSig = `${activeKey}|${__hashFixedFast()}|${cyc.totalFixedPaid}`;
+      if (__personalPerfCache.domFixedSig === fixedDomSig && list.childElementCount > 0) {
+        return;
+      }
+      __personalPerfCache.domFixedSig = fixedDomSig;
+
+      if (badge) badge.textContent = `${items.length} fijos`;
+
+      if (items.length === 0) {
+        list.innerHTML = `<p class="col-span-full py-4 text-center text-xs text-apple-gray-400">Sin gastos fijos registrados</p>`;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      items.forEach(f => {
+        const paymentInfo = cycState[f.id] || cycState[String(f.id)];
+        const isPaid = !!(paymentInfo && paymentInfo.paid);
+        const linkedPaidExpense = paymentInfo?.expenseId ? __getExpenseByIdFast(paymentInfo.expenseId) : null;
+        const cycleAmount = isPaid ? Math.max(0, Number(paymentInfo.paidAmount ?? linkedPaidExpense?.amount ?? f.amount) || 0) : Number(f.amount || 0);
+        const paidTemplateAmount = Number(paymentInfo?.paidRecurringAmount ?? paymentInfo?.paidAmount ?? f.amount) || 0;
+        const paidTemplateConcept = paymentInfo?.paidRecurringConcept ?? paymentInfo?.paidConcept ?? f.concept;
+        const paidTemplateCategory = paymentInfo?.paidRecurringCategory ?? (f.category || '');
+        const paidTemplateSubcategory = paymentInfo?.paidRecurringSubcategory ?? (f.subcategory || '');
+        const recurringDetailsChanged = isPaid && (
+          Math.abs(Number(f.amount || 0) - paidTemplateAmount) >= 0.005 ||
+          String(f.concept || '') !== String(paidTemplateConcept || '') ||
+          String(f.category || '') !== String(paidTemplateCategory || '') ||
+          String(f.subcategory || '') !== String(paidTemplateSubcategory || '') ||
+          Number(f.chargeDay || 1) !== Number(paymentInfo?.paidChargeDay ?? f.chargeDay ?? 1) ||
+          (paymentInfo?.paidRecurringBank && String(f.bank || '') !== String(paymentInfo.paidRecurringBank))
+        );
+        const fixedCatInfo = getFixedExpenseCategoryInfo(f);
+        const displayConcept = isPaid ? (paymentInfo?.paidConcept || f.concept) : f.concept;
+        const displayCategory = isPaid && paymentInfo?.paidCategory ? paymentInfo.paidCategory : fixedCatInfo.category;
+        const displaySubcategory = isPaid && paymentInfo?.paidSubcategory ? paymentInfo.paidSubcategory : fixedCatInfo.subcategory;
+
+        const card = document.createElement('div');
+        card.className = `p-2.5 sm:p-3.5 rounded-2xl apple-card shadow-ios-sm border flex sm:flex-col items-center sm:items-stretch justify-between gap-2.5 ${isPaid ? 'border-apple-green/30 bg-apple-green/5 dark:bg-apple-green/5' : 'border-apple-gray-200/50 dark:border-apple-gray-700/50 hover:border-apple-blue/40'}`;
+
+        const checkHtml = isPaid
+          ? `<button onclick="openUnpayFixedModal(${f.id})" class="ios-tap w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-apple-green text-white flex items-center justify-center shadow-ios-sm shrink-0" title="Gasto pagado. Pulsa para desmarcar.">
+               <i data-lucide="check" class="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]"></i>
+             </button>`
+          : `<button onclick="openPayFixedModal(${f.id})" class="ios-tap w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-apple-gray-400/80 hover:border-apple-blue hover:bg-apple-blue/10 flex items-center justify-center shrink-0 transition" title="Toca para confirmar pago y debitar del banco">
+             </button>`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 flex-1 min-w-0">
+            <div class="flex items-center gap-2.5 flex-1 min-w-0">
+              ${checkHtml}
+              <div class="truncate">
+                <span class="text-xs font-bold text-apple-gray-900 dark:text-white block truncate ${isPaid ? 'line-through text-apple-gray-400' : ''}">${escapeHTML(displayConcept)}</span>
+                <span class="text-[9px] sm:text-[10px] text-apple-gray-400 block mt-0.5 ${isPaid && recurringDetailsChanged ? 'whitespace-normal' : 'truncate'}">
+                  ${isPaid ? `Pagado (${escapeHTML(paymentInfo.bank || f.bank)})${recurringDetailsChanged ? ` · Próximo: ${escapeHTML(f.concept)} · ${formatEUR(f.amount)}` : ''}` : `Día ${f.chargeDay} • ${escapeHTML(f.bank)}`}
+                </span>
+                ${(displayCategory) ? `<span class="fixed-category-label">${escapeHTML(displayCategory)}${displaySubcategory ? ' › ' + escapeHTML(displaySubcategory) : ''}${isPaid && recurringDetailsChanged && fixedCatInfo.category && fixedCatInfo.category !== displayCategory ? ` · Próximo: ${escapeHTML(fixedCatInfo.category)}` : ''}</span>` : '<span class="fixed-category-label" style="background:rgba(120,120,128,.08);color:#8b8b93">Sin categoría</span>'}
+              </div>
+            </div>
+          </div>
+
+          <div class="sm:mt-3 sm:pt-2.5 sm:border-t border-apple-gray-200/40 dark:border-apple-gray-700/40 flex items-center gap-2 sm:justify-between shrink-0">
+            <span class="hidden sm:inline text-[10px] font-semibold uppercase tracking-wider ${isPaid ? 'text-apple-green' : 'text-apple-orange'}">
+              ${isPaid ? 'Liquidado' : 'Por Pagar'}
+            </span>
+            <span class="font-mono font-bold text-xs sm:text-sm whitespace-nowrap ${isPaid ? 'text-apple-gray-400 line-through' : 'text-apple-gray-900 dark:text-white'}">
+              ${formatEUR(cycleAmount)}
+            </span>
+            <button data-fixed-edit-id="${escapeHTML(f.id)}" onclick="editFixedExpense(${f.id})" class="ios-tap text-apple-blue hover:bg-apple-blue/10 rounded-lg p-1.5 shrink-0 transition" title="${isPaid ? 'Editar los siguientes cargos; el pago del ciclo actual se conserva' : 'Editar gasto fijo'}" aria-label="Editar ${escapeHTML(f.concept)}">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="deleteFixedExpense(${f.id})" class="text-apple-gray-300 hover:text-apple-red p-1.5 shrink-0 transition" title="Eliminar gasto fijo recurrente" aria-label="Eliminar ${escapeHTML(f.concept)}">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+        frag.appendChild(card);
+      });
+      list.replaceChildren(frag);
+      refreshIcons(list);
+    }
+
+    function openPayFixedModal(fixedId) {
+      const f = (state.personalFixedExpenses || []).find(x => x.id === fixedId);
+      if (!f) return;
+
+      document.getElementById('pay-fixed-id').value = f.id;
+      document.getElementById('pay-fixed-concept').innerText = f.concept;
+      document.getElementById('pay-fixed-amount').innerText = formatEUR(f.amount);
+      document.getElementById('pay-fixed-date').value = getLocalDateISO(new Date());
+
+      const selBank = document.getElementById('pay-fixed-bank-select');
+      if (selBank) {
+        selBank.value = f.bank || 'N26';
+        updatePayFixedBankPreview();
+      }
+
+      openModal('modal-pay-fixed');
+    }
+
+    function updatePayFixedBankPreview() {
+      const selBank = document.getElementById('pay-fixed-bank-select');
+      const prev = document.getElementById('pay-fixed-bank-preview');
+      if (!selBank || !prev) return;
+
+      const bank = selBank.value;
+      const bal = (state.bancos && state.bancos[bank]) || 0;
+      prev.innerText = `Saldo actual en ${bank}: ${formatEUR(bal)}`;
+    }
+
+    document.getElementById('pay-fixed-bank-select')?.addEventListener('change', updatePayFixedBankPreview);
+
+    async function handleConfirmPayFixed(e) {
+      e.preventDefault();
+      __lockTodayOpeningBaseline();
+      const fixedId = parseInt(document.getElementById('pay-fixed-id').value);
+      const bank = document.getElementById('pay-fixed-bank-select').value;
+      const date = document.getElementById('pay-fixed-date').value;
+      const autodebit = document.getElementById('pay-fixed-autodebit').checked;
+
+      const f = (state.personalFixedExpenses || []).find(x => x.id === fixedId);
+      if (!f) return;
+
+      const cyc = calculatePersonalCycle();
+      const activeKey = cyc.activeKey;
+      const amount = Number(f.amount || 0);
+      const fixedExpenseId = `g_fixed_${activeKey}_${fixedId}`;
+
+      if (!state.fixedExpensesCycleState) state.fixedExpensesCycleState = {};
+      if (!state.fixedExpensesCycleState[activeKey]) state.fixedExpensesCycleState[activeKey] = {};
+
+      const previousPayment = state.fixedExpensesCycleState[activeKey][fixedId];
+      if (previousPayment?.paid) {
+        closeModal('modal-pay-fixed');
+        showToast('Ya estaba pagado', `"${f.concept}" ya está registrado en este ciclo.`, false);
+        return;
+      }
+
+      try {
+        const expenseObj = {
+          id: fixedExpenseId,
+          fecha: date,
+          monto: amount,
+          concepto: f.concept,
+          banco: bank
+        };
+
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from('gastos').insert(expenseObj);
+          if (error) throw error;
+        }
+
+        if (!state.personalExpenses) state.personalExpenses = [];
+        state.personalExpenses = [
+          { id: expenseObj.id, date: expenseObj.fecha, amount: expenseObj.monto, concept: expenseObj.concepto, bank: expenseObj.banco },
+          ...state.personalExpenses.filter(x => String(x.id) !== String(expenseObj.id))
+        ];
+
+        const paidCategoryInfo = getFixedExpenseCategoryInfo(f);
+        state.fixedExpensesCycleState[activeKey][fixedId] = {
+          paid: true,
+          paidAt: date,
+          bank: bank,
+          paidAmount: amount,
+          paidConcept: f.concept,
+          paidCategory: paidCategoryInfo.category || '',
+          paidSubcategory: paidCategoryInfo.subcategory || '',
+          paidRecurringAmount: amount,
+          paidRecurringConcept: f.concept,
+          paidRecurringCategory: f.category || '',
+          paidRecurringSubcategory: f.subcategory || '',
+          paidChargeDay: Number(f.chargeDay || 1),
+          paidRecurringBank: f.bank || '',
+          amountDebited: autodebit ? amount : 0,
+          expenseId: fixedExpenseId
+        };
+
+        if (autodebit) {
+          const curBal = Number(state.bancos[bank] || 0);
+          state.bancos[bank] = Math.max(0, curBal - amount);
+        }
+
+        await saveGlobalConfigToCloud();
+        renderPersonalModule();
+        renderAirtmModule();
+        closeModal('modal-pay-fixed');
+        showToast('Gasto Fijo Pagado', `"${f.concept}" añadido a Gastos Personales${autodebit ? ` y debitado de ${bank}` : ''}.`, true);
+      } catch (error) {
+        console.error('Error registrando gasto fijo:', error);
+        showToast('No se registró el gasto fijo', error?.message || 'La operación no pudo completarse.', false);
+      }
+    }
+
+    function openUnpayFixedModal(fixedId) {
+      const f = (state.personalFixedExpenses || []).find(x => x.id === fixedId);
+      if (!f) return;
+
+      document.getElementById('unpay-fixed-id').value = f.id;
+      document.getElementById('unpay-fixed-concept').innerText = `"${f.concept}" (${formatEUR(f.amount)})`;
+      openModal('modal-unpay-fixed');
+    }
+
+    async function handleConfirmUnpayFixed() {
+      __lockTodayOpeningBaseline();
+      const fixedId = parseInt(document.getElementById('unpay-fixed-id').value);
+      const refund = document.getElementById('unpay-fixed-refund').checked;
+
+      const f = (state.personalFixedExpenses || []).find(x => x.id === fixedId);
+      if (!f) return;
+
+      const cyc = calculatePersonalCycle();
+      const activeKey = cyc.activeKey;
+      const paymentInfo = (state.fixedExpensesCycleState && state.fixedExpensesCycleState[activeKey]) ? state.fixedExpensesCycleState[activeKey][fixedId] : null;
+
+      try {
+        const expenseId = paymentInfo?.expenseId || `g_fixed_${activeKey}_${fixedId}`;
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from('gastos').delete().eq('id', expenseId);
+          if (error) throw error;
+        }
+        state.personalExpenses = (state.personalExpenses || []).filter(x => String(x.id) !== String(expenseId));
+
+        if (refund && paymentInfo && paymentInfo.amountDebited > 0) {
+          const bank = paymentInfo.bank || f.bank;
+          const curBal = Number(state.bancos[bank] || 0);
+          state.bancos[bank] = curBal + paymentInfo.amountDebited;
+        }
+
+        if (state.fixedExpensesCycleState && state.fixedExpensesCycleState[activeKey]) {
+          delete state.fixedExpensesCycleState[activeKey][fixedId];
+        }
+
+        await saveGlobalConfigToCloud();
+        renderPersonalModule();
+        renderAirtmModule();
+        closeModal('modal-unpay-fixed');
+        showToast('Gasto Restituido', `"${f.concept}" vuelve a estar pendiente y se retiró de Gastos Personales.`, true);
+      } catch (error) {
+        console.error('Error deshaciendo gasto fijo:', error);
+        showToast('No se pudo deshacer', error?.message || 'La operación no pudo completarse.', false);
+      }
+    }
+
+    function getExpenseVisualStyle(concept = '') {
+      const key = String(concept || '');
+      const cached = __personalPerfCache.visualStyleMap.get(key);
+      if (cached) return cached;
+      const c = key.toLowerCase();
+      let res;
+      if (/(mercadona|d[ií]a|super|lidl|carrefour|alcampo|alimentaci[oó]n|mercado|compra)/.test(c)) {
+        res = { icon: 'shopping-cart', cls: 'bg-apple-green/12 text-apple-green' };
+      } else if (/(cena|almuerzo|comida|restaurante|hamburguesa|pizza|caf[eé]|bar|kebab|helado)/.test(c)) {
+        res = { icon: 'utensils', cls: 'bg-apple-orange/12 text-apple-orange' };
+      } else if (/(alquiler|piso|casa|luz|agua|internet|wifi)/.test(c)) {
+        res = { icon: 'home', cls: 'bg-apple-indigo/12 text-apple-indigo' };
+      } else if (/(bus|tren|metro|uber|taxi|gasolina|transporte|viaje|abono)/.test(c)) {
+        res = { icon: 'bus', cls: 'bg-apple-blue/12 text-apple-blue' };
+      } else if (/(gimnasio|gym|salud|farmacia|deporte)/.test(c)) {
+        res = { icon: 'dumbbell', cls: 'bg-apple-pink/12 text-apple-pink' };
+      } else if (/(icloud|spotify|netflix|suscripci|apple|juego|ps5|warzone|fortnite)/.test(c)) {
+        res = { icon: 'sparkles', cls: 'bg-apple-purple/12 text-apple-purple' };
+      } else {
+        res = { icon: 'shopping-bag', cls: 'bg-apple-gray-200/70 dark:bg-apple-gray-800 text-apple-gray-600 dark:text-apple-gray-300' };
+      }
+      if (__personalPerfCache.visualStyleMap.size > 1500) __personalPerfCache.visualStyleMap.clear();
+      __personalPerfCache.visualStyleMap.set(key, res);
+      return res;
+    }
+
+    function __buildPersonalExpenseNode(exp) {
+      const item = document.createElement('div');
+      item.className = 'personal-expense-item py-2.5 sm:py-3 flex items-center justify-between gap-3 group hover:bg-apple-gray-50/50 dark:hover:bg-apple-gray-800/20 px-2 rounded-2xl transition';
+      const vis = getExpenseVisualStyle(exp.concept);
+      const parsed = parseExpenseConcept(exp.concept);
+      const shownConcept = parsed.description || (parsed.category ? parsed.category : (exp.concept || 'Gasto'));
+      const catInfo = getExpenseCategoryInfo(exp.concept, exp);
+      const hasCategory = catInfo.category && catInfo.category !== 'Sin categoría';
+      const categoryText = hasCategory ? `${catInfo.category}${catInfo.subcategory && catInfo.subcategory !== 'Sin subcategoría' ? ' · ' + catInfo.subcategory : ''}` : 'Asignar categoría';
+
+      item.innerHTML = `
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <div class="w-9 h-9 rounded-2xl ${vis.cls} flex items-center justify-center shrink-0">
+            <i data-lucide="${vis.icon}" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold text-apple-gray-900 dark:text-white truncate" title="${escapeHTML(shownConcept)}">${escapeHTML(shownConcept)}</p>
+            <div class="flex items-center gap-1.5 mt-0.5 min-w-0 flex-wrap">
+              <span class="text-[10px] text-apple-gray-400 font-mono">${escapeHTML(formatExpenseDateTime(exp.date || exp.fecha))}</span>
+              <span class="text-[10px] text-apple-gray-300">•</span>
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-apple-blue/10 text-apple-blue">${escapeHTML(exp.bank || 'N26')}</span>
+              <span class="personal-expense-category ${hasCategory ? '' : 'is-uncategorized'}" title="${escapeHTML(categoryText)}">${hasCategory ? escapeHTML(categoryText) : '<i data-lucide="tag" class="w-2.5 h-2.5"></i> Asignar categoría'}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <span class="text-xs font-mono font-bold text-apple-red whitespace-nowrap">-${formatEUR(exp.amount)}</span>
+          <button type="button" data-expense-edit-id="${escapeHTML(String(exp.id))}" class="personal-expense-edit opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-2 rounded-xl text-apple-blue hover:bg-apple-blue/10 transition" aria-label="Editar gasto: ${escapeHTML(shownConcept)}" title="Editar gasto y categoría">
+            <i data-lucide="pencil-line" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" data-expense-delete-id="${escapeHTML(String(exp.id))}" class="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-2 rounded-xl text-apple-gray-400 hover:text-apple-red hover:bg-apple-red/10 transition" aria-label="Eliminar gasto: ${escapeHTML(shownConcept)}" title="Eliminar gasto">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `;
+      return item;
+    }
+
+    function renderPersonalExpensesList() {
+      const list = document.getElementById('personal-expenses-list');
+      if (!list) return;
+
+      if (!list.dataset.delegatedBound) {
+        list.dataset.delegatedBound = '1';
+        list.addEventListener('click', (ev) => {
+          const editBtn = ev.target.closest('[data-expense-edit-id]');
+          if (editBtn) { editExpense(editBtn.dataset.expenseEditId); return; }
+          const delBtn = ev.target.closest('[data-expense-delete-id]');
+          if (delBtn) { deleteExpense(delBtn.dataset.expenseDeleteId); }
+        });
+      }
+
+      const expenses = Array.isArray(state.personalExpenses) ? state.personalExpenses : [];
+      const listSig = `${__hashExpensesFast(expenses)}|${__hashFixedFast()}`;
+      if (__personalPerfCache.domExpensesSig === listSig && (list.childElementCount > 0 || !expenses.length)) {
+        return;
+      }
+      __personalPerfCache.domExpensesSig = listSig;
+
+      if (__personalPerfCache.expensesChunkRaf) {
+        cancelAnimationFrame(__personalPerfCache.expensesChunkRaf);
+        __personalPerfCache.expensesChunkRaf = 0;
+      }
+
+      if (!expenses.length) {
+        list.innerHTML = `<p class="py-6 text-center text-xs text-apple-gray-400">Sin gastos registrados en la nube</p>`;
+        return;
+      }
+
+      // Pintado instantáneo del primer lote visible (24 filas) en el primer frame y resto progresivo a 60fps
+      const INITIAL_BATCH = 24;
+      const CHUNK_SIZE = 40;
+      const firstBatch = document.createDocumentFragment();
+      const firstLimit = Math.min(INITIAL_BATCH, expenses.length);
+      for (let i = 0; i < firstLimit; i++) {
+        firstBatch.appendChild(__buildPersonalExpenseNode(expenses[i]));
+      }
+      list.replaceChildren(firstBatch);
+      refreshIcons(list);
+
+      if (firstLimit < expenses.length) {
+        let cursor = firstLimit;
+        const appendNextChunk = () => {
+          if (__personalPerfCache.domExpensesSig !== listSig) return;
+          const frag = document.createDocumentFragment();
+          const end = Math.min(cursor + CHUNK_SIZE, expenses.length);
+          for (let i = cursor; i < end; i++) {
+            frag.appendChild(__buildPersonalExpenseNode(expenses[i]));
+          }
+          cursor = end;
+          list.appendChild(frag);
+          refreshIcons(list);
+          if (cursor < expenses.length) {
+            __personalPerfCache.expensesChunkRaf = requestAnimationFrame(appendNextChunk);
+          } else {
+            __personalPerfCache.expensesChunkRaf = 0;
+          }
+        };
+        __personalPerfCache.expensesChunkRaf = requestAnimationFrame(appendNextChunk);
+      }
+    }
+
+    function formatHeroCapitalHTML(val) {
+      const formatted = formatEUR(val);
+      const match = formatted.match(/^([+-]?\s*[\d\.]+)(,\d{2}\s*€)$/);
+      if (!match) return escapeHTML(formatted);
+      return `<span class="hero-amt-int">${escapeHTML(match[1])}</span><span class="hero-amt-dec">${escapeHTML(match[2])}</span>`;
+    }
+
+    function animateNumericValue(el, targetValue, formatter = formatEUR, duration = 620) {
+      if (!el) return;
+      const target = Number(targetValue) || 0;
+      const hasPrev = el.dataset.numericValue !== undefined && el.dataset.numericValue !== '';
+      const previous = hasPrev ? Number(el.dataset.numericValue) : NaN;
+      const start = Number.isFinite(previous) ? previous : target;
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      const isHiddenView = !!el.closest('.hidden');
+
+      // Primer pintado instantáneo o vista oculta: sin rAF de 520ms ni reflow síncrono (offsetWidth)
+      if (!hasPrev || isHiddenView || reducedMotion || Math.abs(start - target) < 0.005 || duration <= 0) {
+        el.dataset.animationToken = '';
+        el.dataset.numericValue = String(target);
+        if (el.id === 'stat-airtm-capital-total') el.innerHTML = formatHeroCapitalHTML(target); else el.textContent = formatter(target);
+        el.classList.remove('number-rolling');
+        return;
+      }
+
+      const token = String(Date.now()) + Math.random();
+      el.dataset.animationToken = token;
+      el.classList.add('number-rolling');
+
+      const startTime = performance.now();
+      const ease = t => 1 - Math.pow(1 - t, 4);
+
+      const tick = now => {
+        if (el.dataset.animationToken !== token) return;
+        const progress = Math.min(1, (now - startTime) / duration);
+        const value = start + (target - start) * ease(progress);
+        el.dataset.numericValue = String(value);
+        if (el.id === 'stat-airtm-capital-total') el.innerHTML = formatHeroCapitalHTML(value); else el.textContent = formatter(value);
+        if (progress < 1) requestAnimationFrame(tick);
+        else {
+          el.dataset.numericValue = String(target);
+          if (el.id === 'stat-airtm-capital-total') el.innerHTML = formatHeroCapitalHTML(target); else el.textContent = formatter(target);
+          setTimeout(() => el.classList.remove('number-rolling'), 80);
+        }
+      };
+
+      requestAnimationFrame(tick);
+    }
+
+    function getLocalDateISO(date = new Date()) {
+      const d = date instanceof Date ? date : new Date(date);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    const DAILY_FUNDING_ROTATION = [
+      'Santander', 'BBVA', 'Imagin', 'Sabadell',
+      'ING', 'N26', 'Trade', 'Openbank', 'Monzo'
+    ];
+
+    function getDailyFundingBank(date = new Date()) {
+      const rotation = DAILY_FUNDING_ROTATION;
+      const start = new Date(2026, 9, 8, 12, 0, 0);
+      const current = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
+      const elapsed = Math.round((Date.UTC(current.getFullYear(),current.getMonth(),current.getDate()) - Date.UTC(start.getFullYear(),start.getMonth(),start.getDate())) / 86400000);
+      const cutover = Date.UTC(2026,11,10);
+      const days = Math.round((Date.UTC(current.getFullYear(),current.getMonth(),current.getDate())-cutover)/86400000);
+      const index = days < 0 ? ((elapsed % 8)+8)%8 : ((7+days)%rotation.length+rotation.length)%rotation.length;
+      return { bank: rotation[index], index, elapsed, rotation };
+    }
+
+    function openLiquidityCalculator() {
+      document.getElementById('v252-cycle-dialog')?.close();
+      window.__liquidityModalOpen = true;
+      renderLiquidityAdvisor();
+      document.body.classList.add('liquidity-modal-open');
+    }
+
+    function closeLiquidityCalculator() {
+      window.__liquidityModalOpen = false;
+      const modal = document.getElementById('liquidity-calculator-modal');
+      if (modal) modal.classList.add('hidden');
+      document.body.classList.remove('liquidity-modal-open');
+    }
+
+    function renderLiquidityAdvisor() {
+      const host = document.getElementById('liquidity-advisor-content');
+      if (!host) return;
+      const previousTarget = document.getElementById('liquidity-target-bank')?.value;
+      const previousAmount = document.getElementById('liquidity-amount')?.value;
+      const previousReserve = document.getElementById('liquidity-reserve')?.value;
+      document.getElementById('liquidity-calculator-modal')?.remove();
+      const banks = state.bancos || {};
+      const today = new Date();
+      const todayRotation = getDailyFundingBank(today);
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const rotation = getDailyFundingBank(tomorrow);
+      const bankNames = DAILY_FUNDING_ROTATION;
+      const dailyBank = rotation.bank;
+      const targetBank = previousTarget || dailyBank;
+      const amount = Math.max(0, Number(previousAmount ?? 350) || 0);
+      const reserve = Math.max(0, Number(previousReserve ?? 50) || 0);
+      const currentBalance = Math.max(0, Number(banks[targetBank] || 0));
+      const needed = Math.max(0, amount - currentBalance);
+
+      const sources = bankNames
+        .filter(name => name !== targetBank)
+        .map(name => ({ name, balance: Math.max(0, Number(banks[name] || 0)), surplus: Math.max(0, Number(banks[name] || 0) - reserve) }))
+        .filter(item => item.surplus > 0)
+        .sort((a, b) => b.surplus - a.surplus);
+      let remaining = needed;
+      const route = [];
+      for (const source of sources) {
+        if (remaining <= 0.005) break;
+        const transfer = Math.min(source.surplus, remaining);
+        if (transfer > 0.005) {
+          route.push({ ...source, transfer: Math.round(transfer * 100) / 100, after: Math.round((source.balance - transfer) * 100) / 100 });
+          remaining = Math.max(0, Math.round((remaining - transfer) * 100) / 100);
+        }
+      }
+      const covered = remaining <= 0.005;
+      const fixed = (state.personalFixedExpenses || []).filter(x => Number(x.amount) > 0);
+      const day = today.getDate();
+      const warnings = fixed.filter(x => Number(x.chargeDay || 1) >= day && Number(banks[x.bank] || 0) < Number(x.amount || 0));
+      const fmt = value => formatEUR(Number(value) || 0);
+      const dateText = tomorrow.toLocaleDateString('es-ES', { day: '2-digit', month: 'long' });
+      const targetBalance = Math.max(0, Number(banks[dailyBank] || 0));
+      const targetMissing = Math.max(0, 350 - targetBalance);
+      const quickSources = bankNames
+        .filter(name => name !== dailyBank)
+        .map(name => ({ name, balance: Math.max(0, Number(banks[name] || 0)), surplus: Math.max(0, Number(banks[name] || 0) - 50) }))
+        .filter(item => item.surplus > 0)
+        .sort((a, b) => b.surplus - a.surplus);
+      let quickRemaining = targetMissing;
+      const quickRoute = [];
+      for (const source of quickSources) {
+        if (quickRemaining <= 0.005) break;
+        const transfer = Math.min(source.surplus, quickRemaining);
+        if (transfer > 0.005) {
+          quickRoute.push({ ...source, transfer: Math.round(transfer * 100) / 100, after: Math.round((source.balance - transfer) * 100) / 100 });
+          quickRemaining = Math.max(0, Math.round((quickRemaining - transfer) * 100) / 100);
+        }
+      }
+      const modalOpen = !!window.__liquidityModalOpen;
+
+      host.innerHTML = `
+        <div class="liquidity-rotation-timeline" aria-label="Línea de tiempo de la rotación de bancos">
+          ${DAILY_FUNDING_ROTATION.map((name, i) => `
+            <div class="liquidity-rotation-step ${name === todayRotation.bank ? 'is-today' : ''}" aria-label="${name}${name === todayRotation.bank ? ', banco de hoy' : ''}">
+              <div class="rotation-logo">${getBankMiniLogo(name)}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="liquidity-bank-notices" aria-label="Rotación de bancos">
+          <div class="liquidity-bank-notice is-today">
+            <div class="notice-bank">${getBankMiniLogo(todayRotation.bank)}</div>
+            <div class="notice-copy">
+              <div class="notice-kicker">
+                <span class="whitespace-nowrap">Hoy · ${today.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }).replace('.', '').toUpperCase()}</span>
+              </div>
+              <div class="notice-title">Utilizar ${todayRotation.bank}</div>
+              <div class="notice-subtitle">Banco asignado para hoy</div>
+            </div>
+          </div>
+
+          <div class="liquidity-bank-notice">
+            <div class="notice-bank">${getBankMiniLogo(dailyBank)}</div>
+            <div class="notice-copy">
+              <div class="notice-kicker">
+                <span class="whitespace-nowrap">Mañana · ${dateText}</span>
+              </div>
+              <div class="notice-title">Preparar ${dailyBank}</div>
+              <div class="notice-subtitle">Siguiente banco de la rotación</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl p-3.5 sm:p-4 bg-apple-blue/8 dark:bg-apple-blue/10 border border-apple-blue/15">
+          <div class="flex items-center gap-3">
+            <div class="shrink-0">${getBankMiniLogo(dailyBank)}</div>
+            <div class="min-w-0 flex-1">
+              <p class="text-[10px] uppercase tracking-wider font-bold text-apple-gray-400">Preparación · ${dateText}</p>
+              <p class="font-bold text-base sm:text-lg">Toca cargar ${dailyBank}</p>
+              <p class="text-[11px] text-apple-gray-500 mt-0.5">Saldo actual: ${fmt(targetBalance)}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-[9px] text-apple-gray-400">Objetivo</p>
+              <p class="font-mono font-black text-base sm:text-lg">350 €</p>
+              <p class="text-[10px] ${targetMissing > 0.005 ? 'text-apple-blue' : 'text-apple-green'} font-semibold">${targetMissing > 0.005 ? `+${fmt(targetMissing)}` : 'Cubierto'}</p>
+            </div>
+          </div>
+          <button type="button" onclick="openLiquidityCalculator()" class="ios-tap mt-3 w-full flex items-center justify-center gap-2 rounded-xl bg-apple-blue text-white text-xs font-bold px-3 py-2.5 shadow-ios-sm hover:bg-blue-600 transition">
+            <i data-lucide="calculator" class="w-4 h-4"></i> Ver operaciones recomendadas
+            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 opacity-80"></i>
+          </button>
+        </div>
+
+        <div class="mt-3 rounded-2xl border border-apple-gray-200/70 dark:border-apple-gray-700/70 p-3">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <p class="text-[10px] uppercase tracking-wider font-bold text-apple-gray-500">Movimientos recomendados</p>
+            <span class="text-[9px] text-apple-gray-400">Solo sugerencias</span>
+          </div>
+          ${targetMissing <= 0.005 ? `<div class="flex items-center gap-2 rounded-xl bg-apple-green/10 px-2.5 py-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-apple-green"></i><p class="text-[11px] font-semibold">${dailyBank} ya tiene al menos 350 €. No haría falta mover dinero.</p></div>` : quickRoute.length ? `<div class="space-y-1.5">${quickRoute.map(item => `<div class="flex items-center gap-2 rounded-xl px-2 py-2 bg-apple-gray-100/60 dark:bg-apple-gray-800/40"><div class="shrink-0">${getBankMiniLogo(item.name)}</div><div class="min-w-0 flex-1"><p class="text-[11px] font-semibold">${item.name} <span class="text-apple-gray-400 font-normal">→ ${dailyBank}</span></p><p class="text-[9px] text-apple-gray-500">Quedarían ${fmt(item.after)} en ${item.name}</p></div><p class="font-mono text-[11px] font-bold whitespace-nowrap">${fmt(item.transfer)}</p></div>`).join('')}</div>${quickRemaining > 0.005 ? `<p class="mt-2 text-[10px] text-apple-orange">Conservando 50 € por cuenta, aún faltarían ${fmt(quickRemaining)} para llegar a 350 €.</p>` : ''}` : `<p class="text-[11px] text-apple-gray-500">No hay saldo disponible para recomendar una transferencia sin bajar de la reserva de 50 €.</p>`}
+          ${warnings.length ? `<div class="mt-2 pt-2 border-t border-apple-gray-200/70 dark:border-apple-gray-700/70 space-y-1">${warnings.slice(0, 3).map(x => `<div class="flex items-start gap-1.5 text-[10px] text-apple-orange"><i data-lucide="calendar-clock" class="w-3 h-3 mt-0.5 shrink-0"></i><span>${x.concept}: ${x.bank} tiene ${fmt(banks[x.bank] || 0)}; gasto previsto ${fmt(x.amount)} (día ${x.chargeDay || 1}).</span></div>`).join('')}</div>` : ''}
+        </div>
+
+        <div id="liquidity-calculator-modal" class="${modalOpen ? '' : 'hidden'} fixed inset-0 z-[10020] flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="liquidity-modal-title">
+          <button type="button" aria-label="Cerrar calculadora" onclick="closeLiquidityCalculator()" class="absolute inset-0 bg-black/40 backdrop-blur-[3px]"></button>
+          <div class="relative w-full max-w-xl max-h-[88dvh] overflow-y-auto rounded-3xl bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700 shadow-ios-float p-4 sm:p-5 animate-in">
+            <div class="flex items-start gap-3 mb-4">
+              <div class="w-10 h-10 rounded-2xl bg-apple-blue/10 flex items-center justify-center text-apple-blue"><i data-lucide="calculator" class="w-5 h-5"></i></div>
+              <div class="min-w-0 flex-1"><h3 id="liquidity-modal-title" class="text-base font-bold">Calculadora de liquidez</h3><p class="text-[11px] text-apple-gray-500 mt-0.5">Ruta sugerida para cargar ${targetBank}. No realiza movimientos.</p></div>
+              <button type="button" onclick="closeLiquidityCalculator()" class="ios-tap w-8 h-8 rounded-full bg-apple-gray-100 dark:bg-apple-gray-800 flex items-center justify-center text-apple-gray-500" aria-label="Cerrar"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
+              <div class="rounded-2xl p-3 bg-apple-gray-100/70 dark:bg-apple-gray-800/60"><span class="text-[10px] text-apple-gray-400">Saldo destino</span><p class="font-mono font-black text-lg">${fmt(currentBalance)}</p><p class="text-[10px] text-apple-gray-400">${targetBank}</p></div>
+              <div class="rounded-2xl p-3 bg-apple-gray-100/70 dark:bg-apple-gray-800/60"><span class="text-[10px] text-apple-gray-400">Disponible para mover</span><p class="font-mono font-black text-lg">${fmt(sources.reduce((sum, item) => sum + item.surplus, 0))}</p><p class="text-[10px] text-apple-gray-400">Tras reservar ${fmt(reserve)}</p></div>
+              <div class="col-span-2 sm:col-span-1 rounded-2xl p-3 ${warnings.length ? 'bg-apple-orange/10' : 'bg-apple-gray-100/70 dark:bg-apple-gray-800/60'}"><span class="text-[10px] text-apple-gray-400">Gastos próximos</span><p class="font-semibold text-sm">${warnings.length ? `${warnings.length} por revisar` : 'Sin alertas'}</p></div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <label class="min-w-0"><span class="block text-[10px] text-apple-gray-400 mb-1">Destino</span><select id="liquidity-target-bank" onchange="renderLiquidityAdvisor()" class="w-full min-w-0 rounded-xl px-2.5 py-2 text-sm bg-apple-gray-100 dark:bg-apple-gray-800">${bankNames.map(name => `<option value="${name}" ${name === targetBank ? 'selected' : ''}>${name}${name === dailyBank ? ' · mañana' : ''}</option>`).join('')}</select></label>
+              <label class="min-w-0"><span class="block text-[10px] text-apple-gray-400 mb-1">Objetivo (€)</span><input id="liquidity-amount" type="number" min="0" step="0.01" inputmode="decimal" value="${amount}" class="w-full min-w-0 rounded-xl px-2.5 py-2 text-sm bg-apple-gray-100 dark:bg-apple-gray-800" /></label>
+              <label class="min-w-0"><span class="block text-[10px] text-apple-gray-400 mb-1">Reserva (€)</span><input id="liquidity-reserve" type="number" min="0" step="0.01" inputmode="decimal" value="${reserve}" class="w-full min-w-0 rounded-xl px-2.5 py-2 text-sm bg-apple-gray-100 dark:bg-apple-gray-800" /></label>
+              <button type="button" onclick="window.__liquidityModalOpen=true;renderLiquidityAdvisor()" class="self-end rounded-xl bg-apple-blue text-white text-xs font-bold px-3 py-2.5">Calcular</button>
+            </div>
+            ${warnings.length ? `<div class="mt-3 rounded-xl bg-apple-orange/10 p-3 space-y-1">${warnings.map(x => `<p class="text-[10px] text-apple-orange">${x.concept}: ${x.bank} tiene ${fmt(banks[x.bank] || 0)} y el gasto es ${fmt(x.amount)} (día ${x.chargeDay || 1}).</p>`).join('')}</div>` : ''}
+            <div class="mt-3 rounded-2xl p-3 ${needed <= 0.005 ? 'bg-apple-green/10' : covered ? 'bg-apple-blue/8 dark:bg-apple-blue/10' : 'bg-apple-orange/10'}">
+              ${needed <= 0.005 ? `<p class="text-sm font-semibold">No necesitas transferir.</p><p class="text-xs text-apple-gray-500 mt-1">${targetBank} ya tiene ${fmt(currentBalance)}.</p>` : `
+                <p class="text-sm font-semibold">${covered ? `Ruta sugerida: ${route.length} transferencia(s)` : 'Saldo insuficiente'}</p>
+                <p class="text-xs text-apple-gray-500 mt-1">A ${targetBank} le faltan ${fmt(needed)} para llegar a ${fmt(amount)}.</p>
+                ${route.length ? `<ol class="mt-3 space-y-2">${route.map((item, i) => `<li class="flex items-center gap-2 text-xs"><span class="w-5 h-5 shrink-0 rounded-full bg-apple-blue/10 text-apple-blue flex items-center justify-center font-bold">${i + 1}</span><span class="min-w-0 flex-1 flex items-center gap-2">${getBankMiniLogo(item.name)}<span><strong>${item.name}</strong><span class="text-apple-gray-500"> · ${fmt(item.balance)} → ${fmt(item.after)}</span></span></span><strong class="font-mono">${fmt(item.transfer)}</strong></li>`).join('')}</ol>` : ''}
+                ${covered ? `<p class="text-xs text-apple-gray-500 mt-3">Saldo final estimado: ${fmt(currentBalance + needed)}.</p>` : `<p class="text-xs text-apple-orange mt-3">Faltarían ${fmt(remaining)}. Reduce el objetivo o la reserva.</p>`}`}
+            </div>
+            <p class="text-[10px] text-apple-gray-400 mt-3">Estimación basada en los saldos guardados. Las recomendaciones son informativas y no se marcan como realizadas.</p>
+            <button type="button" onclick="closeLiquidityCalculator()" class="ios-tap mt-3 w-full rounded-xl px-4 py-2.5 text-xs font-bold bg-apple-gray-100 dark:bg-apple-gray-800">Cerrar</button>
+          </div>
+        </div>`;
+      const compact = document.getElementById('v252-cycle-summary');
+      if(compact){compact.replaceChildren(host.querySelector('.liquidity-rotation-timeline').cloneNode(true));const label=document.createElement('span');label.className='v252-cycle-label';label.textContent='Hoy · '+todayRotation.bank+'  →  Mañana · '+dailyBank;compact.append(label);}
+      const liquidityModal = host.querySelector('#liquidity-calculator-modal');
+      if (liquidityModal) document.body.appendChild(liquidityModal);
+      refreshIcons(liquidityModal || host);
+      if (modalOpen) document.body.classList.add('liquidity-modal-open');
+      else document.body.classList.remove('liquidity-modal-open');
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && window.__liquidityModalOpen) closeLiquidityCalculator();
+    });
+
+    function installOfflineSupport() {
+      window.addEventListener('offline', () => {
+        setCloudStatus(false, 'Sin conexión');
+        showToast('Modo sin conexión', 'Puedes consultar la copia local; los cambios en la nube no se sincronizarán hasta recuperar internet.', false);
+      });
+      window.addEventListener('online', () => {
+        setCloudStatus(true, 'Conexión recuperada');
+        syncAllFromCloud(false);
+      });
+      // Reconexión silenciosa al desbloquear el iPhone o volver a la PWA desde segundo plano
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && navigator.onLine && !isPersistingArqueoMetrics) {
+          syncAllFromCloud(false).catch(() => {});
+        }
+      });
+    }
+
+    let __lastLoansRenderSig = '';
+    function __computeLoansModuleSig() {
+      const loans = Array.isArray(state.loans) ? state.loans : [];
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < loans.length; i++) {
+        const l = loans[i];
+        const s = `${l?.id}|${l?.date}|${l?.person}|${l?.type}|${l?.currency}|${l?.amount}|${l?.notes || ''}`;
+        for (let j = 0; j < s.length; j++) { h ^= s.charCodeAt(j); h = Math.imul(h, 16777619) >>> 0; }
+      }
+      const bObj = state.bancos || {};
+      const bPart = Object.keys(bObj).sort().map(k => `${k}:${bObj[k]}`).join(',');
+      const fxPart = `${state.fxRates?.PEN || 3.88}|${state.fxRates?.USD || 1.08}`;
+      const filterPart = `${activeDebtorsDirectoryView}|${activeContactLoanFilter}|${activeContactLoanSide}|${activeLoanCycleFilter || ''}|${new Date().getDate()}`;
+      return `${loans.length}:${h}|${fxPart}|${filterPart}|${bPart}|${__hashFixedFast()}`;
+    }
+
+    function renderLoansModule() {
+      const sig = __computeLoansModuleSig();
+      const dirList = document.getElementById('debtors-directory-list');
+      if (__lastLoansRenderSig === sig && dirList && dirList.childNodes.length > 0 && !window.__liquidityModalOpen) {
+        return;
+      }
+      __lastLoansRenderSig = sig;
+      renderDebtorsDirectory();
+      renderLoansTable();
+      renderLiquidityAdvisor();
+      refreshIcons(document.getElementById('view-prestamos'));
+    }
+
+    function setDebtorsDirectoryView(view) {
+      activeDebtorsDirectoryView = ['active', 'payable', 'history'].includes(view) ? view : 'active';
+      renderDebtorsDirectory();
+    }
+
+    function getLoanEURValue(l) {
+      const curPenRate = state.fxRates?.PEN || 3.88;
+      const curUsdRate = state.fxRates?.USD || 1.08;
+      const amount = Number(l.amount || 0);
+      if (l.currency === 'PEN') return amount / curPenRate;
+      if (l.currency === 'USD') return amount / curUsdRate;
+      return amount;
+    }
+
+    function normalizeLoanContact(value) {
+      return String(value || 'Sin nombre').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+    }
+
+    // Reconstruye periodos de deuda sin modificar la estructura existente de Supabase.
+    // Cada persona + sentido + moneda inicia un periodo nuevo cuando la deuda anterior
+    // llegó exactamente a cero; cada pago se queda en el periodo que saldó.
+    function buildLoanEpisodes(excludeId = '') {
+      const records = (state.loans || [])
+        .map((row, index) => ({ row, index }))
+        .filter(({ row }) => !excludeId || String(row.id) !== String(excludeId));
+
+      const idOrder = row => {
+        const raw = String(row.id || '');
+        const match = /^p_(\d+)(?:_(\d+))?$/.exec(raw);
+        return match ? Number(match[1]) * 10 + Number(match[2] || 0) : NaN;
+      };
+      records.sort((a, b) => {
+        const dt = String(a.row.date || '').localeCompare(String(b.row.date || ''));
+        if (dt) return dt;
+        const ai = idOrder(a.row), bi = idOrder(b.row);
+        if (Number.isFinite(ai) && Number.isFinite(bi) && ai !== bi) return ai - bi;
+        // Las filas de Supabase se solicitan de más recientes a más antiguas.
+        return b.index - a.index;
+      });
+
+      const episodes = [];
+      const byKey = new Map();
+      const byRecord = new Map();
+      for (const { row } of records) {
+        const type = String(row.type || '');
+        const origin = type === 'YO_PRESTE' || type === 'ME_PRESTARON';
+        const payment = type === 'ME_PAGARON' || type === 'YO_PAGUE';
+        if (!origin && !payment) continue;
+        const side = (type === 'YO_PRESTE' || type === 'ME_PAGARON') ? 'receivable' : 'payable';
+        const currency = ['EUR','PEN','USD'].includes(row.currency) ? row.currency : 'EUR';
+        const person = String(row.person || 'Sin nombre').trim() || 'Sin nombre';
+        const key = `${normalizeLoanContact(person)}\u0001${side}\u0001${currency}`;
+        let episode = byKey.get(key);
+        // Un préstamo nuevo posterior a saldo cero inicia otro periodo sin reabrir el anterior.
+        if (!episode || episode.status === 'settled') {
+          episode = {
+            id: `ep_${String(row.id)}`, name: person, key, side, currency,
+            originCents: 0, paymentCents: 0, balanceCents: 0,
+            hasOrigin: false, rows: [], openedDate: String(row.date || ''),
+            closedDate: '', orphan: !origin, status: 'active'
+          };
+          episodes.push(episode);
+          byKey.set(key, episode);
+        }
+        episode.name = episode.name || person;
+        const cents = Math.round(Math.max(0, Number(row.amount || 0)) * 100);
+        if (origin) {
+          episode.originCents += cents;
+          episode.balanceCents += cents;
+          episode.hasOrigin = true;
+        } else {
+          episode.paymentCents += cents;
+          episode.balanceCents -= cents;
+        }
+        episode.rows.push(row);
+        episode.closedDate = episode.balanceCents === 0 && episode.hasOrigin
+          ? String(row.date || '') : '';
+        episode.status = episode.balanceCents === 0 && episode.hasOrigin ? 'settled' : 'active';
+        if (episode.balanceCents < 0) episode.status = 'review';
+        byRecord.set(String(row.id), episode.id);
+      }
+      return { episodes, byRecord };
+    }
+
+    function buildLoanRelations() {
+      const map = new Map();
+      const EPSILON = 0.005;
+      const penRate = Number(state.fxRates?.PEN || 3.88);
+      const usdRate = Number(state.fxRates?.USD || 1.08);
+      const createSide = () => ({
+        originRealEur:0, paidRealEur:0, netRealEur:0,
+        originPen:0, paidPen:0, netPen:0,
+        originUsd:0, paidUsd:0, netUsd:0,
+        originEqEur:0, paidEqEur:0, netEqEur:0,
+        hasActivity:false, hasOpenDebt:false, isSettled:false
+      });
+      const addEpisode = (rel, ep) => {
+        const orig = ep.originCents / 100;
+        const paid = ep.paymentCents / 100;
+        const curr = ep.currency;
+        if (curr === 'PEN') { rel.originPen += orig; rel.paidPen += paid; }
+        else if (curr === 'USD') { rel.originUsd += orig; rel.paidUsd += paid; }
+        else { rel.originRealEur += orig; rel.paidRealEur += paid; }
+      };
+      const finalize = rel => {
+        rel.netRealEur = Number((rel.originRealEur - rel.paidRealEur).toFixed(2));
+        rel.netPen = Number((rel.originPen - rel.paidPen).toFixed(2));
+        rel.netUsd = Number((rel.originUsd - rel.paidUsd).toFixed(2));
+        rel.originEqEur = rel.originRealEur + rel.originPen / penRate + rel.originUsd / usdRate;
+        rel.paidEqEur = rel.paidRealEur + rel.paidPen / penRate + rel.paidUsd / usdRate;
+        rel.netEqEur = rel.netRealEur + rel.netPen / penRate + rel.netUsd / usdRate;
+        rel.hasActivity = rel.originEqEur > EPSILON || rel.paidEqEur > EPSILON;
+        rel.hasOpenDebt = [rel.netRealEur, rel.netPen, rel.netUsd].some(x => Math.abs(x) >= EPSILON);
+        rel.isSettled = rel.hasActivity && !rel.hasOpenDebt;
+        return rel;
+      };
+      const completedList = [];
+      const { episodes } = buildLoanEpisodes();
+      episodes.forEach(ep => {
+        const key = normalizeLoanContact(ep.name);
+        if (!map.has(key)) map.set(key, { name:ep.name, receivable:createSide(), payable:createSide() });
+        const person = map.get(key);
+        if (ep.status === 'settled') {
+          const settled = createSide();
+          addEpisode(settled, ep);
+          finalize(settled);
+          completedList.push({
+            ...person, ...settled, side:ep.side, name:ep.name,
+            episodeId:ep.id, currency:ep.currency,
+            openedDate:ep.openedDate, closedDate:ep.closedDate,
+            isSettled:true, hasOpenDebt:false
+          });
+        } else {
+          addEpisode(person[ep.side], ep);
+        }
+      });
+      const all = [...map.values()];
+      all.forEach(person => { finalize(person.receivable); finalize(person.payable); });
+      const receivableList = all
+        .filter(p => p.receivable.hasOpenDebt)
+        .map(p => ({ ...p, ...p.receivable, side:'receivable' }))
+        .sort((a,b) => b.netEqEur - a.netEqEur);
+      const payableList = all
+        .filter(p => p.payable.hasOpenDebt)
+        .map(p => ({ ...p, ...p.payable, side:'payable' }))
+        .sort((a,b) => b.netEqEur - a.netEqEur);
+      completedList.sort((a,b) => String(b.closedDate).localeCompare(String(a.closedDate)) || a.name.localeCompare(b.name));
+      return {
+        all, receivableList, payableList, completedList,
+        totalTheyOwe:receivableList.reduce((sum,p) => sum + Math.max(0,p.netEqEur),0),
+        totalIOwe:payableList.reduce((sum,p) => sum + Math.max(0,p.netEqEur),0)
+      };
+    }
+
+    function renderDebtorsDirectory() {
+      const container = document.getElementById('debtors-directory-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const { all, receivableList, payableList, completedList, totalTheyOwe, totalIOwe } = buildLoanRelations();
+      const netBalance = totalTheyOwe - totalIOwe;
+
+      const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = value;
+      };
+      const peopleLabel = n => `${n} ${n === 1 ? 'persona' : 'personas'}`;
+
+      setText('debtors-total-receivable', formatEUR(totalTheyOwe));
+      setText('debtors-total-payable', formatEUR(totalIOwe));
+      setText('debtors-net-balance', `${netBalance >= 0 ? '+' : '-'}${formatEUR(Math.abs(netBalance))}`);
+      setText('debtors-count-receivable', peopleLabel(receivableList.length));
+      setText('debtors-count-payable', peopleLabel(payableList.length));
+      setText('debtors-count-history', `${completedList.length} ${completedList.length === 1 ? 'saldada' : 'saldadas'}`);
+      setText('debtors-history-count', String(completedList.length));
+
+      const netEl = document.getElementById('debtors-net-balance');
+      if (netEl) {
+        netEl.className = `text-sm sm:text-base font-black font-mono mt-0.5 ${netBalance >= 0 ? 'text-apple-green' : 'text-apple-red'}`;
+      }
+
+      const currentExists = all.some(c => normalizeLoanContact(c.name) === normalizeLoanContact(activeContactLoanFilter));
+      if (activeContactLoanFilter !== 'ALL' && !currentExists) {
+        activeContactLoanFilter = 'ALL';
+        activeContactLoanSide = 'ALL';
+        activeLoanCycleFilter = null;
+      }
+
+      const activeBtn = document.getElementById('debtors-view-active');
+      const payableBtn = document.getElementById('debtors-view-payable');
+      const historyBtn = document.getElementById('debtors-view-history');
+      [[activeBtn, 'active'], [payableBtn, 'payable'], [historyBtn, 'history']].forEach(([btn, view]) => {
+        if (!btn) return;
+        const active = activeDebtorsDirectoryView === view;
+        btn.className = `flex-1 sm:flex-none px-3 sm:px-4 py-1.5 rounded-full text-[10px] sm:text-[11px] font-bold transition-all duration-200 ${active ? 'bg-white dark:bg-apple-gray-700 text-apple-gray-900 dark:text-white shadow-sm' : 'text-apple-gray-400'}`;
+      });
+
+      const viewMap = {
+        active: { list: receivableList, title: 'Deudores', color: 'text-apple-blue' },
+        payable: { list: payableList, title: 'Deudas', color: 'text-apple-red' },
+        history: { list: completedList, title: 'Saldadas', color: 'text-apple-gray-500' }
+      };
+      const currentView = viewMap[activeDebtorsDirectoryView] || viewMap.active;
+      setText('debtors-current-list-title', currentView.title);
+      setText('debtors-current-list-count', String(currentView.list.length));
+      const listTitle = document.getElementById('debtors-current-list-title');
+      if (listTitle) listTitle.className = `text-[9px] font-bold uppercase tracking-wider ${currentView.color}`;
+
+      const renderPerson = (c, side) => {
+        const isPayable = side === 'payable';
+        const isCompleted = side === 'history';
+        const isSelected = normalizeLoanContact(activeContactLoanFilter) === normalizeLoanContact(c.name) && activeContactLoanSide === (isCompleted ? c.side : side) && (isCompleted ? activeLoanCycleFilter === c.episodeId : !activeLoanCycleFilter);
+        const nativeBalanceLabel = formatNativeCurrencyBreakdown(c.netRealEur, c.netPen, c.netUsd);
+        const displayAmount = isCompleted ? 'Saldado' : nativeBalanceLabel;
+        const hasNonEuro = Math.abs(c.netPen || 0) >= 0.005 || Math.abs(c.netUsd || 0) >= 0.005;
+        const amountClass = isCompleted ? 'text-apple-gray-400' : (isPayable ? 'text-apple-red' : 'text-apple-blue');
+        const borderClass = isSelected
+          ? 'bg-apple-blue/15 border border-apple-blue/30'
+          : 'bg-apple-gray-100/60 dark:bg-apple-gray-800/40 hover:bg-apple-gray-200/50 border border-transparent';
+
+        const item = document.createElement('div');
+        item.className = `p-2.5 sm:p-3 rounded-2xl cursor-pointer transition flex items-center justify-between gap-2 ${borderClass}`;
+        item.onclick = () => filterLoanByPerson(c.name, isCompleted ? c.side : side, isCompleted ? c.episodeId : null);
+        const paidPercent = c.originEqEur > 0 ? Math.max(0, Math.min(100, (c.paidEqEur / c.originEqEur) * 100)) : (isCompleted ? 100 : 0);
+        const originLabel = formatNativeCurrencyBreakdown(c.originRealEur, c.originPen, c.originUsd);
+        const paidLabel = formatNativeCurrencyBreakdown(c.paidRealEur, c.paidPen, c.paidUsd);
+        const progressMarkup = isCompleted ? '' : `
+          <div class="h-1 rounded-full bg-apple-gray-200/80 dark:bg-apple-gray-700/80 overflow-hidden mt-2 max-w-[230px]">
+            <div class="h-full rounded-full ${isPayable ? 'bg-apple-red' : 'bg-apple-blue'} transition-all duration-500" style="width:${paidPercent.toFixed(1)}%"></div>
+          </div>
+          <p class="text-[9px] text-apple-gray-400 mt-1">${Math.round(paidPercent)}% devuelto/pagado</p>`;
+        item.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold text-apple-gray-900 dark:text-white truncate">${escapeHTML(c.name)}</p>
+            <div class="debtor-meta-row flex flex-wrap items-center gap-1 mt-1 text-[9.5px] text-apple-gray-400">
+              ${isPayable ? '<span class="debtor-meta-role is-payable text-apple-red font-bold">Tú debes</span>' : isCompleted ? `<span class="debtor-meta-role">${c.side === 'payable' ? 'Tú debías' : 'Te debía'}</span>` : '<span class="debtor-meta-role is-receivable text-apple-blue font-bold">Te debe</span>'}
+              ${isCompleted ? `<span class="debtor-meta-chip">${escapeHTML(c.currency)} · ${escapeHTML(c.closedDate || 'Sin fecha')}</span>` : ''}
+              ${c.originEqEur > 0 ? `<span class="debtor-meta-chip">Origen ${originLabel}</span>` : ''}
+              ${c.paidEqEur > 0 ? `<span class="debtor-meta-chip">Pagos ${paidLabel}</span>` : ''}
+            </div>
+            ${progressMarkup}
+          </div>
+          <div class="text-right shrink-0 flex flex-col items-end gap-1">
+            <span class="debtor-row-amount font-mono font-extrabold text-[13px] whitespace-nowrap block ${amountClass}">${displayAmount}</span>
+            ${(!isCompleted && hasNonEuro) ? `<span class="text-[9px] font-mono text-apple-gray-400 block">≈ ${formatEUR(Math.abs(c.netEqEur))}</span>` : ''}
+            ${!isCompleted && c.netEqEur > .005 ? `<button type="button" onclick='event.stopPropagation(); quickSettlePersonRelation(${JSON.stringify(String(c.name || ""))}, "${side}")' class="ios-tap px-2 py-0.5 rounded-full text-[9px] font-bold bg-apple-green/12 hover:bg-apple-green/25 text-apple-green border border-apple-green/25 transition">Liquidar</button>` : ''}
+          </div>
+        `;
+        return item;
+      };
+
+      const emptyMessage = side => side === 'payable'
+        ? 'No tienes deudas pendientes.'
+        : side === 'history'
+          ? 'Sin deudas saldadas.'
+          : 'No hay personas que te deban.';
+
+      if (!currentView.list.length) {
+        container.innerHTML = `<p class="text-[10px] text-apple-gray-400 py-4 text-center">${emptyMessage(activeDebtorsDirectoryView === 'active' ? 'receivable' : activeDebtorsDirectoryView)}</p>`;
+      } else {
+        currentView.list.forEach(c => container.appendChild(renderPerson(c, activeDebtorsDirectoryView === 'active' ? 'receivable' : activeDebtorsDirectoryView)));
+      }
+
+      refreshIcons(container);
+    }
+
+    function filterLoanByPerson(personName, side = 'ALL', episodeId = null) {
+      activeContactLoanFilter = personName || 'ALL';
+      activeContactLoanSide = ['receivable','payable'].includes(side) ? side : 'ALL';
+      activeLoanCycleFilter = episodeId || null;
+      renderLoansModule();
+    }
+
+    function renderLoansTable() {
+      const tbody = document.getElementById('loans-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      const curPenRate = state.fxRates?.PEN || 3.88;
+      const curUsdRate = state.fxRates?.USD || 1.08;
+
+      const episodeData = buildLoanEpisodes();
+      const selectedEpisode = activeLoanCycleFilter
+        ? episodeData.episodes.find(ep => ep.id === activeLoanCycleFilter) : null;
+      const activeRecordIds = new Set(
+        episodeData.episodes
+          .filter(ep => ep.status !== 'settled' && normalizeLoanContact(ep.name) === normalizeLoanContact(activeContactLoanFilter)
+            && (activeContactLoanSide === 'ALL' || ep.side === activeContactLoanSide))
+          .flatMap(ep => ep.rows.map(row => String(row.id)))
+      );
+      const filtered = (state.loans || []).filter(l => {
+        if (activeContactLoanFilter === 'ALL') return true;
+        if (normalizeLoanContact(l.person) !== normalizeLoanContact(activeContactLoanFilter)) return false;
+        if (activeContactLoanSide === 'receivable' && l.type !== 'YO_PRESTE' && l.type !== 'ME_PAGARON') return false;
+        if (activeContactLoanSide === 'payable' && l.type !== 'ME_PRESTARON' && l.type !== 'YO_PAGUE') return false;
+        if (activeLoanCycleFilter) return selectedEpisode ? selectedEpisode.rows.some(row => String(row.id) === String(l.id)) : false;
+        return activeRecordIds.has(String(l.id));
+      });
+
+      const dName = document.getElementById('dossier-person-name');
+      const dLabelPrest = document.getElementById('dossier-label-prestado');
+      const dLabelPag = document.getElementById('dossier-label-pagado');
+      const dOriginHeading = document.querySelector('#list-dossier-prestamos')?.parentElement?.querySelector('h4');
+      const dPaymentsHeading = document.querySelector('#list-dossier-pagos')?.parentElement?.querySelector('h4');
+      const dSub = document.getElementById('dossier-person-subtitle');
+      if (dName) dName.innerText = activeContactLoanFilter === 'ALL' ? 'Todas las relaciones' : activeContactLoanFilter;
+      if (dSub) dSub.innerText = activeContactLoanFilter === 'ALL'
+        ? 'Viendo la totalidad de operaciones'
+        : (activeContactLoanSide === 'payable'
+          ? 'Relación independiente · Tú debes'
+          : activeContactLoanSide === 'receivable'
+            ? 'Relación independiente · Te debe'
+            : `Periodos activos de ${activeContactLoanFilter}`);
+      if (dSub && activeLoanCycleFilter) dSub.innerText = `Periodo saldado · ${selectedEpisode?.currency || ''} · ${selectedEpisode?.openedDate || ''} a ${selectedEpisode?.closedDate || ''}`;
+      const dossierNewLoanLabel = document.getElementById('dossier-new-loan-label');
+      if (dossierNewLoanLabel) dossierNewLoanLabel.innerText = activeLoanCycleFilter ? 'Nuevo préstamo (otro periodo)' : activeContactLoanFilter === 'ALL'
+        ? 'Nuevo movimiento'
+        : activeContactLoanSide === 'receivable' ? 'Registrar devolución'
+        : activeContactLoanSide === 'payable' ? 'Registrar pago' : `Nuevo con ${activeContactLoanFilter}`;
+
+      let totalPrestadoEur = 0;
+      let totalPrestadoPen = 0;
+      let totalPrestadoUsd = 0;
+      let totalPagadoEur = 0;
+      let totalPagadoPen = 0;
+      let totalPagadoUsd = 0;
+
+      const listPrestamos = document.getElementById('list-dossier-prestamos');
+      const listPagos = document.getElementById('list-dossier-pagos');
+      if (listPrestamos) listPrestamos.innerHTML = '';
+      if (listPagos) listPagos.innerHTML = '';
+
+      let countPrestado = 0;
+      let countPagado = 0;
+
+      filtered.forEach(l => {
+        const isPrestamo = (l.type === 'YO_PRESTE' || l.type === 'ME_PRESTARON');
+        const curr = l.currency || 'EUR';
+        const amt = Number(l.amount || 0);
+
+        if (isPrestamo) {
+          countPrestado++;
+          if (curr === 'PEN') totalPrestadoPen += amt;
+          else if (curr === 'USD') totalPrestadoUsd += amt;
+          else totalPrestadoEur += amt;
+
+          if (listPrestamos) {
+            const item = document.createElement('div');
+            item.className = 'p-2.5 rounded-xl bg-apple-gray-100/70 dark:bg-apple-gray-800/50 shadow-ios-sm border border-apple-orange/20 flex items-center justify-between text-xs';
+            item.innerHTML = `
+              <div>
+                <p class="font-bold text-apple-gray-900 dark:text-white">${escapeHTML(l.notes || 'Préstamo')}</p>
+                <div class="flex items-center gap-2 mt-0.5 text-[10px] text-apple-gray-400">
+                  <span class="whitespace-nowrap">${escapeHTML(l.date)}</span><span class="debtor-meta-chip font-semibold text-apple-orange">${l.type === 'YO_PRESTE' ? 'Le presté' : 'Me prestó'}</span>
+                </div>
+              </div>
+              <span class="dossier-row-amount font-mono font-extrabold text-apple-orange whitespace-nowrap">
+                ${curr === 'EUR' ? formatEUR(amt) : (curr === 'PEN' ? formatPEN(amt) : formatUSD(amt))}
+              </span>
+            `;
+            listPrestamos.appendChild(item);
+          }
+        } else {
+          countPagado++;
+          if (curr === 'PEN') totalPagadoPen += amt;
+          else if (curr === 'USD') totalPagadoUsd += amt;
+          else totalPagadoEur += amt;
+
+          if (listPagos) {
+            const item = document.createElement('div');
+            item.className = 'p-2.5 rounded-xl bg-apple-gray-100/70 dark:bg-apple-gray-800/50 shadow-ios-sm border border-apple-green/20 flex items-center justify-between text-xs';
+            item.innerHTML = `
+              <div>
+                <p class="font-bold text-apple-gray-900 dark:text-white">${escapeHTML(l.notes || 'Devolución / Pago')}</p>
+                <div class="flex items-center gap-2 mt-0.5 text-[10px] text-apple-gray-400">
+                  <span class="whitespace-nowrap">${escapeHTML(l.date)}</span><span class="debtor-meta-chip font-semibold text-apple-green">${l.type === 'ME_PAGARON' ? 'Me devolvió' : 'Le pagué'}</span>
+                </div>
+              </div>
+              <span class="dossier-row-amount font-mono font-extrabold text-apple-green whitespace-nowrap">
+                ${curr === 'EUR' ? formatEUR(amt) : (curr === 'PEN' ? formatPEN(amt) : formatUSD(amt))}
+              </span>
+            `;
+            listPagos.appendChild(item);
+          }
+        }
+      });
+
+      if (listPrestamos && countPrestado === 0) listPrestamos.innerHTML = '<p class="text-[11px] text-apple-gray-400 text-center py-4">Sin cargos registrados</p>';
+      if (listPagos && countPagado === 0) listPagos.innerHTML = '<p class="text-[11px] text-apple-gray-400 text-center py-4">Sin devoluciones registradas</p>';
+
+      const bCountPrest = document.getElementById('badge-count-prestado');
+      if (bCountPrest) bCountPrest.innerText = countPrestado;
+
+      const bCountPag = document.getElementById('badge-count-pagado');
+      if (bCountPag) bCountPag.innerText = countPagado;
+
+      const equivPrestado = totalPrestadoEur + (totalPrestadoPen / curPenRate) + (totalPrestadoUsd / curUsdRate);
+      const equivPagado = totalPagadoEur + (totalPagadoPen / curPenRate) + (totalPagadoUsd / curUsdRate);
+
+      const isPayableDossier = activeContactLoanSide === 'payable';
+      if (dLabelPrest) dLabelPrest.innerText = activeContactLoanFilter === 'ALL' ? 'Origen de movimientos' : (isPayableDossier ? 'Me prestaron' : 'Yo presté');
+      if (dLabelPag) dLabelPag.innerText = activeContactLoanFilter === 'ALL' ? 'Pagos y devoluciones' : (isPayableDossier ? 'Yo pagué' : 'Me pagaron');
+      if (dOriginHeading) {
+        dOriginHeading.innerHTML = `<i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>${activeContactLoanFilter === 'ALL' ? 'Origen de la relación' : (isPayableDossier ? 'Origen de lo que debes' : 'Origen de lo que te deben')}`;
+      }
+      if (dPaymentsHeading) {
+        dPaymentsHeading.innerHTML = `<i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i>${activeContactLoanFilter === 'ALL' ? 'Pagos y devoluciones' : (isPayableDossier ? 'Pagos que hiciste' : 'Pagos recibidos')}`;
+      }
+
+      const dosTotPrest = document.getElementById('dossier-total-prestado');
+      if (dosTotPrest) dosTotPrest.textContent = formatNativeCurrencyBreakdown(totalPrestadoEur, totalPrestadoPen, totalPrestadoUsd).split(' + ').join('\n');
+
+      const dosPrestBreak = document.getElementById('dossier-prestado-breakdown');
+      if (dosPrestBreak) {
+        dosPrestBreak.innerText = (totalPrestadoPen > 0 || totalPrestadoUsd > 0)
+          ? `≈ ${formatEUR(equivPrestado)} al cambio actual`
+          : 'En euros';
+      }
+
+      const dosTotPag = document.getElementById('dossier-total-pagado');
+      if (dosTotPag) dosTotPag.textContent = formatNativeCurrencyBreakdown(totalPagadoEur, totalPagadoPen, totalPagadoUsd).split(' + ').join('\n');
+
+      const dosPagBreak = document.getElementById('dossier-pagado-breakdown');
+      if (dosPagBreak) {
+        dosPagBreak.innerText = (totalPagadoPen > 0 || totalPagadoUsd > 0)
+          ? `≈ ${formatEUR(equivPagado)} al cambio actual`
+          : 'En euros';
+      }
+
+      const nativeNet = { EUR: 0, PEN: 0, USD: 0 };
+      filtered.forEach(l => {
+        const sign = activeContactLoanFilter === 'ALL'
+          ? ((l.type === 'YO_PRESTE' || l.type === 'YO_PAGUE') ? 1 : -1)
+          : (isPayableDossier
+              ? (l.type === 'ME_PRESTARON' ? 1 : l.type === 'YO_PAGUE' ? -1 : 0)
+              : (l.type === 'YO_PRESTE' ? 1 : l.type === 'ME_PAGARON' ? -1 : 0));
+        if (sign) nativeNet[l.currency || 'EUR'] = (nativeNet[l.currency || 'EUR'] || 0) + sign * Number(l.amount || 0);
+      });
+      const restaEquiv = nativeNet.EUR + (nativeNet.PEN / curPenRate) + (nativeNet.USD / curUsdRate);
+      const activeCurrencies = Object.keys(nativeNet).filter(c => Math.abs(nativeNet[c]) >= 0.005);
+      const nativeParts = activeCurrencies.map(c => c === 'PEN' ? formatPEN(nativeNet[c]) : c === 'USD' ? formatUSD(nativeNet[c]) : formatEUR(nativeNet[c]));
+      const elResta = document.getElementById('dossier-resta');
+      if (elResta) {
+        elResta.textContent = nativeParts.length ? nativeParts.join('\n') : formatEUR(0);
+        elResta.className = `text-sm sm:text-base font-black font-mono mt-0.5 ${isPayableDossier ? 'text-apple-red' : (restaEquiv >= 0 ? 'text-apple-blue' : 'text-apple-red')}`;
+      }
+
+      const dosRestaBreak = document.getElementById('dossier-resta-breakdown');
+      if (dosRestaBreak) {
+        const hasForeignNet = Math.abs(nativeNet.PEN) >= 0.005 || Math.abs(nativeNet.USD) >= 0.005;
+        const contextLabel = activeContactLoanFilter === 'ALL'
+          ? 'Balance neto por moneda'
+          : (isPayableDossier
+              ? (activeCurrencies.length ? 'Debes este monto' : 'Deuda saldada')
+              : (activeCurrencies.length ? 'Te debe este monto' : 'Deuda saldada'));
+        dosRestaBreak.innerText = hasForeignNet ? `≈ ${formatEUR(restaEquiv)} · ${contextLabel}` : contextLabel;
+      }
+
+      const settleBtn = document.getElementById('btn-settle-full-debt');
+      const settleBtnLabel = document.getElementById('btn-settle-full-debt-label');
+      const positiveCurrencies = ['EUR', 'PEN', 'USD'].filter(c => (nativeNet[c] || 0) > 0.005);
+      if (settleBtn && settleBtnLabel) {
+        if (activeContactLoanFilter !== 'ALL' && !activeLoanCycleFilter && ['receivable', 'payable'].includes(activeContactLoanSide) && positiveCurrencies.length > 0) {
+          settleBtn.classList.remove('hidden');
+          const breakdownLabel = formatNativeCurrencyBreakdown(
+            Math.max(0, nativeNet.EUR || 0),
+            Math.max(0, nativeNet.PEN || 0),
+            Math.max(0, nativeNet.USD || 0)
+          );
+          settleBtnLabel.innerText = `Liquidar (${breakdownLabel})`;
+        } else {
+          settleBtn.classList.add('hidden');
+        }
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-xs text-apple-gray-400">Sin movimientos que mostrar</td></tr>`;
+        return;
+      }
+
+      const flowTags = {
+        'YO_PRESTE': { label: 'Le presté', cls: 'text-apple-orange bg-apple-orange/10' },
+        'ME_PAGARON': { label: 'Me devolvió', cls: 'text-apple-green bg-apple-green/10' },
+        'ME_PRESTARON': { label: 'Me prestó', cls: 'text-apple-purple bg-apple-purple/10' },
+        'YO_PAGUE': { label: 'Le pagué', cls: 'text-apple-blue bg-apple-blue/10' }
+      };
+
+      filtered.forEach(l => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-apple-gray-50/70 dark:hover:bg-apple-gray-800/40 transition';
+        const tag = flowTags[l.type] || { label: l.type, cls: 'text-apple-gray-500 bg-apple-gray-100' };
+
+        const eqEur = getLoanEURValue(l);
+
+        let amtFormatted = formatEUR(l.amount);
+        if (l.currency === 'PEN') amtFormatted = formatPEN(l.amount);
+        if (l.currency === 'USD') amtFormatted = formatUSD(l.amount);
+
+        const rowSide = (l.type === 'YO_PRESTE' || l.type === 'ME_PAGARON') ? 'receivable' : 'payable';
+        const safePersonForClick = JSON.stringify(String(l.person || ''));
+        tr.innerHTML = `
+          <td class="py-3 px-3 font-mono text-[11px] text-apple-gray-500">${escapeHTML(l.date)}</td>
+          <td class="py-3 px-3 font-bold text-apple-gray-900 dark:text-white cursor-pointer hover:text-apple-blue" onclick='filterLoanByPerson(${safePersonForClick}, "${rowSide}")'>${escapeHTML(l.person)}</td>
+          <td class="py-3 px-3 text-apple-gray-700 dark:text-apple-gray-300 font-medium">${escapeHTML(l.notes || '—')}</td>
+          <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${tag.cls}">${tag.label}</span></td>
+          <td class="py-3 px-3 font-medium text-apple-gray-600 dark:text-apple-gray-300">${escapeHTML(l.currency)}</td>
+          <td class="py-3 px-3 text-right font-mono font-bold">${amtFormatted}</td>
+          <td class="py-3 px-3 text-right font-mono text-apple-gray-400">${formatEUR(eqEur)}</td>
+          <td class="py-3 px-3 text-center">
+            <div class="flex items-center justify-center gap-1">
+              <button onclick="openLoanModal('${l.id}')" class="p-1 rounded-lg text-apple-gray-400 hover:text-apple-blue transition" title="Editar movimiento" aria-label="Editar movimiento">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="deleteLoan('${l.id}')" class="p-1 rounded-lg text-apple-gray-400 hover:text-apple-red transition" title="Eliminar movimiento" aria-label="Eliminar movimiento">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      refreshIcons(tbody);
+      initArqueoTableScrollHint();
+    }
+
+    function initArqueoTableScrollHint() {
+      const scroll = document.getElementById('arqueo-table-scroll');
+      const shell = document.getElementById('arqueo-table-shell');
+      const hint = document.getElementById('arqueo-scroll-hint');
+      if (!scroll || !shell) return;
+
+      const update = () => {
+        const canScroll = scroll.scrollWidth > scroll.clientWidth + 4;
+        const hasScrolled = scroll.scrollLeft > 8;
+        shell.classList.toggle('is-scrolled', hasScrolled || !canScroll);
+        if (hint) hint.classList.toggle('hidden', !canScroll || hasScrolled);
+      };
+
+      if (!scroll.dataset.hintBound) {
+        scroll.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update, { passive: true });
+        scroll.dataset.hintBound = '1';
+      }
+      update();
+    }
+
+    function updateMobileNavIndicator(tabId) {
+      const nav = document.querySelector('.ios-bottom-tabbar');
+      const indicator = nav?.querySelector('.ios-bottom-tab-indicator');
+      const active = document.getElementById(`tab-mobile-${tabId}`);
+      if (!nav || !indicator || !active) return;
+
+      const buttons = Array.from(nav.querySelectorAll('.ios-bottom-tab'));
+      const index = Math.max(0, buttons.indexOf(active));
+      indicator.style.transform = `translate3d(${index * 100}%, 0, 0)`;
+    }
+
+    // Respuesta táctil inmediata en el primer frame al tocar la barra inferior (elimina el retardo touchend -> click)
+    document.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      const tabBtn = ev.target.closest('.ios-bottom-tab[id^="tab-mobile-"]');
+      if (!tabBtn) return;
+      const targetTab = tabBtn.id.replace('tab-mobile-', '');
+      if (targetTab && targetTab !== activeTabId && typeof window.switchTab === 'function') {
+        window.switchTab(targetTab);
+      }
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      const active = document.querySelector('.ios-bottom-tab.active');
+      if (active) {
+        const id = active.id.replace('tab-mobile-', '');
+        updateMobileNavIndicator(id);
+      }
+    }, { passive: true });
+
+    const tabScrollPositions = Object.create(null);
+    function switchTab(tabId) {
+      if (activeTabId === tabId && !document.getElementById(`view-${tabId}`)?.classList.contains('hidden')) return;
+      if (activeTabId) tabScrollPositions[activeTabId] = window.scrollY || document.documentElement.scrollTop || 0;
+      activeTabId = tabId;
+
+      document.getElementById('view-airtm').classList.add('hidden');
+      document.getElementById('view-personal').classList.add('hidden');
+      document.getElementById('view-prestamos').classList.add('hidden');
+
+      ['airtm', 'personal', 'prestamos'].forEach(t => {
+        const isTarget = t === tabId;
+        const dBtn = document.getElementById(`tab-desktop-${t}`);
+        if (dBtn) {
+          dBtn.classList.toggle('font-bold', isTarget);
+          dBtn.classList.toggle('font-medium', !isTarget);
+          dBtn.classList.toggle('text-apple-gray-900', isTarget);
+          dBtn.classList.toggle('dark:text-white', isTarget);
+          dBtn.classList.toggle('bg-white', isTarget);
+          dBtn.classList.toggle('dark:bg-apple-gray-700', isTarget);
+          dBtn.classList.toggle('shadow-sm', isTarget);
+          dBtn.classList.toggle('text-apple-gray-500', !isTarget);
+          dBtn.classList.toggle('hover:text-apple-gray-800', !isTarget);
+          dBtn.classList.toggle('dark:text-apple-gray-400', !isTarget);
+          dBtn.classList.toggle('dark:hover:text-white', !isTarget);
+        }
+        const mBtn = document.getElementById(`tab-mobile-${t}`);
+        if (mBtn) {
+          mBtn.classList.toggle('active', isTarget);
+        }
+      });
+
+      const nextView = document.getElementById(`view-${tabId}`);
+      nextView.classList.remove('hidden');
+      const personalFab = document.getElementById('fab-add-personal-expense');
+      if (personalFab) {
+        personalFab.classList.toggle('hidden', tabId !== 'personal');
+      }
+      updateMobileNavIndicator(tabId);
+
+      // Cambio de pestaña instantáneo a 120Hz: restauramos el scroll en el acto sin reconstruir
+      // todo el DOM durante la animación de entrada.
+      window.scrollTo({ top: Number(tabScrollPositions[tabId] || 0), behavior: 'instant' });
+      if (tabId === 'airtm') {
+        requestAnimationFrame(initArqueoTableScrollHint);
+      }
+    }
+
+    function getLocalDateTimeInputValue(date = new Date()) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function formatExpenseDateTime(value) {
+      if (!value) return '';
+      const raw = String(value).replace('T', ' ');
+      const datePart = raw.slice(0, 10);
+      const timePart = raw.length >= 16 ? raw.slice(11, 16) : '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) return value;
+      const [y, m, d] = datePart.split('-');
+      return timePart ? `${d}/${m}/${y} ${timePart}` : `${d}/${m}/${y}`;
+    }
+
+    function getBankMiniLogo(name, grad = 'from-gray-500 to-gray-700') {
+      const cleanName = String(name || '').trim();
+      const fallback = cleanName.slice(0, 2).toUpperCase();
+      const domain = BANK_DOMAINS[cleanName];
+      const cachedSrc = BANK_LOGO_CACHE.get(cleanName);
+      const src = cachedSrc || BANK_CUSTOM_LOGOS[cleanName] || (domain ? `https://cdn.brandfetch.io/${domain}/w/128/h/128` : '');
+      const fallbackSrc = domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=128` : '';
+      return `<span class="bank-mini-logo bank-mini-logo-real w-8 h-8 shrink-0 rounded-[10px] bg-white dark:bg-white flex items-center justify-center shadow-sm ring-1 ring-black/5 dark:ring-white/10 overflow-hidden" title="${cleanName || ''}">` +
+        (src ? `<img src="${src}" data-bank="${cleanName}" data-fallback-src="${fallbackSrc}" alt="${cleanName}" width="32" height="32" class="bank-mini-logo-img" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer" onload="BANK_LOGO_CACHE.set(this.dataset.bank,this.src);this.nextElementSibling.style.display='none'" onerror="if(this.dataset.fallbackTried!=='1'&&this.dataset.fallbackSrc){this.dataset.fallbackTried='1';BANK_LOGO_CACHE.set(this.dataset.bank,this.dataset.fallbackSrc);this.src=this.dataset.fallbackSrc;}else{this.style.display='none';this.nextElementSibling.style.display='flex';}">` : '') +
+        `<span class="bank-mini-logo-fallback bank-logo-fallback text-[10px] font-bold text-apple-gray-700" style="${src ? 'display:none;' : 'display:flex;'}">${fallback}</span></span>`;
+    }
+
+    function openAllBankEditor() {
+      state.quickBalanceBank = null;
+      openModal('modal-quick-balance');
+    }
+
+    function openBankQuickEditor(name) {
+      state.quickBalanceBank = name;
+      openModal('modal-quick-balance');
+    }
+
+    // Helper: fluid parser for both comma (,) and dot (.)
+    function parseLocaleNumber(str) {
+      if (!str) return 0;
+      const clean = String(str).replace(/\s/g, '').replace(',', '.');
+      const val = parseFloat(clean);
+      return Number.isFinite(val) ? val : 0;
+    }
+
+    let fixedExpenseModalReturnFocus = null;
+    let fixedExpenseModalEditId = '';
+    function updateModalTabbarVisibility() {
+      const anyOpen = Array.from(document.querySelectorAll('[id^="modal-"]')).some(el => !el.classList.contains('hidden'));
+      document.body.classList.toggle('any-modal-open', anyOpen);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      document.body.classList.add('any-modal-open');
+      if (id === 'modal-add-fixed-expense') {
+        if (!m.contains(document.activeElement)) fixedExpenseModalReturnFocus = document.activeElement;
+        fixedExpenseModalEditId = String(document.querySelector('#form-fixed-expense [name="editId"]')?.value || '');
+        m.setAttribute('aria-hidden', 'false');
+      }
+
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const dExp = document.getElementById('input-expense-date');
+      if (dExp && !dExp.value) dExp.value = getLocalDateTimeInputValue(now);
+      const dLoan = document.getElementById('input-loan-date');
+      if (dLoan && !dLoan.value) dLoan.value = todayStr;
+
+      if (id === 'modal-quick-balance') {
+        const title = document.getElementById('quick-balance-title');
+        const kicker = document.getElementById('quick-balance-kicker');
+        const logoWrap = document.getElementById('bank-editor-logo');
+        const deltaPill = document.getElementById('bank-editor-delta-pill');
+        const deltaIcon = document.getElementById('bank-editor-delta-icon');
+        const deltaText = document.getElementById('bank-editor-delta-text');
+        const previousEl = document.getElementById('quick-balance-previous');
+        const snapshotDate = document.getElementById('quick-balance-snapshot-date');
+        const projectedCapitalEl = document.getElementById('quick-balance-projected-capital');
+        const capitalDiffEl = document.getElementById('quick-balance-capital-diff');
+        const currencyChip = document.getElementById('bank-editor-currency-chip');
+        const currencyPrefix = document.getElementById('bank-hero-currency-prefix');
+        const saveLabel = document.getElementById('bank-editor-save-label');
+        const saveButton = document.getElementById('bank-editor-save-button');
+        const mainInput = document.getElementById('bank-interactive-input');
+        const revertBtn = document.getElementById('btn-revert-bank-snapshot');
+
+        const selected = state.quickBalanceBank || 'Airtm';
+        state.quickBalanceBank = selected;
+
+        const latest = [...(state.arqueoHistory || [])]
+          .sort((a,b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))[0] || null;
+
+        const gradMap = {
+          Airtm:'from-blue-600 to-sky-400', N26:'from-teal-600 to-emerald-700',
+          Openbank:'from-red-600 to-red-800', BBVA:'from-blue-700 to-indigo-900', Imagin:'from-sky-500 to-cyan-700',
+          Santander:'from-red-600 to-rose-800', Bunq:'from-pink-500 to-purple-600',
+          Trade:'from-zinc-700 to-black', Wise:'from-lime-500 to-emerald-600',
+          ING:'from-orange-500 to-amber-600', Vivid:'from-violet-600 to-purple-800',
+          Sabadell:'from-sky-700 to-blue-900', Monzo:'from-rose-500 to-orange-500', BCP:'from-blue-800 to-sky-900',
+          Interbank:'from-emerald-600 to-teal-800'
+        };
+
+        const formatSnapshotDate = (value) => {
+          if (!value) return 'Sin fecha previa';
+          const raw = String(value).replace('T',' ');
+          return raw.length >= 16 ? raw.slice(0,16) : raw;
+        };
+
+        const val = Number(state.bancos[selected] || 0);
+        const isSoles = selected === 'BCP' || selected === 'Interbank';
+        const previous = latest?.bancos?.[selected] === undefined ? null : Number(latest.bancos[selected] || 0);
+        const previousFormatted = previous === null ? 'Sin snapshot' : (isSoles ? formatPEN(previous) : formatEUR(previous));
+
+        if (title) title.innerText = selected;
+        if (kicker) kicker.innerText = `BÓVEDA · ${isSoles ? 'SOLES' : 'EUROS'}`;
+        if (logoWrap) logoWrap.innerHTML = getBankMiniLogo(selected, gradMap[selected] || 'from-gray-500 to-gray-700');
+        if (currencyChip) currencyChip.innerText = isSoles ? 'PEN' : 'EUR';
+        if (currencyPrefix) currencyPrefix.innerText = isSoles ? 'S/.' : '€';
+        if (previousEl) previousEl.innerText = previousFormatted;
+        if (snapshotDate) snapshotDate.innerText = formatSnapshotDate(latest?.timestamp);
+        if (saveLabel) saveLabel.innerText = 'Guardar cambios';
+
+        // Pre-fill input value
+        if (mainInput) {
+          mainInput.value = val.toFixed(2);
+          mainInput.dataset.originalValue = String(val);
+          mainInput.dataset.previousSnapshot = previous !== null ? String(previous) : String(val);
+          mainInput.dataset.isSoles = isSoles ? '1' : '0';
+          mainInput.dataset.bankName = selected;
+        }
+
+        // Live calculation callback
+        const updateInteractiveState = () => {
+          const currentTyped = parseLocaleNumber(mainInput.value);
+          const basePrev = previous !== null ? previous : val;
+          const delta = Number((currentTyped - basePrev).toFixed(2));
+          const deltaFormatted = delta > 0
+            ? `+${isSoles ? formatPEN(delta) : formatEUR(delta)}`
+            : delta < 0
+              ? `${isSoles ? formatPEN(delta) : formatEUR(delta)}`
+              : 'Sin cambio';
+
+          if (deltaPill) {
+            deltaPill.className = `bank-editor-delta ${delta > 0 ? 'positive' : delta < 0 ? 'negative' : 'neutral'}`;
+          }
+          if (deltaIcon) {
+            deltaIcon.innerHTML = delta > 0
+              ? '<i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>'
+              : delta < 0
+                ? '<i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>'
+                : '<i data-lucide="minus" class="w-3.5 h-3.5"></i>';
+          }
+          if (deltaText) deltaText.innerText = deltaFormatted;
+
+          // Projected Capital Impact (Point 5)
+          const fx = (state.fxRates?.PEN && state.fxRates.PEN > 0) ? state.fxRates.PEN : 3.88;
+          const simBancos = { ...state.bancos, [selected]: currentTyped };
+          const projectedCap = calculateCapitalFromComponents({
+            bancos: simBancos,
+            acciones: state.acciones || 0,
+            loansEur: calculateConsolidatedLoansNetEUR(),
+            capitalMadre: Number(state.capitalSolesMadre || 1365),
+            fx
+          });
+
+          const currentCap = calculateLiveCapitalTotal();
+          const capDiff = projectedCap - currentCap;
+
+          if (projectedCapitalEl) projectedCapitalEl.innerText = formatEUR(projectedCap);
+          if (capitalDiffEl) {
+            if (Math.abs(capDiff) < 0.005) {
+              capitalDiffEl.innerText = 'Sin variación total';
+              capitalDiffEl.className = 'text-apple-gray-400';
+            } else if (capDiff > 0) {
+              capitalDiffEl.innerText = `+${formatEUR(capDiff)} en capital total`;
+              capitalDiffEl.className = 'text-apple-green font-bold';
+            } else {
+              capitalDiffEl.innerText = `${formatEUR(capDiff)} en capital total`;
+              capitalDiffEl.className = 'text-apple-red font-bold';
+            }
+          }
+
+          if (revertBtn) {
+            revertBtn.classList.toggle('hidden', previous === null || Math.abs(currentTyped - previous) < 0.005);
+          }
+          if (deltaIcon) refreshIcons(deltaIcon);
+        };
+
+        // Attach listener for fluid typing (Point 2)
+        mainInput.oninput = updateInteractiveState;
+        updateInteractiveState();
+
+        if (saveButton) {
+          saveButton.classList.remove('is-saving', 'is-saved');
+          saveButton.disabled = false;
+        }
+
+        // Smart Autofocus & Select All without forcing viewport jump (Point 1)
+        requestAnimationFrame(() => {
+          refreshIcons(m);
+          setTimeout(() => {
+            if (mainInput) {
+              try {
+                mainInput.focus({ preventScroll: true });
+                mainInput.select();
+              } catch (e) {
+                mainInput.focus();
+              }
+            }
+          }, 50);
+        });
+      }
+
+      if (id === 'modal-edit-budget') {
+        const inBudget = document.getElementById('input-new-budget');
+        if (inBudget) inBudget.value = state.personalBudget || 600;
+      }
+
+      if (id === 'modal-edit-acciones') {
+        const dAccDate = document.getElementById('input-acc-delta-date');
+        if (dAccDate) dAccDate.value = todayStr;
+        const curAcc = document.getElementById('acciones-modal-current');
+        if (curAcc) animateNumericValue(curAcc, state.acciones || 0, formatEUR);
+        updateAccionesProjectedPreview();
+        renderAccionesHistoryLog();
+      }
+
+      if (id === 'modal-edit-madre') {
+        const dMadreDate = document.getElementById('input-madre-delta-date');
+        if (dMadreDate) dMadreDate.value = todayStr;
+        const curMadre = document.getElementById('madre-modal-current');
+        if (curMadre) curMadre.innerText = formatPEN(state.capitalSolesMadre || 1365);
+        updateMadreProjectedPreview();
+        renderMadreHistoryLog();
+      }
+
+      if (id === 'modal-config-cycle') {
+        const inCycleDay = document.getElementById('input-cycle-start-day');
+        if (inCycleDay) inCycleDay.value = state.cycleStartDay || 15;
+      }
+
+      if (id === 'modal-bcp-edit') {
+        const bcpPen = document.getElementById('input-bcp-pen');
+        const bcpUsd = document.getElementById('input-bcp-usd');
+        const bcpCut = document.getElementById('input-bcp-cut');
+        if (bcpPen) bcpPen.value = state.bcp?.pen || 0;
+        if (bcpUsd) bcpUsd.value = state.bcp?.usd || 0;
+        if (bcpCut) bcpCut.value = state.bcp?.cutDay || 20;
+      }
+
+      if (id === 'modal-add-expense') {
+        if (dExp) dExp.value = getLocalDateTimeInputValue(now);
+        const bankSel = document.getElementById('expense-bank-select');
+        if (bankSel && typeof getDailyFundingBank === 'function') {
+          const todayRot = getDailyFundingBank(now);
+          if (todayRot && todayRot.bank && Array.from(bankSel.options).some(o => o.value === todayRot.bank)) {
+            bankSel.value = todayRot.bank;
+          }
+        }
+        updateExpenseAutoDebitUI();
+        refreshIcons(m);
+      }
+
+      // Collapse any history accordions by default so initial form stays compact above mobile keyboard
+      m.querySelectorAll('.ux-history').forEach((hist) => {
+        hist.classList.remove('is-open');
+        const btn = hist.querySelector('.ux-history-toggle');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+
+      // Enforce inputMode="decimal" on all monetary / decimal inputs inside the modal
+      m.querySelectorAll('input[inputmode="decimal"], input[step="0.01"], input[step="10"], #bank-interactive-input, #airtm-usdc-input, #expense-amount-input').forEach((inp) => {
+        inp.setAttribute('inputmode', 'decimal');
+        try { inp.inputMode = 'decimal'; } catch (_) {}
+      });
+
+      m.classList.remove('hidden');
+      refreshIcons(m);
+
+      if (id === 'modal-quick-balance') {
+        document.body.classList.add('bank-editor-open');
+      }
+      if (id === 'modal-add-expense') {
+        document.body.classList.add('expense-editor-open');
+      }
+      requestAnimationFrame(syncUnifiedModalVisualViewport);
+    }
+
+    function toggleModalHistory(btn) {
+      const wrap = btn && btn.closest ? btn.closest('.ux-history') : null;
+      if (!wrap) return;
+      const isOpen = wrap.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      setTimeout(syncUnifiedModalVisualViewport, 260);
+    }
+    window.toggleModalHistory = toggleModalHistory;
+
+    function getActiveOpenModals() {
+      return Array.from(document.querySelectorAll('[id^="modal-"]:not(.hidden), #liquidity-calculator-modal:not(.hidden)'));
+    }
+
+    function syncUnifiedModalVisualViewport() {
+      const vv = window.visualViewport;
+      const top = vv ? Math.max(0, vv.offsetTop || 0) : 0;
+      const height = vv ? Math.max(220, vv.height) : window.innerHeight;
+      const kbHeight = Math.max(0, window.innerHeight - height);
+      const isMobile = window.matchMedia('(max-width: 767px)').matches;
+      const keyboardOpen = !!(isMobile && kbHeight > 95);
+
+      const root = document.documentElement;
+      root.style.setProperty('--ux-vv-top', `${top}px`);
+      root.style.setProperty('--ux-vv-height', `${height}px`);
+      root.style.setProperty('--ux-kb-height', `${kbHeight}px`);
+
+      const openModals = getActiveOpenModals();
+      if (!openModals.length) return;
+
+      openModals.forEach((modal) => {
+        modal.style.setProperty('--ux-vv-top', `${top}px`);
+        modal.style.setProperty('--ux-vv-height', `${height}px`);
+        modal.style.setProperty('--bank-editor-visual-top', `${top}px`);
+        modal.style.setProperty('--bank-editor-visual-height', `${height}px`);
+
+        const card = modal.querySelector('.bank-editor-sheet, .expense-editor-sheet, .apple-card');
+        if (keyboardOpen) {
+          modal.dataset.keyboardOpen = 'true';
+        } else {
+          modal.removeAttribute('data-keyboard-open');
+          if (card) card.style.setProperty('--ux-kb-shift', '0px');
+        }
+
+        if (!card) return;
+        const active = document.activeElement;
+        if (isMobile && active && modal.contains(active) && active.matches('input:not([type="radio"]):not([type="checkbox"]), select, textarea')) {
+          requestAnimationFrame(() => {
+            if (!active.isConnected) return;
+            // Collapse open history accordion automatically if keyboard opens on a small screen so Save button stays visible
+            if (keyboardOpen) {
+              modal.querySelectorAll('.ux-history.is-open').forEach((hist) => {
+                hist.classList.remove('is-open');
+                const t = hist.querySelector('.ux-history-toggle');
+                if (t) t.setAttribute('aria-expanded', 'false');
+              });
+            }
+            const cardRect = card.getBoundingClientRect();
+            const viewportBottom = top + height - 8;
+            if (cardRect.bottom > viewportBottom && cardRect.top > top + 8) {
+              const upward = Math.min(cardRect.top - (top + 8), cardRect.bottom - viewportBottom);
+              card.style.setProperty('--ux-kb-shift', `${-Math.round(upward)}px`);
+            } else {
+              card.style.setProperty('--ux-kb-shift', '0px');
+            }
+
+            const actions = modal.querySelector('.bank-editor-actions, .ux-modal-actions');
+            const actionsRect = actions ? actions.getBoundingClientRect() : null;
+            const field = active.getBoundingClientRect();
+            const safeTop = Math.max(top + 12, cardRect.top + 12);
+            const safeBottom = actionsRect
+              ? Math.min(viewportBottom - 8, actionsRect.top - 10)
+              : (viewportBottom - 64);
+
+            if (field.bottom > safeBottom) {
+              card.scrollTop += (field.bottom - safeBottom);
+            } else if (field.top < safeTop) {
+              card.scrollTop -= (safeTop - field.top);
+            }
+          });
+        }
+      });
+    }
+
+    function syncBankEditorVisualViewport() {
+      syncUnifiedModalVisualViewport();
+    }
+    window.__syncModalViewport = syncUnifiedModalVisualViewport;
+
+    function initBankEditorViewportSync() {
+      let viewportRaf = 0;
+      const scheduleSync = () => {
+        cancelAnimationFrame(viewportRaf);
+        viewportRaf = requestAnimationFrame(() => {
+          syncUnifiedModalVisualViewport();
+          setTimeout(syncUnifiedModalVisualViewport, 110);
+        });
+      };
+
+      window.addEventListener('resize', scheduleSync, { passive: true });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', scheduleSync, { passive: true });
+        window.visualViewport.addEventListener('scroll', scheduleSync, { passive: true });
+      }
+
+      document.addEventListener('focusin', (event) => {
+        const target = event.target;
+        if (!target || !target.closest || !target.closest('[id^="modal-"], #liquidity-calculator-modal')) return;
+        if (target.matches && target.matches('input[step="0.01"], input[step="10"], input[inputmode="decimal"]')) {
+          try { target.inputMode = 'decimal'; } catch (_) {}
+        }
+        requestAnimationFrame(syncUnifiedModalVisualViewport);
+        setTimeout(syncUnifiedModalVisualViewport, 90);
+        setTimeout(syncUnifiedModalVisualViewport, 240);
+      });
+
+      document.addEventListener('focusout', (event) => {
+        const target = event.target;
+        if (!target || !target.closest || !target.closest('[id^="modal-"], #liquidity-calculator-modal')) return;
+        setTimeout(syncUnifiedModalVisualViewport, 120);
+      });
+    }
+
+    initBankEditorViewportSync();
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      const restoreFixedFocus = id === 'modal-add-fixed-expense';
+      const fixedEditIdToRestore = restoreFixedFocus ? String(document.querySelector('#form-fixed-expense [name="editId"]')?.value || fixedExpenseModalEditId || '') : '';
+      if (m) {
+        m.classList.add('hidden');
+        m.removeAttribute('data-keyboard-open');
+        const c = m.querySelector('.bank-editor-sheet, .expense-editor-sheet, .apple-card');
+        if (c) c.style.removeProperty('--ux-kb-shift');
+      }
+      updateModalTabbarVisibility();
+      if (id === 'modal-add-fixed-expense') {
+        const form = document.getElementById('form-fixed-expense');
+        if (form) form.reset();
+        resetFixedExpenseFormMode();
+        updateFixedExpenseSubcategories();
+      }
+      if (id === 'modal-add-expense') {
+        document.body.classList.remove('expense-editor-open');
+        const expenseForm = document.getElementById('form-expense');
+        if (expenseForm) {
+          expenseForm.reset();
+          expenseForm.dataset.saving = '0';
+          const title = document.getElementById('expense-modal-title');
+          const submitLabel = document.getElementById('expense-submit-label');
+          if (title) title.textContent = 'Registrar Gasto Personal';
+          if (submitLabel) submitLabel.textContent = 'Guardar gasto';
+          const autoDebit = document.getElementById('expense-autodebit');
+          if (autoDebit) autoDebit.checked = false;
+          clearExpenseCategorySelection();
+          updateExpenseAutoDebitUI();
+        }
+        if (m) {
+          m.style.removeProperty('--expense-visual-height');
+          m.style.removeProperty('--expense-visual-top');
+          m.removeAttribute('data-keyboard-open');
+        }
+      }
+      if (id === 'modal-add-fixed-expense') {
+        if (m) m.setAttribute('aria-hidden', 'true');
+        const opener = fixedExpenseModalReturnFocus;
+        fixedExpenseModalReturnFocus = null;
+        fixedExpenseModalEditId = '';
+        requestAnimationFrame(() => {
+          const editButton = fixedEditIdToRestore
+            ? Array.from(document.querySelectorAll('#personal-fixed-expenses-list [data-fixed-edit-id]')).find(el => el.dataset.fixedEditId === fixedEditIdToRestore)
+            : null;
+          const target = editButton || (opener?.isConnected ? opener : null);
+          if (target && !target.closest('.hidden')) target.focus({preventScroll:true});
+        });
+      }
+      if (id === 'modal-quick-balance') {
+        const form = document.getElementById('form-banks');
+        if (form) form.dataset.saving = '0';
+        const saveButton = document.getElementById('bank-editor-save-button');
+        if (saveButton) {
+          saveButton.classList.remove('is-saving','is-saved');
+          saveButton.disabled = false;
+        }
+        document.body.classList.remove('bank-editor-open');
+        if (m) {
+          m.style.removeProperty('--bank-editor-visual-height');
+          m.style.removeProperty('--bank-editor-visual-top');
+          m.removeAttribute('data-keyboard-open');
+        }
+        state.quickBalanceBank = null;
+      }
+    }
+
+    function revertBankToSnapshot() {
+      const mainInput = document.getElementById('bank-interactive-input');
+      if (!mainInput) return;
+      const prev = parseFloat(mainInput.dataset.previousSnapshot || '0');
+      mainInput.value = prev.toFixed(2);
+      mainInput.dispatchEvent(new Event('input'));
+      mainInput.focus();
+      mainInput.select();
+    }
+
+    async function handleSaveBanks(e) {
+      e.preventDefault();
+
+      const form = e.target;
+      const selected = state.quickBalanceBank;
+      const mainInput = document.getElementById('bank-interactive-input');
+      const saveButton = document.getElementById('bank-editor-save-button');
+      const saveLabel = document.getElementById('bank-editor-save-label');
+      const saveIcon = document.getElementById('bank-editor-save-icon');
+
+      if (!selected || !mainInput) return;
+      if (form.dataset.saving === '1') return;
+      form.dataset.saving = '1';
+      __lockTodayOpeningBaseline();
+
+      if (saveButton) {
+        saveButton.classList.add('is-saving');
+        saveButton.disabled = true;
+      }
+      if (saveLabel) saveLabel.innerText = 'Guardando…';
+      if (saveIcon) {
+        saveIcon.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>';
+        refreshIcons(saveIcon);
+      }
+
+      try {
+        const nextValue = parseLocaleNumber(mainInput.value);
+        state.bancos[selected] = nextValue;
+
+        await saveGlobalConfigToCloud();
+        renderAirtmModule();
+
+        if (saveButton) {
+          saveButton.classList.remove('is-saving');
+          saveButton.classList.add('is-saved');
+        }
+        if (saveLabel) saveLabel.innerText = 'Guardado';
+        if (saveIcon) {
+          saveIcon.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i>';
+          refreshIcons(saveIcon);
+        }
+
+        showToast(
+          `${selected} actualizado`,
+          `Saldo guardado: ${selected === 'BCP' || selected === 'Interbank' ? formatPEN(nextValue) : formatEUR(nextValue)}`,
+          true
+        );
+
+        setTimeout(() => {
+          closeModal('modal-quick-balance');
+          form.dataset.saving = '0';
+          if (saveButton) {
+            saveButton.classList.remove('is-saving','is-saved');
+            saveButton.disabled = false;
+          }
+        }, 360);
+
+      } catch (error) {
+        console.error('Error guardando saldo:', error);
+        form.dataset.saving = '0';
+        if (saveButton) {
+          saveButton.classList.remove('is-saving','is-saved');
+          saveButton.disabled = false;
+        }
+        if (saveLabel) saveLabel.innerText = 'Guardar cambios';
+        if (saveIcon) {
+          saveIcon.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i>';
+          refreshIcons(saveIcon);
+        }
+        showToast('No se guardó el saldo', error?.message || 'Supabase rechazó la operación.', false);
+      }
+    }
+
+    async function refreshProfitAfterExpenseChange() {
+      await syncAllFromCloud();
+      recalculateArqueoMetrics();
+      await persistArqueoMetrics();
+      renderAirtmModule();
+      renderPersonalModule();
+      renderArqueoHistoryTable(document.getElementById('arqueo-search')?.value || '');
+    }
+
+    const EXPENSE_PRESET_CATEGORIES = [
+      'Supermercado',
+      'Comida y Ocio',
+      'Transporte',
+      'Hogar',
+      'Salud y Deporte',
+      'Compras y Otros'
+    ];
+
+    const EXPENSE_SUBCATEGORIES = {
+      'Supermercado': ['Fruta y verdura','Carnes y pescado','Despensa','Bebidas','Limpieza','Otros'],
+      'Comida y Ocio': ['Restaurantes','Cafés y snacks','Delivery','Cine y eventos','Salidas','Otros'],
+      'Transporte': ['Transporte público','Combustible','Taxi / VTC','Parking','Mantenimiento','Otros'],
+      'Hogar': ['Alquiler','Suministros','Internet y móvil','Muebles y decoración','Limpieza del hogar','Otros'],
+      'Salud y Deporte': ['Farmacia','Médico y dentista','Gimnasio','Deporte','Cuidado personal','Otros'],
+      'Compras y Otros': ['Ropa y calzado','Tecnología','Suscripciones','Regalos','Viajes','Otros']
+    };
+
+    function updateExpenseSubcategoryOptions(category, selected = '') {
+      const select = document.getElementById('expense-subcategory-select');
+      if (!select) return;
+      select.innerHTML = '';
+      const first = document.createElement('option');
+      first.value = '';
+      first.textContent = category ? 'Sin subcategoría' : 'Elige una categoría principal primero';
+      select.appendChild(first);
+      (EXPENSE_SUBCATEGORIES[category] || []).forEach(label => {
+        const option = document.createElement('option');
+        option.value = label;
+        option.textContent = label;
+        select.appendChild(option);
+      });
+      select.disabled = !category;
+      select.value = selected;
+    }
+
+    function selectExpenseCategory(catName) {
+      const catInput = document.getElementById('expense-category-input');
+      const conceptInput = document.getElementById('expense-concept-input');
+      const badge = document.getElementById('expense-selected-cat-badge');
+      const buttons = document.querySelectorAll('#expense-categories-grid .expense-cat-block');
+      const currentCat = catInput ? catInput.value : '';
+      const nextCat = currentCat === catName ? '' : catName;
+      if (catInput) catInput.value = nextCat;
+      buttons.forEach(btn => btn.classList.toggle('is-selected', btn.getAttribute('data-cat') === nextCat));
+      if (badge) {
+        badge.textContent = nextCat;
+        badge.classList.toggle('hidden', !nextCat);
+      }
+      updateExpenseSubcategoryOptions(nextCat);
+      if (conceptInput) {
+        const currentConcept = conceptInput.value.trim();
+        if (nextCat && (!currentConcept || EXPENSE_PRESET_CATEGORIES.includes(currentConcept))) conceptInput.value = nextCat;
+        else if (!nextCat && EXPENSE_PRESET_CATEGORIES.includes(currentConcept)) conceptInput.value = '';
+      }
+    }
+
+    function clearExpenseCategorySelection() {
+      const catInput = document.getElementById('expense-category-input');
+      const badge = document.getElementById('expense-selected-cat-badge');
+      if (catInput) catInput.value = '';
+      if (badge) { badge.textContent = ''; badge.classList.add('hidden'); }
+      updateExpenseSubcategoryOptions('');
+      document.querySelectorAll('#expense-categories-grid .expense-cat-block').forEach(btn => btn.classList.remove('is-selected'));
+    }
+
+    const PERSONAL_BUDGET_STORAGE_KEY = 'capitalLedger.personalCategoryBudgets.v1';
+    function getPersonalCategoryBudgets(cycleKey = null) {
+      const activeKey = cycleKey || selectedCycleKey || (typeof calculatePersonalCycle === 'function' ? calculatePersonalCycle()?.activeKey : null);
+      if (activeKey && state.personalCategoryBudgetsByCycle && state.personalCategoryBudgetsByCycle[activeKey] && Object.keys(state.personalCategoryBudgetsByCycle[activeKey]).length > 0) {
+        return { ...state.personalCategoryBudgetsByCycle[activeKey] };
+      }
+      if (state.personalCategoryBudgets && typeof state.personalCategoryBudgets === 'object' && Object.keys(state.personalCategoryBudgets).length > 0) {
+        return { ...state.personalCategoryBudgets };
+      }
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PERSONAL_BUDGET_STORAGE_KEY) || '{}');
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length > 0) {
+          state.personalCategoryBudgets = { ...parsed };
+          return { ...parsed };
+        }
+      } catch (_) {}
+      return {};
+    }
+    let categoryBudgetOpener = null;
+    function ensureCategoryBudgetModalRoot() {
+      const modal = document.getElementById('modal-category-budgets');
+      if (modal && modal.parentElement !== document.body) document.body.appendChild(modal);
+      return modal;
+    }
+    function getPersonalGeneralBudget(cycle) {
+      const cyc = cycle || calculatePersonalCycle();
+      const candidate = Number(cyc?.budget ?? state.personalBudget ?? 600);
+      return Number.isFinite(candidate) && candidate >= 0 ? candidate : 600;
+    }
+    function getExpenseCycleUsageByCategory(cycle) {
+      const cyc = cycle || calculatePersonalCycle();
+      const start = cyc?.cycleStart ? new Date(cyc.cycleStart) : null;
+      const end = cyc?.cycleEnd ? new Date(cyc.cycleEnd) : null;
+      if (end) end.setHours(23, 59, 59, 999);
+      const usage = new Map();
+      const ensure = name => { if (!usage.has(name)) usage.set(name, {spent:0, committed:0}); return usage.get(name); };
+      (state.personalExpenses || []).forEach(exp => {
+        const amount = Number(exp.amount || 0);
+        if (!(amount > 0)) return;
+        const value = String(exp.date || exp.fecha || '');
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date(value);
+        if (start && end && (Number.isNaN(date.getTime()) || date < start || date > end)) return;
+        const category = getExpenseCategoryInfo(exp.concept, exp).category || 'Sin categoría';
+        ensure(category).spent += amount;
+      });
+      const paidState = (state.fixedExpensesCycleState || {})[cyc.activeKey] || {};
+      (state.personalFixedExpenses || []).forEach(fixed => {
+        const amount = Math.max(0, Number(fixed.amount || 0));
+        if (!(amount > 0)) return;
+        const paid = !!(paidState[fixed.id] || paidState[String(fixed.id)])?.paid;
+        if (paid) return;
+        const category = getFixedExpenseCategoryInfo(fixed).category || 'Sin categoría';
+        ensure(category).committed += amount;
+      });
+      return usage;
+    }
+
+    function parseBudgetEditorValue(raw) {
+      let value = String(raw ?? '').trim().replace(/[€\s]/g, '');
+      if (!value) return { valid: true, value: 0 };
+      const comma = value.lastIndexOf(',');
+      const dot = value.lastIndexOf('.');
+      if (comma >= 0 && dot >= 0) {
+        value = comma > dot ? value.replace(/\./g, '').replace(',', '.') : value.replace(/,/g, '');
+      } else if (comma >= 0) {
+        value = value.replace(',', '.');
+      }
+      if (!/^\d+(?:\.\d{0,2})?$/.test(value)) return { valid: false, value: 0 };
+      const number = Number(value);
+      return { valid: Number.isFinite(number) && number >= 0 && number <= 1000000, value: number };
+    }
+
+    function openCategoryBudgetEditor() {
+      const modal = ensureCategoryBudgetModalRoot();
+      if (modal && !modal.contains(document.activeElement)) categoryBudgetOpener = document.activeElement;
+      const host = document.getElementById('category-budget-editor-rows');
+      if (!modal || !host) {
+        showToast('No se pudo abrir el editor', 'Recarga la aplicación e inténtalo de nuevo.', false);
+        return;
+      }
+      const cycle = calculatePersonalCycle();
+      const generalBudget = getPersonalGeneralBudget(cycle);
+      const budgets = getPersonalCategoryBudgets();
+      const currentTotal = Object.values(budgets).reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0);
+      const usage = getExpenseCycleUsageByCategory(cycle);
+      const iconMap = {'Supermercado':'shopping-basket','Comida y Ocio':'utensils','Transporte':'car-front','Hogar':'house','Salud y Deporte':'heart-pulse','Compras y Otros':'shopping-bag'};
+      const descMap = {'Supermercado':'Compra diaria y despensa','Comida y Ocio':'Restaurantes, cafés y planes','Transporte':'Desplazamientos y vehículo','Hogar':'Casa, facturas y suministros','Salud y Deporte':'Bienestar y actividad física','Compras y Otros':'Compras personales y suscripciones'};
+      modal.dataset.generalBudget = String(generalBudget);
+      host.innerHTML = `
+        <section class="budget-editor-summary">
+          <div class="budget-editor-summary-top"><div><span class="budget-editor-kicker">Tu plan de este ciclo</span><p class="budget-editor-summary-title">Presupuesto general</p></div><strong id="budget-editor-general">${formatEUR(generalBudget)}</strong></div>
+          <div class="budget-editor-stats">
+            <div><span>Distribuido</span><strong id="budget-editor-total">${formatEUR(currentTotal)}</strong></div>
+            <div><span>Sin repartir</span><strong id="budget-editor-unallocated">${formatEUR(generalBudget-currentTotal)}</strong></div>
+          </div>
+          <div class="budget-editor-track"><div id="budget-editor-progress" style="width:${generalBudget>0?Math.min(100,currentTotal/generalBudget*100):0}%"></div></div>
+          <p id="budget-editor-warning" class="budget-editor-warning" role="status" aria-live="polite">Reparte el presupuesto entre tus categorías.</p>
+        </section>
+        <div class="budget-editor-section-heading"><div><h4>Por categoría</h4><p>La suma de los límites no puede superar el presupuesto general.</p></div><span class="budget-editor-cycle-pill"><i data-lucide="calendar-days" class="w-3 h-3"></i> Ciclo actual</span></div>
+        <div class="budget-editor-list">${EXPENSE_PRESET_CATEGORIES.map(cat => {
+          const current = usage.get(cat) || {spent:0,committed:0};
+          const consumed = Number(current.spent||0) + Number(current.committed||0);
+          const budget = Math.max(0, Number(budgets[cat]||0));
+          const pct = budget > 0 ? Math.min(100, consumed / budget * 100) : 0;
+          return `<div class="budget-editor-row" data-budget-row="${escapeHTML(cat)}">
+            <div class="budget-editor-category-icon"><i data-lucide="${iconMap[cat]||'layers-3'}" class="w-4 h-4"></i></div>
+            <div class="budget-editor-category-main">
+              <div class="budget-editor-category-name">${escapeHTML(cat)}</div>
+              <div class="budget-editor-category-desc">${escapeHTML(descMap[cat]||'Gastos de esta categoría')}</div>
+              <div class="budget-editor-category-usage"><span data-budget-usage>${formatEUR(consumed)} usados</span>${current.committed>0?`<span>· ${formatEUR(current.committed)} fijos pendientes</span>`:''}</div>
+              <div class="budget-editor-row-track"><div data-budget-row-progress style="width:${pct}%;"></div></div>
+            </div>
+            <label class="budget-editor-input-wrap"><span class="budget-editor-input-label">LÍMITE</span><span class="budget-editor-input-shell"><span class="budget-editor-euro">€</span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-budget-category="${escapeHTML(cat)}" data-budget-spent="${Number(current.spent||0)}" data-budget-committed="${Number(current.committed||0)}" value="${budget>0?budget.toFixed(2).replace('.',','):''}" placeholder="Sin límite" aria-label="Límite para ${escapeHTML(cat)}" /></span></label>
+          </div>`;
+        }).join('')}</div>
+        <p class="budget-editor-footer-note"><i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i><span>Los fijos pendientes cuentan como dinero reservado.</span></p>
+      `;
+      host.querySelectorAll('[data-budget-category]').forEach(input => input.addEventListener('input', updateBudgetEditorTotal));
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      modal.style.zIndex = '10050';
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('liquidity-modal-open');
+      updateBudgetEditorTotal();
+      refreshIcons(modal);
+      if (window.matchMedia('(min-width:680px)').matches) requestAnimationFrame(() => host.querySelector('[data-budget-category]')?.focus({preventScroll:true}));
+    }
+    function updateBudgetEditorTotal() {
+      const modal = ensureCategoryBudgetModalRoot();
+      const totalEl = document.getElementById('budget-editor-total');
+      const remainingEl = document.getElementById('budget-editor-unallocated');
+      const warningEl = document.getElementById('budget-editor-warning');
+      const progressEl = document.getElementById('budget-editor-progress');
+      const saveButton = modal?.querySelector('[data-budget-save]');
+      if (!totalEl || !modal) return;
+      const inputs = [...document.querySelectorAll('#category-budget-editor-rows [data-budget-category]')];
+      let hasInvalid = false;
+      const total = inputs.reduce((sum, input) => {
+        const parsed = parseBudgetEditorValue(input.value);
+        input.setAttribute('aria-invalid', parsed.valid ? 'false' : 'true');
+        if (!parsed.valid) hasInvalid = true;
+        return sum + (parsed.valid ? parsed.value : 0);
+      }, 0);
+      const generalBudget = Math.max(0, Number(modal.dataset.generalBudget || 0));
+      const remaining = generalBudget - total;
+      totalEl.textContent = formatEUR(total);
+      if (remainingEl) {
+        remainingEl.textContent = formatEUR(remaining);
+        remainingEl.classList.toggle('is-negative', remaining < -0.005);
+        remainingEl.classList.toggle('is-positive', remaining >= -0.005);
+      }
+      if (progressEl) {
+        progressEl.style.width = `${generalBudget > 0 ? Math.min(100, total / generalBudget * 100) : (total > 0 ? 100 : 0)}%`;
+        progressEl.classList.toggle('is-over', total > generalBudget + 0.005);
+      }
+      inputs.forEach(input => {
+        const row = input.closest('[data-budget-row]');
+        if (!row) return;
+        const parsedRow = parseBudgetEditorValue(input.value);
+        const limit = parsedRow.valid ? Math.max(0, parsedRow.value) : 0;
+        const consumed = Math.max(0, Number(input.dataset.budgetSpent)||0) + Math.max(0, Number(input.dataset.budgetCommitted)||0);
+        const bar = row.querySelector('[data-budget-row-progress]');
+        const usageLabel = row.querySelector('[data-budget-usage]');
+        const pct = limit > 0 ? Math.min(100, consumed / limit * 100) : 0;
+        if (bar) {
+          bar.style.width = `${pct}%`;
+          bar.classList.toggle('is-over', limit > 0 && consumed > limit + 0.005);
+          bar.classList.toggle('is-empty', limit <= 0);
+        }
+        row.classList.toggle('is-over', limit > 0 && consumed > limit + 0.005);
+        row.classList.toggle('is-unlimited', limit <= 0);
+        if (usageLabel) usageLabel.textContent = limit > 0 && consumed > limit + 0.005 ? `${formatEUR(consumed-limit)} por encima · ${formatEUR(consumed)} usados` : `${formatEUR(consumed)} usados`;
+      });
+      const exceeds = total > generalBudget + 0.005;
+      if (warningEl) {
+        warningEl.textContent = hasInvalid
+          ? 'Revisa el importe de alguna categoría.'
+          : exceeds
+            ? `Excedes el presupuesto general por ${formatEUR(total-generalBudget)}.`
+            : remaining > 0.005
+              ? `${formatEUR(remaining)} sin repartir.`
+              : 'Presupuesto distribuido.';
+        warningEl.classList.toggle('is-error', exceeds || hasInvalid);
+        warningEl.classList.toggle('is-ok', !exceeds && !hasInvalid && remaining <= 0.005);
+      }
+      if (saveButton) {
+        saveButton.disabled = exceeds || hasInvalid;
+        saveButton.setAttribute('aria-disabled', (exceeds || hasInvalid) ? 'true' : 'false');
+        saveButton.title = hasInvalid ? 'Revisa los importes' : exceeds ? 'Reduce los límites para ajustarte al presupuesto general' : '';
+      }
+    }
+    function closeCategoryBudgetEditor() {
+      const modal = ensureCategoryBudgetModalRoot();
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('liquidity-modal-open');
+      const focusTarget = categoryBudgetOpener;
+      categoryBudgetOpener = null;
+      requestAnimationFrame(() => { if (focusTarget?.isConnected && !focusTarget.closest('.hidden')) focusTarget.focus({preventScroll:true}); });
+    }
+    async function saveCategoryBudgets() {
+      const modal = ensureCategoryBudgetModalRoot();
+      const saveBtn = modal?.querySelector('[data-budget-save]');
+      const inputs = [...document.querySelectorAll('#category-budget-editor-rows [data-budget-category]')];
+      const budgets = {};
+      let total = 0;
+      for (const input of inputs) {
+        const raw = String(input.value || '').trim();
+        if (!raw) { input.removeAttribute('aria-invalid'); continue; }
+        const parsed = parseBudgetEditorValue(raw);
+        if (!parsed.valid) {
+          input.focus(); input.setAttribute('aria-invalid', 'true');
+          showToast('Revisa el límite', 'Usa un importe entre 0 y 1.000.000 € con hasta dos decimales.', false);
+          return;
+        }
+        const val = parsed.value;
+        input.setAttribute('aria-invalid', 'false');
+        if (val > 0) {
+          const clean = Math.round(val * 100) / 100;
+          budgets[input.dataset.budgetCategory] = clean;
+          total += clean;
+        }
+      }
+      const cyc = calculatePersonalCycle();
+      const generalBudget = Math.max(0, Number(modal?.dataset.generalBudget || getPersonalGeneralBudget(cyc)));
+      if (total > generalBudget + 0.005) {
+        updateBudgetEditorTotal();
+        showToast('Superas el límite general', `Los límites de categoría suman ${formatEUR(total)} y el presupuesto general es ${formatEUR(generalBudget)}.`, false);
+        return;
+      }
+
+      // Persistir en el estado global, por ciclo, en localStorage y en Supabase Cloud (app_config)
+      state.personalCategoryBudgets = { ...budgets };
+      if (!state.personalCategoryBudgetsByCycle || typeof state.personalCategoryBudgetsByCycle !== 'object') {
+        state.personalCategoryBudgetsByCycle = {};
+      }
+      if (cyc?.activeKey) {
+        state.personalCategoryBudgetsByCycle[cyc.activeKey] = { ...budgets };
+      }
+
+      try {
+        localStorage.setItem(PERSONAL_BUDGET_STORAGE_KEY, JSON.stringify(budgets));
+        localStorage.setItem(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Aviso localStorage:', err);
+      }
+
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Guardando...';
+      }
+
+      try {
+        await saveGlobalConfigToCloud();
+        if (window.triggerHaptic) window.triggerHaptic('success');
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Guardar límites';
+        }
+      }
+
+      closeCategoryBudgetEditor();
+      renderPersonalModule();
+      showToast('Límites sincronizados', `${formatEUR(total)} asignados de ${formatEUR(generalBudget)} y guardados en Supabase.`, true);
+    }
+    document.addEventListener('keydown', event => {
+      const modal = document.getElementById('modal-category-budgets');
+      if (event.key === 'Escape' && modal && !modal.classList.contains('hidden')) closeCategoryBudgetEditor();
+    });
+    function updateFixedExpenseSubcategories() {
+      const cat = document.getElementById('fixed-expense-category')?.value || '';
+      const select = document.getElementById('fixed-expense-subcategory'); if (!select) return;
+      const options = ['<option value="">Sin subcategoría</option>', ...(EXPENSE_SUBCATEGORIES[cat] || []).map(x => `<option value="${escapeHTML(x)}">${escapeHTML(x)}</option>`)];
+      select.innerHTML = options.join(''); select.disabled = !cat;
+    }
+    document.getElementById('fixed-expense-category')?.addEventListener('change', updateFixedExpenseSubcategories);
+
+    function parseExpenseConcept(concept) {
+      const value = String(concept || '').trim();
+      if (!value) return {category:'', subcategory:'', description:''};
+      const cached = __personalPerfCache.parsedConceptMap.get(value);
+      if (cached) return cached;
+      let res = null;
+      for (const category of EXPENSE_PRESET_CATEGORIES) {
+        if (value === category) { res = {category, subcategory:'', description:''}; break; }
+        if (value.startsWith(category + ' › ')) {
+          const tail = value.slice(category.length + 3);
+          const separator = tail.indexOf(' · ');
+          res = separator < 0
+            ? {category, subcategory:tail.trim(), description:''}
+            : {category, subcategory:tail.slice(0,separator).trim(), description:tail.slice(separator+3).trim()};
+          break;
+        }
+        if (value.startsWith(category + ' · ')) {
+          res = {category, subcategory:'', description:value.slice(category.length+3).trim()};
+          break;
+        }
+      }
+      if (!res) res = {category:'', subcategory:'', description:value};
+      if (__personalPerfCache.parsedConceptMap.size > 2000) __personalPerfCache.parsedConceptMap.clear();
+      __personalPerfCache.parsedConceptMap.set(value, res);
+      return res;
+    }
+
+    function __getPaidFixedExpenseCategoryMap() {
+      const fSig = __hashFixedFast();
+      if (__personalPerfCache.fixedStateSig === fSig) {
+        return __personalPerfCache.paidExpenseCatMap;
+      }
+      const map = new Map();
+      const fixedById = new Map();
+      (state.personalFixedExpenses || []).forEach(item => {
+        if (item && item.id !== undefined) fixedById.set(String(item.id), item);
+      });
+      if (state.fixedExpensesCycleState && typeof state.fixedExpensesCycleState === 'object') {
+        for (const cycleState of Object.values(state.fixedExpensesCycleState)) {
+          for (const [fixedId, paymentInfo] of Object.entries(cycleState || {})) {
+            const expId = paymentInfo?.expenseId !== undefined && paymentInfo?.expenseId !== null ? String(paymentInfo.expenseId) : '';
+            if (!expId) continue;
+            if (paymentInfo?.paidCategory) {
+              map.set(expId, { category: paymentInfo.paidCategory, subcategory: paymentInfo.paidSubcategory || 'Sin subcategoría' });
+              continue;
+            }
+            const fixed = fixedById.get(String(fixedId));
+            if (fixed) {
+              const info = getFixedExpenseCategoryInfo(fixed);
+              if (info.category) {
+                map.set(expId, { category: info.category, subcategory: info.subcategory || 'Sin subcategoría' });
+              }
+            }
+          }
+        }
+      }
+      __personalPerfCache.fixedStateSig = fSig;
+      __personalPerfCache.paidExpenseCatMap = map;
+      return map;
+    }
+
+    function getExpenseCategoryInfo(concept, expenseRecord = null) {
+      const expenseId = expenseRecord?.id !== undefined && expenseRecord?.id !== null ? String(expenseRecord.id) : '';
+      if (expenseId) {
+        const mapped = __getPaidFixedExpenseCategoryMap().get(expenseId);
+        if (mapped) return mapped;
+      }
+      const parsed = parseExpenseConcept(concept);
+      return { category: parsed.category || 'Sin categoría', subcategory: parsed.subcategory || 'Sin subcategoría' };
+    }
+
+    function getFixedExpenseCategoryInfo(f) {
+      const cacheKey = `${f?.id ?? ''}|${f?.category ?? ''}|${f?.subcategory ?? ''}|${f?.concept ?? ''}`;
+      const cached = __personalPerfCache.fixedCatMap.get(cacheKey);
+      if (cached) return cached;
+      let res;
+      if (f?.category) res = { category: f.category, subcategory: f.subcategory || '' };
+      else {
+        const concept = String(f?.concept || '').toLowerCase();
+        if (concept.includes('alquiler') || concept.includes('internet') || concept.includes('luz') || concept.includes('agua')) res = { category: 'Hogar', subcategory: concept.includes('alquiler') ? 'Alquiler' : 'Suministros' };
+        else if (concept.includes('gimnasio') || concept.includes('deporte')) res = { category: 'Salud y Deporte', subcategory: 'Gimnasio' };
+        else if (concept.includes('spotify') || concept.includes('netflix') || concept.includes('icloud') || concept.includes('suscrip')) res = { category: 'Compras y Otros', subcategory: 'Suscripciones' };
+        else if (concept.includes('seguro') || concept.includes('combustible') || concept.includes('parking')) res = { category: 'Transporte', subcategory: 'Otros' };
+        else res = { category: '', subcategory: '' };
+      }
+      if (__personalPerfCache.fixedCatMap.size > 500) __personalPerfCache.fixedCatMap.clear();
+      __personalPerfCache.fixedCatMap.set(cacheKey, res);
+      return res;
+    }
+
+    let personalSelectedCategory = '';
+
+    function getPersonalExpensesForCycle(cycle) {
+      const cyc = cycle || calculatePersonalCycle();
+      const sig = `${cyc.activeKey}|${cyc.__sig || __hashExpensesFast(state.personalExpenses)}`;
+      if (__personalPerfCache.cycleExpensesSig === sig) {
+        return __personalPerfCache.cycleExpensesList;
+      }
+      const startMs = cyc?.cycleStart ? new Date(cyc.cycleStart).getTime() : null;
+      let endMs = null;
+      if (cyc?.cycleEnd) {
+        const end = new Date(cyc.cycleEnd);
+        end.setHours(23, 59, 59, 999);
+        endMs = end.getTime();
+      }
+      const filtered = (state.personalExpenses || []).filter(exp => {
+        const amount = Number(exp.amount || 0);
+        if (!(amount > 0)) return false;
+        if (startMs === null || endMs === null) return true;
+        const value = String(exp.date || exp.fecha || '');
+        const ts = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T12:00:00`) : Date.parse(value);
+        return !Number.isNaN(ts) && ts >= startMs && ts <= endMs;
+      });
+      __personalPerfCache.cycleExpensesSig = sig;
+      __personalPerfCache.cycleExpensesList = filtered;
+      return filtered;
+    }
+
+    function showPersonalCategoryOverview() {
+      personalSelectedCategory = '';
+      const overview = document.getElementById('personal-category-overview');
+      const detail = document.getElementById('personal-category-detail');
+      if (overview) overview.classList.remove('hidden');
+      if (detail) { detail.classList.add('hidden'); detail.innerHTML = ''; }
+    }
+
+    function openPersonalCategoryDetail(category) {
+      const name = String(category || '').trim();
+      if (!name) return;
+      personalSelectedCategory = name;
+      renderPersonalCategoryDetail(name, calculatePersonalCycle());
+      const overview = document.getElementById('personal-category-overview');
+      const detail = document.getElementById('personal-category-detail');
+      if (overview) overview.classList.add('hidden');
+      if (detail) detail.classList.remove('hidden');
+    }
+
+    function renderPersonalCategoryDetail(category, cycle) {
+      const host = document.getElementById('personal-category-detail');
+      if (!host) return;
+      const cyc = cycle || calculatePersonalCycle();
+      const expenses = getPersonalExpensesForCycle(cyc)
+        .filter(exp => getExpenseCategoryInfo(exp.concept, exp).category === category)
+        .sort((a,b) => new Date(b.date || b.fecha || 0) - new Date(a.date || a.fecha || 0));
+      const spent = expenses.reduce((sum, exp) => sum + Number(exp.amount || 0), 0);
+      const budgets = getPersonalCategoryBudgets();
+      const budget = Math.max(0, Number(budgets[category] || 0));
+      const paidState = (state.fixedExpensesCycleState || {})[cyc.activeKey] || {};
+      const pendingFixed = (state.personalFixedExpenses || []).filter(f => {
+        const info = getFixedExpenseCategoryInfo(f);
+        return (info.category || 'Sin categoría') === category && Number(f.amount || 0) > 0 && !(paidState[f.id] || paidState[String(f.id)])?.paid;
+      });
+      const committed = pendingFixed.reduce((sum, f) => sum + Math.max(0, Number(f.amount || 0)), 0);
+      const remaining = budget - spent - committed;
+      const percent = budget > 0 ? Math.min(100, (spent + committed) / budget * 100) : 0;
+      const totalCycleSpent = getPersonalExpensesForCycle(cyc).reduce((sum, exp) => sum + Number(exp.amount || 0), 0);
+      const share = totalCycleSpent > 0 ? spent / totalCycleSpent * 100 : 0;
+      const categoryIcons = {'Supermercado':'shopping-basket','Comida y Ocio':'utensils','Transporte':'car-front','Hogar':'house','Salud y Deporte':'heart-pulse','Compras y Otros':'shopping-bag','Sin categoría':'circle-dashed'};
+      const statusColor = budget > 0 && remaining < -0.005 ? 'text-apple-red' : budget > 0 && percent >= 75 ? 'text-apple-orange' : 'text-apple-green';
+      const subTotals = new Map();
+      expenses.forEach(exp => {
+        const info = getExpenseCategoryInfo(exp.concept, exp);
+        const sub = info.subcategory || 'Sin subcategoría';
+        subTotals.set(sub, (subTotals.get(sub) || 0) + Number(exp.amount || 0));
+      });
+      const maxSub = Math.max(1, ...Array.from(subTotals.values()));
+      const subHtml = subTotals.size ? [...subTotals.entries()].sort((a,b)=>b[1]-a[1]).map(([sub,amount]) => {
+        const pct = spent > 0 ? amount / spent * 100 : 0;
+        return `<div class="personal-detail-sub-row"><div class="flex items-center justify-between gap-3"><span class="text-xs font-semibold text-apple-gray-800 dark:text-apple-gray-100">${escapeHTML(sub)}</span><span class="text-xs font-bold font-mono text-apple-gray-900 dark:text-white">${formatEUR(amount)}</span></div><div class="personal-detail-track"><div style="width:${Math.max(0,Math.min(100,pct))}%"></div></div><p class="text-[9px] text-apple-gray-400 mt-1">${pct.toLocaleString('es-ES',{maximumFractionDigits:1})}% de ${escapeHTML(category)}</p></div>`;
+      }).join('') : `<div class="personal-insight-empty"><p class="text-xs text-apple-gray-500 dark:text-apple-gray-400">Todavía no hay gastos registrados en esta categoría durante el ciclo.</p><p class="text-[10px] text-apple-gray-400 mt-1">Cuando registres gastos aquí aparecerá el reparto por subcategoría.</p></div>`;
+
+      const expenseRows = expenses.length ? expenses.map(exp => {
+        const parsed = parseExpenseConcept(exp.concept);
+        const title = parsed.description || (parsed.category ? (parsed.subcategory || parsed.category) : (exp.concept || 'Gasto'));
+        const info = getExpenseCategoryInfo(exp.concept, exp);
+        const when = formatExpenseDateTime(exp.date || exp.fecha);
+        return `<div class="personal-detail-expense-row"><div class="min-w-0 flex-1"><p class="text-xs font-bold text-apple-gray-900 dark:text-white truncate" title="${escapeHTML(title)}">${escapeHTML(title)}</p><div class="flex flex-wrap items-center gap-1.5 mt-1"><span class="text-[9px] text-apple-gray-400">${escapeHTML(when)}</span><span class="text-[9px] text-apple-gray-300">·</span><span class="text-[9px] text-apple-gray-500 dark:text-apple-gray-400">${escapeHTML(info.subcategory || 'Sin subcategoría')}</span><span class="text-[9px] text-apple-gray-400">· ${escapeHTML(exp.bank || 'N26')}</span></div></div><div class="flex items-center gap-1.5 shrink-0"><span class="text-xs font-bold font-mono text-apple-red">−${formatEUR(exp.amount)}</span><button type="button" data-category-detail-edit="${escapeHTML(String(exp.id))}" class="p-2 rounded-xl text-apple-blue hover:bg-apple-blue/10" aria-label="Editar gasto ${escapeHTML(title)}" title="Editar gasto"><i data-lucide="pencil-line" class="w-3.5 h-3.5"></i></button></div></div>`;
+      }).join('') : `<div class="personal-insight-empty"><p class="text-xs text-apple-gray-500 dark:text-apple-gray-400">No hay movimientos para mostrar en este ciclo.</p></div>`;
+
+      const fixedHtml = pendingFixed.length ? `<div class="personal-detail-fixed-list">${pendingFixed.map(f => `<div class="flex items-center justify-between gap-3"><div class="min-w-0"><p class="text-xs font-semibold text-apple-gray-800 dark:text-apple-gray-100 truncate">${escapeHTML(f.concept || 'Gasto fijo')}</p><p class="text-[9px] text-apple-gray-400 mt-0.5">Pendiente de pago · día ${escapeHTML(String(f.chargeDay || '—'))}</p></div><span class="text-xs font-bold font-mono text-apple-gray-900 dark:text-white shrink-0">${formatEUR(f.amount)}</span></div>`).join('')}</div>` : `<p class="text-[10px] text-apple-gray-400">No hay gastos fijos pendientes asignados a esta categoría.</p>`;
+      const budgetInfo = budget > 0
+        ? `<div class="personal-detail-budget-progress"><div class="flex items-center justify-between gap-3"><span class="text-[10px] text-apple-gray-500 dark:text-apple-gray-400">Consumido + comprometido</span><strong class="text-xs font-bold ${statusColor}">${Math.round(percent)}%</strong></div><div class="personal-detail-track"><div style="width:${percent}%;background:${remaining < -0.005 ? '#ff453a' : percent >= 75 ? '#ff9f0a' : '#0a84ff'}"></div></div><div class="flex items-center justify-between gap-2 mt-2"><span class="text-[9px] text-apple-gray-400">Límite ${formatEUR(budget)}</span><span class="text-[10px] font-bold ${statusColor}">${remaining < -0.005 ? `Exceso ${formatEUR(Math.abs(remaining))}` : `${formatEUR(remaining)} disponibles`}</span></div></div>`
+        : `<div class="personal-detail-budget-progress"><div class="flex items-center justify-between gap-3"><span class="text-[10px] text-apple-gray-500 dark:text-apple-gray-400">Presupuesto de categoría</span><button type="button" onclick="openCategoryBudgetEditor()" class="personal-budget-edit">Definir límite</button></div><p class="text-[10px] text-apple-gray-400 mt-2">Esta categoría no tiene un límite individual. El presupuesto general sigue aplicándose.</p></div>`;
+
+      host.innerHTML = `
+        <div class="personal-detail-topline"><button type="button" onclick="showPersonalCategoryOverview()" class="personal-detail-back"><i data-lucide="arrow-left" class="w-4 h-4"></i><span>Todas las categorías</span></button><span class="personal-budget-pill">${share.toLocaleString('es-ES',{maximumFractionDigits:1})}% del gasto del ciclo</span></div>
+        <div class="personal-detail-hero"><div class="flex items-start gap-3 min-w-0"><div class="personal-detail-icon"><i data-lucide="${categoryIcons[category]||'layers-3'}" class="w-5 h-5"></i></div><div class="min-w-0 flex-1"><div class="personal-studio-eyebrow">Detalle de categoría</div><h4 class="text-xl sm:text-2xl font-extrabold tracking-tight text-apple-gray-900 dark:text-white mt-1">${escapeHTML(category)}</h4><p class="text-[10px] text-apple-gray-400 mt-1">Distribución del ciclo actual</p></div></div><div class="personal-detail-spent"><span>Gasto registrado</span><strong>${formatEUR(spent)}</strong><small>${expenses.length} movimiento${expenses.length===1?'':'s'}</small></div></div>
+        <div class="personal-detail-metrics"><div><span>Fijos pendientes</span><strong>${formatEUR(committed)}</strong></div><div><span>Parte del gasto</span><strong>${share.toLocaleString('es-ES',{maximumFractionDigits:1})}%</strong></div><div><span>Subcategorías</span><strong>${subTotals.size}</strong></div></div>
+        ${budgetInfo}
+        <section class="personal-detail-section"><div class="flex items-end justify-between gap-3 mb-2"><div><h5 class="text-sm font-extrabold text-apple-gray-900 dark:text-white">¿En qué se reparte?</h5><p class="text-[10px] text-apple-gray-400 mt-1">Cada importe representa su parte del gasto de la categoría.</p></div><span class="text-[9px] text-apple-gray-400">${formatEUR(spent)} total</span></div><div class="personal-detail-sub-list">${subHtml}</div></section>
+        <section class="personal-detail-section"><div class="flex items-end justify-between gap-3 mb-2"><div><h5 class="text-sm font-extrabold text-apple-gray-900 dark:text-white">Movimientos incluidos</h5><p class="text-[10px] text-apple-gray-400 mt-1">Puedes editar cualquier gasto para corregir su categoría.</p></div><span class="text-[9px] font-bold text-apple-gray-500 dark:text-apple-gray-400">${expenses.length}</span></div><div class="personal-detail-expenses">${expenseRows}</div></section>
+        <section class="personal-detail-section"><div class="mb-2"><h5 class="text-sm font-extrabold text-apple-gray-900 dark:text-white">Gastos fijos pendientes</h5><p class="text-[10px] text-apple-gray-400 mt-1">Se muestran aparte para no duplicar los gastos ya registrados.</p></div>${fixedHtml}</section>
+      `;
+      host.querySelectorAll('[data-category-detail-edit]').forEach(button => button.addEventListener('click', () => editExpense(button.dataset.categoryDetailEdit)));
+      refreshIcons(host);
+    }
+
+    function renderPersonalCategoryInsights(cycle) {
+      const host = document.getElementById('personal-category-breakdown');
+      const totalEl = document.getElementById('personal-category-total');
+      const periodEl = document.getElementById('personal-category-period');
+      if (!host) return;
+      const cyc = cycle || calculatePersonalCycle();
+      const expenses = getPersonalExpensesForCycle(cyc);
+      const total = expenses.reduce((sum, exp) => sum + Number(exp.amount || 0), 0);
+      if (totalEl) totalEl.textContent = formatEUR(total);
+      const start = cyc?.cycleStart ? new Date(cyc.cycleStart) : null;
+      const end = cyc?.cycleEnd ? new Date(cyc.cycleEnd) : null;
+      if (periodEl && start && end) periodEl.textContent = 'Ciclo ' + start.toLocaleDateString('es-ES', {day:'numeric', month:'short'}) + ' – ' + end.toLocaleDateString('es-ES', {day:'numeric', month:'short'});
+      const groups = new Map();
+      expenses.forEach(exp => { const info = getExpenseCategoryInfo(exp.concept, exp); if (!groups.has(info.category)) groups.set(info.category, { total:0, subs:new Map(), count:0 }); const group=groups.get(info.category), amount=Number(exp.amount||0); group.total+=amount; group.count++; group.subs.set(info.subcategory,(group.subs.get(info.subcategory)||0)+amount); });
+      const paidState = (state.fixedExpensesCycleState || {})[cyc.activeKey] || {};
+      const fixedByCat = new Map();
+      let pendingFixedTotal = 0;
+      (state.personalFixedExpenses || []).forEach(f => {
+        const fixedInfo = getFixedExpenseCategoryInfo(f);
+        const amount = Math.max(0, Number(f.amount || 0));
+        if (!(amount > 0)) return;
+        const paid = !!(paidState[f.id] || paidState[String(f.id)])?.paid;
+        if (paid) return;
+        pendingFixedTotal += amount;
+        const category = fixedInfo.category || 'Sin categoría';
+        fixedByCat.set(category, (fixedByCat.get(category)||0) + amount);
+      });
+      const budgets = getPersonalCategoryBudgets();
+      const allNames = new Set([...groups.keys(), ...Object.keys(budgets), ...fixedByCat.keys()]);
+      const generalBudget = getPersonalGeneralBudget(cyc);
+      const remaining = Number.isFinite(Number(cyc.availableVariable)) ? Number(cyc.availableVariable) : (generalBudget - total - pendingFixedTotal);
+      const budgetTotalEl = document.getElementById('personal-budget-total'); if (budgetTotalEl) budgetTotalEl.textContent = formatEUR(generalBudget);
+      const remainingEl = document.getElementById('personal-budget-remaining'); if (remainingEl) { remainingEl.textContent = formatEUR(remaining); remainingEl.className = 'text-' + (remaining < -0.005 ? 'apple-red' : 'apple-green'); }
+      const countEl = document.getElementById('personal-category-count'); if (countEl) countEl.textContent = `${allNames.size} categoría${allNames.size===1?'':'s'}`;
+      const allocatedTotal = Object.values(budgets).reduce((a,b) => a + Math.max(0,Number(b)||0), 0);
+      const caption = document.getElementById('personal-budget-caption'); if (caption) caption.textContent = remaining < -0.005 ? 'Presupuesto superado' : `${formatEUR(allocatedTotal)} asignados por categorías`;
+      if (!allNames.size) {
+        host.innerHTML = '<div class="personal-insight-empty"><div class="mx-auto mb-2 w-9 h-9 rounded-2xl bg-apple-blue/10 text-apple-blue flex items-center justify-center"><i data-lucide="chart-no-axes-column" class="w-4 h-4"></i></div><p class="text-xs font-bold text-apple-gray-700 dark:text-apple-gray-200">Tu mapa financiero empieza aquí</p><p class="text-[10px] text-apple-gray-400 mt-1">Registra un gasto o define límites para ver cómo se distribuye tu dinero.</p><button onclick="openCategoryBudgetEditor()" class="personal-budget-edit mt-3">Configurar límites</button></div>';
+        showPersonalCategoryOverview(); refreshIcons(host); return;
+      }
+      const sorted = [...allNames].sort((a,b) => ((groups.get(b)?.total||0)+(fixedByCat.get(b)||0)) - ((groups.get(a)?.total||0)+(fixedByCat.get(a)||0)));
+      host.innerHTML = sorted.map(name => {
+        const group = groups.get(name) || {total:0,subs:new Map(),count:0};
+        const spent = group.total;
+        const budget = Math.max(0, Number(budgets[name]||0));
+        const committed = Number(fixedByCat.get(name)||0);
+        const consumed = spent + committed;
+        const pct = budget > 0 ? consumed / budget * 100 : (total > 0 ? spent / total * 100 : 0);
+        const over = budget > 0 && consumed > budget + 0.005;
+        const near = budget > 0 && pct >= 75;
+        const color = over ? '#ff453a' : near ? '#ff9f0a' : '#0a84ff';
+        const subCount = group.subs.size;
+        const status = budget > 0 ? (over ? `Superado por ${formatEUR(consumed-budget)}` : `${formatEUR(Math.max(0,budget-consumed))} disponible`) : `${pct.toLocaleString('es-ES',{maximumFractionDigits:1})}% del gasto`;
+        const icon = ({'Supermercado':'shopping-basket','Comida y Ocio':'utensils','Transporte':'car-front','Hogar':'house','Salud y Deporte':'heart-pulse','Compras y Otros':'shopping-bag','Sin categoría':'circle-dashed'})[name] || 'layers-3';
+        return `<div class="personal-category-row" role="button" tabindex="0" data-category="${escapeHTML(name)}" aria-label="Ver distribución de ${escapeHTML(name)}" onclick="openPersonalCategoryDetail(this.dataset.category)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPersonalCategoryDetail(this.dataset.category)}"><div class="flex items-start gap-3"><div class="w-9 h-9 rounded-[13px] bg-apple-gray-100 dark:bg-white/5 flex items-center justify-center text-apple-gray-600 dark:text-apple-gray-300 shrink-0"><i data-lucide="${icon}" class="w-4 h-4"></i></div><div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="text-[11px] font-extrabold text-apple-gray-900 dark:text-white truncate">${escapeHTML(name)}</p><p class="text-[9px] mt-1 ${over?'text-apple-red':near?'text-apple-orange':'text-apple-gray-400'}">${status}</p></div><div class="text-right shrink-0"><p class="text-xs font-extrabold font-mono text-apple-gray-900 dark:text-white">${formatEUR(spent)}</p><p class="text-[9px] text-apple-gray-400 mt-1">${budget>0?'de '+formatEUR(budget):pct.toLocaleString('es-ES',{maximumFractionDigits:1})+'% del total'}</p></div></div><div class="personal-category-track mt-2.5"><div style="width:${Math.min(100,Math.max(0,pct))}%;background:${color}"></div></div>${committed>0?`<p class="text-[9px] text-apple-gray-400 mt-2">${formatEUR(committed)} comprometidos en gastos fijos pendientes</p>`:''}<div class="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50"><span class="text-[9px] text-apple-gray-400">${subCount} subcategoría${subCount===1?'':'s'} · ${group.count} movimiento${group.count===1?'':'s'}</span><span class="inline-flex items-center gap-1 text-[9px] font-bold text-apple-blue">Ver distribución <i data-lucide="arrow-up-right" class="w-3 h-3"></i></span></div></div></div></div>`;
+      }).join('');
+      refreshIcons(host);
+      if (personalSelectedCategory && allNames.has(personalSelectedCategory)) {
+        renderPersonalCategoryDetail(personalSelectedCategory, cyc);
+        const overview = document.getElementById('personal-category-overview');
+        const detail = document.getElementById('personal-category-detail');
+        if (overview) overview.classList.add('hidden');
+        if (detail) detail.classList.remove('hidden');
+      } else {
+        personalSelectedCategory = '';
+        const overview = document.getElementById('personal-category-overview');
+        const detail = document.getElementById('personal-category-detail');
+        if (overview) overview.classList.remove('hidden');
+        if (detail) detail.classList.add('hidden');
+      }
+    }
+
+    function syncExpenseModalVisualViewport() {
+      // Stable keyboard positioning without jitter
+    }
+
+    (function initExpenseModalViewportSync() {
+      const sync = () => syncExpenseModalVisualViewport();
+      window.addEventListener('resize', sync, { passive: true });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', sync, { passive: true });
+        window.visualViewport.addEventListener('scroll', sync, { passive: true });
+      }
+      document.addEventListener('focusin', (event) => {
+        if (!event.target || !event.target.closest('#modal-add-expense')) return;
+        requestAnimationFrame(syncExpenseModalVisualViewport);
+        setTimeout(syncExpenseModalVisualViewport, 90);
+      });
+    })();
+
+    function updateExpenseAutoDebitUI() {
+      const toggle = document.getElementById('expense-autodebit');
+      const select = document.getElementById('expense-bank-select');
+      const preview = document.getElementById('expense-bank-preview');
+      if (!preview || !select) return;
+
+      const bankName = select.value || 'N26';
+      const bal = Number(state.bancos?.[bankName] || 0);
+      const rawAmount = document.querySelector('#form-expense [name="amount"]')?.value || '';
+      const typedAmount = parseLocaleNumber(rawAmount);
+      const enabled = !!(toggle && toggle.checked);
+
+      if (enabled) {
+        preview.textContent = `Descontará de ${bankName}: ${formatEUR(bal)} → ${formatEUR(bal - typedAmount)}`;
+        preview.className = 'text-[10px] font-semibold text-apple-green truncate mt-0.5';
+      } else {
+        preview.innerHTML = 'Se guarda en Supabase (tabla <code>gastos</code>)';
+        preview.className = 'text-[10px] text-apple-gray-400 truncate mt-0.5';
+      }
+    }
+
+    document.getElementById('expense-autodebit')?.addEventListener('change', updateExpenseAutoDebitUI);
+    document.getElementById('expense-bank-select')?.addEventListener('change', updateExpenseAutoDebitUI);
+    document.querySelector('#form-expense [name="amount"]')?.addEventListener('input', updateExpenseAutoDebitUI);
+
+    function editExpense(id) {
+      const exp = (state.personalExpenses || []).find(item => String(item.id) === String(id));
+      if (!exp) {
+        showToast('No se encontró el gasto', 'Actualiza la lista e inténtalo de nuevo.', false);
+        return;
+      }
+      const form = document.getElementById('form-expense');
+      if (!form) return;
+      form.reset();
+      form.dataset.saving = '0';
+      // openModal applies the normal new-expense defaults (today and today's rotating bank),
+      // so open it before restoring the saved record values when editing.
+      openModal('modal-add-expense');
+      form.elements.namedItem('editId').value = String(exp.id);
+      form.elements.namedItem('amount').value = Number(exp.amount || 0).toFixed(2);
+      form.elements.namedItem('date').value = String(exp.date || exp.fecha || getLocalDateTimeInputValue(new Date()));
+      form.elements.namedItem('bank').value = exp.bank || 'N26';
+      const autoDebit = document.getElementById('expense-autodebit');
+      if (autoDebit) autoDebit.checked = !!exp.autoDebit;
+      const parsed = parseExpenseConcept(exp.concept);
+      form.elements.namedItem('concept').value = parsed.description || (parsed.category ? '' : (exp.concept || ''));
+      const catInput = document.getElementById('expense-category-input');
+      if (catInput) catInput.value = parsed.category || '';
+      const badge = document.getElementById('expense-selected-cat-badge');
+      if (badge) {
+        badge.textContent = parsed.category || '';
+        badge.classList.toggle('hidden', !parsed.category);
+      }
+      document.querySelectorAll('#expense-categories-grid .expense-cat-block').forEach(btn => btn.classList.toggle('is-selected', btn.getAttribute('data-cat') === parsed.category));
+      updateExpenseSubcategoryOptions(parsed.category || '', parsed.subcategory || '');
+      const title = document.getElementById('expense-modal-title');
+      const submitLabel = document.getElementById('expense-submit-label');
+      if (title) title.textContent = 'Editar gasto registrado';
+      if (submitLabel) submitLabel.textContent = 'Guardar cambios';
+      updateExpenseAutoDebitUI();
+      requestAnimationFrame(() => document.getElementById('expense-amount-input')?.focus({preventScroll:true}));
+    }
+
+    async function handleSaveExpense(e) {
+      e.preventDefault();
+      const form = e.target;
+      const saveButton = form.querySelector('button[type="submit"]');
+      if (form.dataset.saving === '1') return;
+      form.dataset.saving = '1';
+      __lockTodayOpeningBaseline();
+
+      const originalButtonHTML = saveButton ? saveButton.innerHTML : '';
+      if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.classList.add('opacity-70');
+        saveButton.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Guardando...</span>';
+        refreshIcons(saveButton);
+      }
+      const editId = String(form.elements.namedItem('editId')?.value || '').trim();
+      const existing = editId ? (state.personalExpenses || []).find(item => String(item.id) === editId) : null;
+      if (editId && !existing) {
+        form.dataset.saving = '0';
+        if (saveButton) { saveButton.disabled=false; saveButton.classList.remove('opacity-70'); saveButton.innerHTML=originalButtonHTML; refreshIcons(saveButton); }
+        showToast('No se encontró el gasto', 'Puede que el registro ya haya sido eliminado. Actualiza los datos.', false);
+        return;
+      }
+
+      const parsedAmount = parseLocaleNumber(form.amount.value);
+      const selectedCat = (document.getElementById('expense-category-input')?.value || '').trim();
+      const selectedSubcategory = (document.getElementById('expense-subcategory-select')?.value || '').trim();
+      let description = (form.concept.value || '').trim();
+      if (!description && selectedCat) description = '';
+      const categoryLabel = selectedCat ? selectedCat + (selectedSubcategory ? ' › ' + selectedSubcategory : '') : '';
+      let rawConcept = description;
+      if (categoryLabel) rawConcept = description ? `${categoryLabel} · ${description}` : categoryLabel;
+      else if (!rawConcept && existing) rawConcept = existing.concept || '';
+
+      const autodebitEl = document.getElementById('expense-autodebit');
+      const shouldDebit = !!(autodebitEl && autodebitEl.checked);
+      const dateVal = form.date?.value || getLocalDateTimeInputValue(new Date());
+      const selectedBank = (document.getElementById('expense-bank-select')?.value || 'N26');
+      const expenseObj = {
+        id: existing ? existing.id : ('g_' + Date.now()),
+        fecha: dateVal,
+        monto: parsedAmount,
+        concepto: rawConcept,
+        banco: selectedBank,
+        descontar_cuenta: shouldDebit,
+        monto_debitado: shouldDebit ? parsedAmount : 0
+      };
+
+      if (!expenseObj.concepto || expenseObj.monto <= 0 || !Number.isFinite(expenseObj.monto)) {
+        showToast('Revisa el gasto', 'Introduce un monto mayor que 0 y escribe un concepto o selecciona una categoría.', false);
+        form.dataset.saving = '0';
+        if (saveButton) { saveButton.disabled=false; saveButton.classList.remove('opacity-70'); saveButton.innerHTML=originalButtonHTML; refreshIcons(saveButton); }
+        return;
+      }
+
+      try {
+        const dbPayload = {fecha:expenseObj.fecha, monto:expenseObj.monto, concepto:expenseObj.concepto, banco:expenseObj.banco, descontar_cuenta:expenseObj.descontar_cuenta, monto_debitado:expenseObj.monto_debitado};
+        if (supabaseClient) {
+          const result = existing
+            ? await supabaseClient.from('gastos').update(dbPayload).eq('id', existing.id)
+            : await supabaseClient.from('gastos').insert(expenseObj);
+          if (result.error) throw result.error;
+        }
+
+        const oldDebit = existing && existing.autoDebit ? Math.max(0, Number(existing.debitAmount || existing.amount || 0)) : 0;
+        const oldBank = existing?.bank || '';
+        const newDebit = shouldDebit ? parsedAmount : 0;
+        const bankDeltas = new Map();
+        if (oldDebit > 0 && oldBank) bankDeltas.set(oldBank, (bankDeltas.get(oldBank)||0) + oldDebit);
+        if (newDebit > 0 && selectedBank) bankDeltas.set(selectedBank, (bankDeltas.get(selectedBank)||0) - newDebit);
+        let changedBankBalance = false;
+        bankDeltas.forEach((delta, bank) => {
+          if (state.bancos && state.bancos[bank] !== undefined && Math.abs(delta) > 0.0001) {
+            state.bancos[bank] = Number((Number(state.bancos[bank] || 0) + delta).toFixed(2));
+            changedBankBalance = true;
+          }
+        });
+
+        const updatedRecord = {
+          id: expenseObj.id, date: expenseObj.fecha, amount: expenseObj.monto,
+          concept: expenseObj.concepto, bank: expenseObj.banco,
+          autoDebit: !!expenseObj.descontar_cuenta, debitAmount: Number(expenseObj.monto_debitado || 0)
+        };
+        if (!Array.isArray(state.personalExpenses)) state.personalExpenses = [];
+        state.personalExpenses = existing
+          ? state.personalExpenses.map(item => String(item.id) === String(expenseObj.id) ? updatedRecord : item)
+          : [updatedRecord, ...state.personalExpenses.filter(item => String(item.id) !== String(expenseObj.id))];
+
+        // If this record is linked to a fixed-expense payment, keep its chosen category in the audit metadata too.
+        let changedFixedPaymentCategory = false;
+        Object.values(state.fixedExpensesCycleState || {}).forEach(cycleState => {
+          Object.values(cycleState || {}).forEach(paymentInfo => {
+            if (String(paymentInfo?.expenseId || '') !== String(expenseObj.id)) return;
+            if (selectedCat) {
+              paymentInfo.paidCategory = selectedCat;
+              paymentInfo.paidSubcategory = selectedSubcategory || '';
+            } else {
+              delete paymentInfo.paidCategory;
+              delete paymentInfo.paidSubcategory;
+            }
+            changedFixedPaymentCategory = true;
+          });
+        });
+        if (changedBankBalance || changedFixedPaymentCategory) await saveGlobalConfigToCloud();
+
+        renderPersonalModule();
+        form.dataset.saving = '0';
+        if (saveButton) { saveButton.disabled=false; saveButton.classList.remove('opacity-70'); saveButton.innerHTML=originalButtonHTML; refreshIcons(saveButton); }
+        closeModal('modal-add-expense');
+        showToast(existing ? 'Gasto actualizado' : 'Gasto registrado', `${existing ? 'Cambios guardados' : '-' + formatEUR(expenseObj.monto)} · ${rawConcept}. Actualizando análisis…`, true);
+        setTimeout(async () => {
+          try {
+            await refreshProfitAfterExpenseChange();
+            showToast(existing ? 'Análisis actualizado' : 'Gasto sincronizado', existing ? 'El análisis y el historial se han actualizado.' : `-${formatEUR(expenseObj.monto)} · Profit actualizado en la nube.`, true);
+          } catch (syncError) {
+            console.error('Error recalculando después de guardar gasto:', syncError);
+            showToast('Gasto guardado', 'El registro se guardó, pero la actualización de métricas falló. Puedes sincronizar de nuevo.', false);
+          }
+        }, 50);
+      } catch (error) {
+        console.error('Error guardando gasto:', error);
+        form.dataset.saving = '0';
+        showToast('No se guardó el gasto', error?.message || 'No se pudo guardar el registro.', false);
+        if (saveButton) { saveButton.disabled=false; saveButton.classList.remove('opacity-70'); saveButton.innerHTML=originalButtonHTML; refreshIcons(saveButton); }
+      }
+    }
+
+    async function deleteExpense(id) {
+      const expense = (state.personalExpenses || []).find(x => String(x.id) === String(id));
+      if (supabaseClient) {
+        const { error } = await supabaseClient.from('gastos').delete().eq('id', id);
+        if (error) {
+          console.error('Error eliminando gasto:', error);
+          showToast('No se eliminó el gasto', error.message || 'Supabase rechazó la operación.', false);
+          return;
+        }
+      }
+      if (expense?.autoDebit && expense?.debitAmount > 0 && state.bancos?.[expense.bank] !== undefined) {
+        state.bancos[expense.bank] = Number((Number(state.bancos[expense.bank] || 0) + Number(expense.debitAmount)).toFixed(2));
+        await saveGlobalConfigToCloud();
+      }
+      await refreshProfitAfterExpenseChange();
+    }
+
+    function editFixedExpense(id) {
+      const f = (state.personalFixedExpenses || []).find(item => String(item.id) === String(id));
+      if (!f) {
+        showToast('No se encontró el gasto fijo', 'Actualiza la lista e inténtalo de nuevo.', false);
+        return;
+      }
+      const cyc = calculatePersonalCycle();
+      const paymentInfo = state.fixedExpensesCycleState?.[cyc.activeKey]?.[f.id] || state.fixedExpensesCycleState?.[cyc.activeKey]?.[String(f.id)];
+      const isPaidThisCycle = !!paymentInfo?.paid;
+      const form = document.getElementById('form-fixed-expense');
+      if (!form) {
+        showToast('No se pudo abrir el editor', 'No se encontró el formulario de gastos fijos.', false);
+        return;
+      }
+      form.reset();
+      form.elements.namedItem('editId').value = String(f.id);
+      form.elements.namedItem('concept').value = f.concept || '';
+      form.elements.namedItem('amount').value = Number(f.amount || 0).toFixed(2);
+      form.elements.namedItem('chargeDay').value = String(f.chargeDay || 1);
+      form.elements.namedItem('bank').value = f.bank || 'N26';
+      const catInfo = getFixedExpenseCategoryInfo(f);
+      form.elements.namedItem('category').value = f.category || catInfo.category || '';
+      updateFixedExpenseSubcategories();
+      form.elements.namedItem('subcategory').value = f.subcategory || catInfo.subcategory || '';
+      const title = document.getElementById('fixed-expense-modal-title');
+      const linkedPaidExpense = paymentInfo?.expenseId ? (state.personalExpenses || []).find(exp => String(exp.id) === String(paymentInfo.expenseId)) : null;
+      const paidCycleAmount = Number(paymentInfo?.paidAmount ?? linkedPaidExpense?.amount ?? f.amount) || 0;
+      const subtitle = document.getElementById('fixed-expense-modal-subtitle');
+      const submit = form.querySelector('button[type="submit"]');
+      if (title) title.textContent = 'Editar gasto fijo';
+      if (subtitle) subtitle.textContent = isPaidThisCycle
+        ? `El pago de ${formatEUR(paidCycleAmount)} de este ciclo se conserva. Los cambios son para los próximos cargos.`
+        : 'Actualiza importe, vencimiento, banco o categoría';
+      if (submit) submit.textContent = isPaidThisCycle ? 'Guardar próximos cargos' : 'Guardar cambios';
+      form.dataset.editPaidThisCycle = isPaidThisCycle ? '1' : '0';
+      openModal('modal-add-fixed-expense');
+      setTimeout(() => form.elements.namedItem('concept')?.focus({preventScroll:true}), 120);
+    }
+
+    function resetFixedExpenseFormMode() {
+      const form = document.getElementById('form-fixed-expense');
+      if (!form) return;
+      form.elements.namedItem('editId').value = '';
+      form.dataset.editPaidThisCycle = '0';
+      const title = document.getElementById('fixed-expense-modal-title');
+      const subtitle = document.getElementById('fixed-expense-modal-subtitle');
+      const submit = form.querySelector('button[type="submit"]');
+      if (title) title.textContent = 'Nuevo Gasto Fijo';
+      if (subtitle) subtitle.textContent = 'Compromiso mensual recurrente';
+      if (submit) submit.textContent = 'Guardar Fijo';
+    }
+
+    async function handleSaveFixedExpense(e) {
+      e.preventDefault();
+      const form = e.target;
+      const saveButton = form.querySelector('button[type="submit"]');
+      if (form.dataset.saving === '1') return;
+      const amount = Number(form.elements.namedItem('amount')?.value);
+      const chargeDay = Number(form.elements.namedItem('chargeDay')?.value);
+      const concept = String(form.elements.namedItem('concept')?.value || '').trim();
+      if (!concept || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || !Number.isFinite(chargeDay) || chargeDay < 1 || chargeDay > 31) {
+        showToast('Revisa los datos', 'Añade un concepto, un importe mayor que cero y un día entre 1 y 31.', false);
+        return;
+      }
+      const editId = String(form.elements.namedItem('editId')?.value || '').trim();
+      const existing = editId ? (state.personalFixedExpenses || []).find(x => String(x.id) === editId) : null;
+      if (editId && !existing) {
+        showToast('No se encontró el gasto fijo', 'No se guardaron cambios. Actualiza la lista e inténtalo de nuevo.', false);
+        return;
+      }
+      const obj = {
+        id: editId ? existing.id : Date.now(),
+        concept,
+        amount: Math.round(amount * 100) / 100,
+        chargeDay: Math.trunc(chargeDay),
+        bank: form.elements.namedItem('bank')?.value || 'N26',
+        category: form.elements.namedItem('category')?.value || '',
+        subcategory: form.elements.namedItem('subcategory')?.value || ''
+      };
+      const previous = existing ? { ...existing } : null;
+      const paidChangesApplyForward = editId && form.dataset.editPaidThisCycle === '1';
+      if (saveButton) { saveButton.disabled = true; saveButton.classList.add('opacity-60'); }
+      form.dataset.saving = '1';
+      try {
+        if (editId) {
+          const index = (state.personalFixedExpenses || []).findIndex(x => String(x.id) === editId);
+          if (index < 0) throw new Error('No se encontró el gasto fijo en la lista actual.');
+          state.personalFixedExpenses[index] = { ...state.personalFixedExpenses[index], ...obj };
+        } else {
+          if (!state.personalFixedExpenses) state.personalFixedExpenses = [];
+          state.personalFixedExpenses.push(obj);
+        }
+        await saveGlobalConfigToCloud();
+        renderPersonalModule();
+        closeModal('modal-add-fixed-expense');
+        showToast(editId ? 'Gasto fijo actualizado' : 'Gasto fijo guardado',
+          editId
+            ? (paidChangesApplyForward ? 'Se conserva el pago ya realizado; los cambios se aplican a los próximos ciclos.' : 'Los cambios se han guardado.')
+            : `${obj.concept} mensual añadido.`, true);
+      } catch (err) {
+        if (editId && previous) {
+          const index = (state.personalFixedExpenses || []).findIndex(x => String(x.id) === editId);
+          if (index >= 0) state.personalFixedExpenses[index] = previous;
+        } else {
+          state.personalFixedExpenses = (state.personalFixedExpenses || []).filter(x => String(x.id) !== String(obj.id));
+        }
+        console.error('Error guardando gasto fijo:', err);
+        showToast('No se pudo guardar', err?.message || 'Comprueba la conexión e inténtalo de nuevo.', false);
+        renderPersonalModule();
+      } finally {
+        form.dataset.saving = '0';
+        if (saveButton) { saveButton.disabled = false; saveButton.classList.remove('opacity-60'); }
+      }
+    }
+
+    async function deleteFixedExpense(id) {
+      state.personalFixedExpenses = (state.personalFixedExpenses || []).filter(x => x.id !== id);
+      await saveGlobalConfigToCloud();
+      renderPersonalModule();
+    }
+
+    async function handleSaveNewBudget() {
+      const val = parseLocaleNumber(document.getElementById('input-new-budget')?.value || '');
+      if (!Number.isFinite(val) || val <= 0 || val > 1000000) {
+        showToast('Revisa el presupuesto', 'Introduce un importe mayor que 0 y hasta 1.000.000 €.', false);
+        return;
+      }
+      const allocated = Object.values(getPersonalCategoryBudgets()).reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0);
+      if (allocated > val + 0.005) {
+        showToast('Presupuesto general insuficiente', `Tienes ${formatEUR(allocated)} asignados por categorías. Reduce esos límites antes de bajar el presupuesto general a ${formatEUR(val)}.`, false);
+        return;
+      }
+      const cyc = calculatePersonalCycle();
+      if (!state.cycleBudgets) state.cycleBudgets = {};
+      state.cycleBudgets[cyc.activeKey] = Math.round(val * 100) / 100;
+      state.personalBudget = Math.round(val * 100) / 100;
+      await saveGlobalConfigToCloud();
+      renderPersonalModule();
+      closeModal('modal-edit-budget');
+      showToast('Presupuesto actualizado', `Límite general: ${formatEUR(val)}.`, true);
+    }
+
+    async function handleSaveCycleConfig() {
+      const val = parseInt(document.getElementById('input-cycle-start-day').value);
+      if (!isNaN(val) && val >= 1 && val <= 28) {
+        state.cycleStartDay = val;
+        await saveGlobalConfigToCloud();
+        renderPersonalModule();
+        closeModal('modal-config-cycle');
+        showToast('Ciclo Configurado', `Inicia el día ${val} de cada mes`, true);
+      }
+    }
+
+    async function handleSaveBcp(e) {
+      e.preventDefault();
+      const form = e.target;
+      state.bcp = {
+        pen: parseFloat(form.pen.value) || 0,
+        usd: parseFloat(form.usd.value) || 0,
+        cutDay: parseInt(form.cutDay.value) || 20
+      };
+      await saveGlobalConfigToCloud();
+      renderPersonalModule();
+      closeModal('modal-bcp-edit');
+      showToast('Recordatorio BCP Guardado', `Corte día ${state.bcp.cutDay}`, true);
+    }
+
+    function updateMadreProjectedPreview() {
+      const current = Number(state.capitalSolesMadre || 1365);
+      const inDelta = document.getElementById('input-madre-delta-amount');
+      const val = parseFloat(inDelta ? inDelta.value : 0) || 0;
+      const typeElem = document.querySelector('input[name="madre_type"]:checked');
+      const type = typeElem ? typeElem.value : 'APORTE';
+
+      const projected = type === 'APORTE' ? (current + val) : Math.max(0, current - val);
+      const prjElem = document.getElementById('madre-modal-projected');
+      if (prjElem) prjElem.innerText = formatPEN(projected);
+    }
+
+    async function handleSaveMadreDelta(e) {
+      e.preventDefault();
+      const form = e.target;
+      const type = form.madre_type.value;
+      const deltaAmt = parseFloat(form.delta_amount.value) || 0;
+      const concept = form.concept.value.trim();
+      const date = form.date.value;
+
+      if (deltaAmt <= 0) {
+        showToast("Monto inválido", "El monto de la variación debe ser mayor a 0.", false);
+        return;
+      }
+      __lockTodayOpeningBaseline();
+
+      const current = Number(state.capitalSolesMadre || 1365);
+      const newCapital = type === 'APORTE' ? (current + deltaAmt) : Math.max(0, current - deltaAmt);
+
+      if (!state.capitalMadreLog) state.capitalMadreLog = [];
+      const logEntry = {
+        id: 'cml_' + Date.now(),
+        date: date,
+        type: type,
+        amount: deltaAmt,
+        concept: concept,
+        balanceAfter: newCapital
+      };
+
+      state.capitalMadreLog.unshift(logEntry);
+      state.capitalSolesMadre = newCapital;
+
+      await saveGlobalConfigToCloud();
+      renderAirtmModule();
+      form.reset();
+      closeModal('modal-edit-madre');
+      showToast('Capital Madre Actualizado', `${type === 'APORTE' ? '+' : '-'}${formatPEN(deltaAmt)} (${concept}). Nuevo fondo: ${formatPEN(newCapital)}`, true);
+    }
+
+    function renderMadreHistoryLog() {
+      const container = document.getElementById('list-madre-history-log');
+      const badge = document.getElementById('badge-madre-log-count');
+      if (!container) return;
+
+      const log = state.capitalMadreLog || [];
+      if (badge) badge.innerText = log.length;
+
+      container.innerHTML = '';
+      if (log.length === 0) {
+        container.innerHTML = '<p class="text-[11px] text-apple-gray-400 text-center py-3">Sin movimientos registrados</p>';
+        return;
+      }
+
+      log.forEach(item => {
+        const isAporte = item.type === 'APORTE';
+        const div = document.createElement('div');
+        div.className = 'p-2.5 rounded-xl bg-apple-gray-100/70 dark:bg-apple-gray-800/50 flex items-center justify-between text-xs border border-apple-gray-200/40 dark:border-apple-gray-700/40';
+        div.innerHTML = `
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full ${isAporte ? 'bg-apple-green' : 'bg-apple-red'}"></span>
+              <p class="font-bold text-apple-gray-900 dark:text-white">${item.concept}</p>
+            </div>
+            <div class="flex items-center gap-2 mt-0.5 text-[10px] text-apple-gray-400">
+              <span>${item.date}</span>
+              <span>•</span>
+              <span class="font-semibold ${isAporte ? 'text-apple-green' : 'text-apple-red'}">${isAporte ? 'Aporte recibido' : 'Retiro efectuado'}</span>
+            </div>
+          </div>
+          <div class="text-right font-mono">
+            <span class="font-bold ${isAporte ? 'text-apple-green' : 'text-apple-red'}">${isAporte ? '+' : '-'}${formatPEN(item.amount)}</span>
+            <span class="block text-[9px] text-apple-gray-400">Quedó: ${formatPEN(item.balanceAfter)}</span>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function updateAccionesProjectedPreview() {
+      const current = Number(state.acciones || 0);
+      const inDelta = document.getElementById('input-acc-delta-amount');
+      const val = parseFloat(inDelta ? inDelta.value : 0) || 0;
+      const typeElem = document.querySelector('input[name="acc_type"]:checked');
+      const type = typeElem ? typeElem.value : 'APORTE';
+
+      const projected = type === 'RETIRO' ? Math.max(0, current - val) : (current + val);
+      const prjElem = document.getElementById('acciones-modal-projected');
+      if (prjElem) animateNumericValue(prjElem, projected, formatEUR);
+    }
+
+    async function handleSaveAccionesDelta(e) {
+      e.preventDefault();
+      const form = e.target;
+      const type = form.acc_type.value;
+      const deltaAmt = parseFloat(form.delta_amount.value) || 0;
+      const concept = form.concept.value.trim();
+      const date = form.date.value;
+
+      if (deltaAmt <= 0) {
+        showToast("Monto inválido", "El monto de la variación debe ser mayor a 0.", false);
+        return;
+      }
+      __lockTodayOpeningBaseline();
+
+      const current = Number(state.acciones || 0);
+      const newAcciones = type === 'RETIRO' ? Math.max(0, current - deltaAmt) : (current + deltaAmt);
+
+      if (!state.accionesLog) state.accionesLog = [];
+      const logEntry = {
+        id: 'acc_' + Date.now(),
+        date: date,
+        type: type,
+        amount: deltaAmt,
+        concept: concept,
+        balanceAfter: newAcciones
+      };
+
+      state.accionesLog.unshift(logEntry);
+      state.acciones = newAcciones;
+
+      await saveGlobalConfigToCloud();
+      renderAirtmModule();
+      form.reset();
+      closeModal('modal-edit-acciones');
+      showToast('Cartera Actualizada', `${type === 'RETIRO' ? '-' : '+'}${formatEUR(deltaAmt)} (${concept}). Total: ${formatEUR(newAcciones)}`, true);
+    }
+
+    function renderAccionesHistoryLog() {
+      const container = document.getElementById('list-acciones-history-log');
+      const badge = document.getElementById('badge-acciones-log-count');
+      if (!container) return;
+
+      const log = state.accionesLog || [];
+      if (badge) badge.innerText = log.length;
+
+      container.innerHTML = '';
+      if (log.length === 0) {
+        container.innerHTML = '<p class="text-[11px] text-apple-gray-400 text-center py-3">Sin movimientos registrados</p>';
+        return;
+      }
+
+      log.forEach(item => {
+        const isRetiro = item.type === 'RETIRO';
+        const div = document.createElement('div');
+        div.className = 'p-2.5 rounded-xl bg-apple-gray-100/70 dark:bg-apple-gray-800/50 flex items-center justify-between text-xs border border-apple-gray-200/40 dark:border-apple-gray-700/40';
+        div.innerHTML = `
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full ${isRetiro ? 'bg-apple-orange' : (item.type === 'REVALORIZACION' ? 'bg-apple-purple' : 'bg-apple-green')}"></span>
+              <p class="font-bold text-apple-gray-900 dark:text-white">${item.concept}</p>
+            </div>
+            <div class="flex items-center gap-2 mt-0.5 text-[10px] text-apple-gray-400">
+              <span>${item.date}</span>
+              <span>•</span>
+              <span class="font-semibold ${isRetiro ? 'text-apple-orange' : (item.type === 'REVALORIZACION' ? 'text-apple-purple' : 'text-apple-green')}">${item.type}</span>
+            </div>
+          </div>
+          <div class="text-right font-mono">
+            <span class="font-bold ${isRetiro ? 'text-apple-orange' : 'text-apple-green'}">${isRetiro ? '-' : '+'}${formatEUR(item.amount)}</span>
+            <span class="block text-[9px] text-apple-gray-400">Quedó: ${formatEUR(item.balanceAfter)}</span>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function refreshLoanContactsList() {
+      const list = document.getElementById('contacts-datalist');
+      if (!list) return;
+      const names = new Map();
+      // Conservar las sugerencias precargadas y añadir los contactos del historial.
+      [...list.querySelectorAll('option')].forEach(option => {
+        const name = String(option.value || '').trim();
+        if (name) names.set(normalizeLoanContact(name), name);
+      });
+      (state.loans || []).forEach(record => {
+        const name = String(record.person || '').trim();
+        if (name) names.set(normalizeLoanContact(name), name);
+      });
+      list.replaceChildren(...[...names.values()].sort((a,b) => a.localeCompare(b,'es')).map(name => {
+        const option = document.createElement('option');
+        option.value = name;
+        return option;
+      }));
+    }
+
+    function openNewDebtorFlow() {
+      activeContactLoanFilter = 'ALL';
+      activeLoanCycleFilter = null;
+      activeContactLoanSide = 'ALL';
+      openLoanModal();
+      requestAnimationFrame(() => {
+        const person = document.querySelector('#form-loan [name="person"]');
+        if (person) person.focus();
+      });
+      const title = document.getElementById('loan-modal-title');
+      const subtitle = document.getElementById('loan-modal-subtitle');
+      if (title) title.innerText = 'Nuevo préstamo';
+      if (subtitle) subtitle.innerText = 'Puedes elegir una persona antigua: comenzará una deuda nueva si la anterior está saldada.';
+    }
+
+    function openLoanModal(id = null) {
+      const form = document.getElementById('form-loan');
+      const title = document.getElementById('loan-modal-title');
+      const subtitle = document.getElementById('loan-modal-subtitle');
+      const saveLabel = document.getElementById('btn-save-loan-label');
+      const editId = document.getElementById('loan-edit-id');
+      if (!form) return;
+      refreshLoanContactsList();
+
+      form.reset();
+      if (editId) editId.value = '';
+
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const dateInput = form.querySelector('[name="date"]');
+      if (dateInput) dateInput.value = todayStr;
+
+      if (id) {
+        const loan = (state.loans || []).find(item => String(item.id) === String(id));
+        if (!loan) {
+          showToast('Movimiento no encontrado', 'No se pudo localizar el préstamo para editar.', false);
+          return;
+        }
+
+        if (editId) editId.value = loan.id;
+        form.person.value = loan.person || '';
+        form.type.value = loan.type || 'YO_PRESTE';
+        form.currency.value = loan.currency || 'EUR';
+        form.amount.value = Number(loan.amount || 0);
+        form.notes.value = loan.notes || '';
+        form.date.value = loan.date || todayStr;
+
+        if (title) title.innerText = 'Editar Movimiento de Préstamo';
+        if (subtitle) subtitle.innerText = 'Corrige los datos y guarda los cambios.';
+        if (saveLabel) saveLabel.innerText = 'Guardar cambios';
+      } else {
+        if (activeContactLoanFilter && activeContactLoanFilter !== 'ALL') {
+          form.person.value = activeContactLoanFilter;
+          if (activeContactLoanSide === 'receivable') form.type.value = 'YO_PRESTE';
+          if (activeContactLoanSide === 'payable') form.type.value = 'ME_PRESTARON';
+          if (title) title.innerText = `Nuevo movimiento · ${activeContactLoanFilter}`;
+          if (subtitle) subtitle.innerText = activeContactLoanSide === 'receivable'
+            ? 'Añade un préstamo o una devolución en la misma moneda.'
+            : activeContactLoanSide === 'payable'
+              ? 'Añade dinero recibido o un pago en la misma moneda.'
+              : 'La persona seleccionada ya está preseleccionada';
+        } else {
+          if (title) title.innerText = 'Nuevo Movimiento de Préstamo';
+          if (subtitle) subtitle.innerText = 'Cada deuda se salda en su propia moneda (EUR, PEN o USD)';
+        }
+        if (saveLabel) saveLabel.innerText = 'Guardar Movimiento';
+      }
+
+      openModal('modal-add-loan');
+      syncLoanModalRemainingHelper();
+    }
+
+    function openRelationPaymentModal() {
+      if (activeLoanCycleFilter) {
+        showToast('Periodo ya saldado', 'Selecciona una deuda activa para registrar un pago.', false);
+        return;
+      }
+      if (!activeContactLoanFilter || activeContactLoanFilter === 'ALL' || !['receivable', 'payable'].includes(activeContactLoanSide)) {
+        openLoanModal();
+        return;
+      }
+      openLoanModal();
+      const form = document.getElementById('form-loan');
+      const title = document.getElementById('loan-modal-title');
+      const subtitle = document.getElementById('loan-modal-subtitle');
+      if (!form) return;
+      form.person.value = activeContactLoanFilter;
+
+      const penDebt = getRelationNativeBalance(activeContactLoanFilter, activeContactLoanSide, 'PEN');
+      const eurDebt = getRelationNativeBalance(activeContactLoanFilter, activeContactLoanSide, 'EUR');
+      const usdDebt = getRelationNativeBalance(activeContactLoanFilter, activeContactLoanSide, 'USD');
+      if (eurDebt <= 0.005 && penDebt > 0.005) form.currency.value = 'PEN';
+      else if (eurDebt <= 0.005 && usdDebt > 0.005) form.currency.value = 'USD';
+      else form.currency.value = 'EUR';
+
+      if (activeContactLoanSide === 'receivable') {
+        form.type.value = 'ME_PAGARON';
+        if (title) title.innerText = `Registrar devolución · ${activeContactLoanFilter}`;
+        if (subtitle) subtitle.innerText = 'El importe se descontará en la misma moneda en que te debe.';
+      } else {
+        form.type.value = 'YO_PAGUE';
+        if (title) title.innerText = `Registrar pago · ${activeContactLoanFilter}`;
+        if (subtitle) subtitle.innerText = 'El importe se descontará en la misma moneda en que tú debes.';
+      }
+      syncLoanModalRemainingHelper();
+    }
+
+    function getRelationNativeBalance(person, side, currency = 'EUR', excludeId = '') {
+      const cents = buildLoanEpisodes(excludeId).episodes
+        .filter(ep => ep.status !== 'settled'
+          && normalizeLoanContact(ep.name) === normalizeLoanContact(person)
+          && ep.side === side && ep.currency === currency)
+        .reduce((sum,ep) => sum + Math.max(0, ep.balanceCents), 0);
+      return Number((cents / 100).toFixed(2));
+    }
+
+    function syncLoanModalRemainingHelper() {
+      const form = document.getElementById('form-loan');
+      const btnFill = document.getElementById('btn-fill-remaining-debt');
+      if (!form || !btnFill) return;
+
+      const person = (form.person?.value || '').trim();
+      const type = form.type?.value || 'YO_PRESTE';
+      const currency = form.currency?.value || 'EUR';
+      const editId = form.editId?.value?.trim() || '';
+      const side = type === 'ME_PAGARON' ? 'receivable' : (type === 'YO_PAGUE' ? 'payable' : null);
+
+      if (!person || !side) {
+        btnFill.classList.add('hidden');
+        return;
+      }
+
+      const remaining = getRelationNativeBalance(person, side, currency, editId);
+      if (remaining > 0.005) {
+        const fmt = currency === 'PEN' ? formatPEN(remaining) : (currency === 'USD' ? formatUSD(remaining) : formatEUR(remaining));
+        btnFill.innerText = `Saldar todo (${fmt})`;
+        btnFill.dataset.remainingAmount = String(Number(remaining.toFixed(2)));
+        btnFill.classList.remove('hidden');
+      } else {
+        btnFill.classList.add('hidden');
+      }
+    }
+
+    function fillRemainingDebtInLoanModal() {
+      const form = document.getElementById('form-loan');
+      const btnFill = document.getElementById('btn-fill-remaining-debt');
+      if (!form || !btnFill) return;
+      const val = parseFloat(btnFill.dataset.remainingAmount || '0');
+      if (val > 0) {
+        form.amount.value = val.toFixed(2);
+        if (!form.notes.value.trim()) {
+          form.notes.value = 'Liquidación total de deuda';
+        }
+      }
+    }
+
+    async function settleCurrentRelationDebt() {
+      if (!activeContactLoanFilter || activeContactLoanFilter === 'ALL' || !['receivable', 'payable'].includes(activeContactLoanSide)) {
+        return;
+      }
+      await quickSettlePersonRelation(activeContactLoanFilter, activeContactLoanSide);
+    }
+
+    async function quickSettlePersonRelation(personName, side) {
+      const person = String(personName || '').trim();
+      if (!person || !['receivable', 'payable'].includes(side)) return;
+
+      const curEur = getRelationNativeBalance(person, side, 'EUR');
+      const curPen = getRelationNativeBalance(person, side, 'PEN');
+      const curUsd = getRelationNativeBalance(person, side, 'USD');
+
+      const pendingItems = [];
+      if (curEur > 0.005) pendingItems.push({ currency: 'EUR', amount: Number(curEur.toFixed(2)), label: formatEUR(curEur) });
+      if (curPen > 0.005) pendingItems.push({ currency: 'PEN', amount: Number(curPen.toFixed(2)), label: formatPEN(curPen) });
+      if (curUsd > 0.005) pendingItems.push({ currency: 'USD', amount: Number(curUsd.toFixed(2)), label: formatUSD(curUsd) });
+
+      if (pendingItems.length === 0) {
+        showToast('Sin deuda pendiente', `${person} no tiene saldo pendiente en esta relación.`, false);
+        return;
+      }
+
+      const isReceivable = side === 'receivable';
+      const categoryLabel = isReceivable ? 'Me devolvió' : 'Le pagué';
+      const flowType = isReceivable ? 'ME_PAGARON' : 'YO_PAGUE';
+      const summaryText = pendingItems.map(x => x.label).join(' + ');
+
+      const todayStr = getLocalDateISO(new Date());
+      const settleBtn = document.getElementById('btn-settle-full-debt');
+      if (settleBtn) settleBtn.disabled = true;
+
+      try {
+        const payloads = pendingItems.map((item, idx) => ({
+          id: `p_${Date.now()}_${idx}`,
+          fecha: todayStr,
+          persona: person,
+          asunto: 'Liquidación total de deuda',
+          categoria: categoryLabel,
+          moneda: item.currency,
+          monto: item.amount
+        }));
+
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from('prestamos').insert(payloads);
+          if (error) throw error;
+        } else {
+          payloads.forEach(p => {
+            state.loans.unshift({
+              id: p.id,
+              date: p.fecha,
+              person: p.persona,
+              notes: p.asunto,
+              type: flowType,
+              currency: p.moneda,
+              amount: p.monto,
+              lockedRate: 1
+            });
+          });
+        }
+
+        await syncAllFromCloud();
+        showToast('Deuda liquidada', `${person}: ${summaryText} saldado correctamente.`, true);
+        document.dispatchEvent(new CustomEvent('ledger:debt-settled', { detail: { person, side } }));
+      } catch (err) {
+        console.error('Error liquidando deuda:', err);
+        showToast('No se pudo liquidar', err?.message || 'Supabase rechazó la operación.', false);
+      } finally {
+        if (settleBtn) settleBtn.disabled = false;
+      }
+    }
+
+    async function handleSaveLoan(e) {
+      e.preventDefault();
+      const form = e.target;
+      const editId = form.editId?.value?.trim() || '';
+      const btn = document.getElementById('btn-save-loan-submit');
+      const btnLabel = document.getElementById('btn-save-loan-label');
+
+      __lockTodayOpeningBaseline();
+      if (btn) {
+        btn.classList.add('opacity-75');
+        btn.disabled = true;
+      }
+      if (btnLabel) btnLabel.innerText = 'Guardando...';
+
+      try {
+        const catMap = {
+          'YO_PRESTE': 'Le presté',
+          'ME_PAGARON': 'Me devolvió',
+          'ME_PRESTARON': 'Me prestó',
+          'YO_PAGUE': 'Le pagué'
+        };
+
+        const currency = form.currency.value || 'EUR';
+        const fmtCurr = (val) => currency === 'PEN' ? formatPEN(val) : (currency === 'USD' ? formatUSD(val) : formatEUR(val));
+
+        const loanObj = {
+          fecha: form.date.value,
+          persona: form.person.value.trim(),
+          asunto: form.notes.value.trim() || 'Préstamo',
+          categoria: catMap[form.type.value] || 'Yo presté',
+          moneda: currency,
+          monto: parseFloat(form.amount.value) || 0
+        };
+
+        if (!loanObj.persona || loanObj.monto <= 0) {
+          throw new Error('Completa la persona y un monto válido.');
+        }
+        // Si una persona ya existe (incluso con el préstamo cerrado), reutiliza su nombre.
+        const knownPerson = (state.loans || []).find(row => normalizeLoanContact(row.person) === normalizeLoanContact(loanObj.persona));
+        if (knownPerson) loanObj.persona = knownPerson.person;
+        if (form.type.value === 'ME_PAGARON' || form.type.value === 'YO_PAGUE') {
+          const side = form.type.value === 'ME_PAGARON' ? 'receivable' : 'payable';
+          const pending = getRelationNativeBalance(loanObj.persona, side, currency, editId);
+          if (pending <= 0.005) throw new Error('No existe una deuda activa en esta moneda. Crea un préstamo nuevo en lugar de reabrir uno ya saldado.');
+          if (loanObj.monto > pending + 0.005) {
+            throw new Error(`El pago (${fmtCurr(loanObj.monto)}) supera lo pendiente (${fmtCurr(pending)}).`);
+          }
+        }
+
+        if (supabaseClient) {
+          if (editId) {
+            const { error } = await supabaseClient
+              .from('prestamos')
+              .update(loanObj)
+              .eq('id', editId);
+            if (error) throw error;
+          } else {
+            const { error } = await supabaseClient
+              .from('prestamos')
+              .insert({
+                id: 'p_' + Date.now(),
+                ...loanObj
+              });
+            if (error) throw error;
+          }
+        } else {
+          if (editId) {
+            const idx = (state.loans || []).findIndex(item => String(item.id) === String(editId));
+            if (idx >= 0) {
+              state.loans[idx] = {
+                ...state.loans[idx],
+                id: editId,
+                date: loanObj.fecha,
+                person: loanObj.persona,
+                notes: loanObj.asunto,
+                type: form.type.value,
+                currency: loanObj.moneda,
+                amount: loanObj.monto,
+                lockedRate: 1
+              };
+            }
+          } else {
+            state.loans.unshift({
+              id: 'p_' + Date.now(),
+              date: loanObj.fecha,
+              person: loanObj.persona,
+              notes: loanObj.asunto,
+              type: form.type.value,
+              currency: loanObj.moneda,
+              amount: loanObj.monto,
+              lockedRate: 1
+            });
+          }
+        }
+
+        await syncAllFromCloud();
+
+        form.reset();
+        if (document.getElementById('loan-edit-id')) document.getElementById('loan-edit-id').value = '';
+        closeModal('modal-add-loan');
+
+        showToast(
+          editId ? 'Movimiento actualizado' : 'Préstamo guardado',
+          editId
+            ? `${loanObj.persona}: los datos fueron corregidos correctamente.`
+            : `${loanObj.persona}: ${fmtCurr(loanObj.monto)} registrado en ${loanObj.moneda}`,
+          true
+        );
+      } catch (err) {
+        console.error('Error guardando préstamo:', err);
+        showToast('No se pudo guardar', err?.message || 'Supabase devolvió un error al guardar el movimiento.', false);
+      } finally {
+        if (btn) {
+          btn.classList.remove('opacity-75');
+          btn.disabled = false;
+        }
+        if (btnLabel) {
+          btnLabel.innerText = editId ? 'Guardar cambios' : 'Guardar Movimiento';
+        }
+      }
+    }
+
+    async function deleteLoan(id) {
+      const loan = (state.loans || []).find(item => String(item.id) === String(id));
+      if (!loan) return;
+
+      try {
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from('prestamos').delete().eq('id', id);
+          if (error) throw error;
+        } else {
+          state.loans = (state.loans || []).filter(item => String(item.id) !== String(id));
+        }
+
+        await syncAllFromCloud();
+        showToast('Movimiento eliminado', 'El préstamo fue eliminado y los totales se actualizaron.', true);
+      } catch (err) {
+        console.error('Error eliminando préstamo:', err);
+        showToast('No se pudo eliminar', err?.message || 'Supabase devolvió un error.', false);
+      }
+    }
+
+    function applyThemeMode(isDark) {
+      if (typeof renderCapitalEvolutionSparkline === 'function') {
+        requestAnimationFrame(() => renderCapitalEvolutionSparkline(calculateLiveCapitalTotal()));
+      }
+      const root = document.documentElement;
+      root.classList.toggle('dark', isDark);
+      root.dataset.themeMode = isDark ? 'dark' : 'light';
+      try { localStorage.setItem('CAPITAL_LEDGER_THEME', isDark ? 'dark' : 'light'); } catch (e) {}
+
+      // Actualiza solo el icono del tema. Recrear todos los iconos Lucide en cada cambio
+      // producía parpadeos y pequeñas pausas en toda la interfaz.
+      const icon = document.getElementById('theme-icon');
+      if (icon) {
+        const className = icon.getAttribute('class') || 'w-4 h-4';
+        const shape = isDark
+          ? '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>'
+          : '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6.5 6.5 0 0 0 8.268 8.268c.344-.215.825-.003.803.401"></path>';
+        icon.outerHTML = `<svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${className}" aria-hidden="true">${shape}</svg>`;
+      }
+      const lightButton = document.getElementById('theme-option-light');
+      const darkButton = document.getElementById('theme-option-dark');
+      if (lightButton) lightButton.setAttribute('aria-pressed', String(!isDark));
+      if (darkButton) darkButton.setAttribute('aria-pressed', String(isDark));
+      const themeColor = document.querySelector('meta[name="theme-color"][data-dynamic-theme]');
+      if (themeColor) themeColor.setAttribute('content', isDark ? '#0b1018' : '#f5f7fb');
+    }
+
+    function setThemeMode(mode) {
+      const root = document.documentElement;
+      const isDark = mode === 'dark';
+      const alreadyThere = root.classList.contains('dark') === isDark;
+      if (alreadyThere) {
+        applyThemeMode(isDark);
+        return;
+      }
+
+      const update = () => {
+        root.classList.add('theme-switching');
+        applyThemeMode(isDark);
+      };
+
+      // Un solo cross-fade del lienzo completo evita que cada tarjeta, texto e icono
+      // haga una transición distinta. En navegadores antiguos usamos un cambio limpio.
+      if (typeof document.startViewTransition === 'function') {
+        try {
+          const transition = document.startViewTransition(update);
+          transition.finished.then(() => root.classList.remove('theme-switching'), () => root.classList.remove('theme-switching'));
+          return;
+        } catch (e) { /* continúa con el modo compatible */ }
+      }
+      update();
+      window.setTimeout(() => root.classList.remove('theme-switching'), 90);
+    }
+
+    function toggleDarkMode() {
+      setThemeMode(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+    }
+
+    function syncThemeControls() {
+      applyThemeMode(document.documentElement.classList.contains('dark'));
+    }
+
+    function exportBackupJSON() {
+      const str = JSON.stringify(state, null, 2);
+      const blob = new Blob([str], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Capital_Ledger_Supabase_Backup_${getLocalDateISO(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    let sheetJsLoadPromise = null;
+    async function ensureSheetJS() {
+      if (window.XLSX) return window.XLSX;
+      if (!sheetJsLoadPromise) sheetJsLoadPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        script.async = true;
+        script.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error('SheetJS no se inicializó.'));
+        script.onerror = () => { sheetJsLoadPromise = null; reject(new Error('No se pudo cargar el importador Excel. Comprueba tu conexión.')); };
+        document.head.appendChild(script);
+      });
+      return sheetJsLoadPromise;
+    }
+
+    async function handleExcelFileUpload(event) {
+      try { await ensureSheetJS(); }
+      catch (err) { showToast('Importador no disponible', err.message || 'Conéctate a internet e inténtalo de nuevo.', false); event.target.value = ''; return; }
+
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+
+          if (workbook.SheetNames.includes('PRESTAMOS')) {
+            const wsPrest = workbook.Sheets['PRESTAMOS'];
+            const jsonPrest = XLSX.utils.sheet_to_json(wsPrest, { header: 1, defval: null });
+            for (let r = 6; r < jsonPrest.length; r++) {
+              const row = jsonPrest[r];
+              if (!row || !row[0] || !row[1] || row[5] === null) continue;
+              let fechaVal = row[0] instanceof Date ? getLocalDateISO(row[0]) : String(row[0]).split(' ')[0];
+              const persona = String(row[1]).trim();
+              const asunto = row[2] ? String(row[2]).trim() : 'Préstamo';
+              let categoria = row[3] ? String(row[3]).trim() : 'Yo presté';
+              const moneda = row[4] ? String(row[4]).trim().toUpperCase() : 'EUR';
+              const monto = parseFloat(row[5]) || 0;
+
+              if (supabaseClient) {
+                await supabaseClient.from('prestamos').upsert({
+                  id: `p_mig_${r}`,
+                  fecha: fechaVal,
+                  persona: persona,
+                  asunto: asunto,
+                  categoria: categoria,
+                  moneda: moneda,
+                  monto: monto
+                });
+              }
+            }
+          }
+
+          if (workbook.SheetNames.includes('PERSONAL')) {
+            const wsPers = workbook.Sheets['PERSONAL'];
+            const jsonPers = XLSX.utils.sheet_to_json(wsPers, { header: 1, defval: null });
+            for (let r = 8; r < jsonPers.length; r++) {
+              const row = jsonPers[r];
+              if (!row || !row[0] || row[1] === null) continue;
+              let fechaVal = row[0] instanceof Date ? getLocalDateISO(row[0]) : String(row[0]).split(' ')[0];
+              const gasto = parseFloat(row[1]) || 0;
+              const concepto = row[2] ? String(row[2]).trim() : 'Gasto personal';
+              const banco = row[3] ? String(row[3]).trim() : 'N26';
+
+              if (supabaseClient) {
+                await supabaseClient.from('gastos').upsert({
+                  id: `g_mig_${r}`,
+                  fecha: fechaVal,
+                  monto: gasto,
+                  concepto: concepto,
+                  banco: banco
+                });
+              }
+            }
+          }
+
+          if (workbook.SheetNames.includes('AIRTM')) {
+            const wsAirtm = workbook.Sheets['AIRTM'];
+            const jsonAirtm = XLSX.utils.sheet_to_json(wsAirtm, { header: 1, defval: null });
+            let latestImported = null;
+            for (let r = 7; r < jsonAirtm.length; r++) {
+              const row = jsonAirtm[r];
+              if (!row || (!row[0] && row[1] === null)) continue;
+              let ts = row[0];
+              if (ts instanceof Date) {
+                const pad = (n) => String(n).padStart(2, '0');
+                ts = `${ts.getFullYear()}-${pad(ts.getMonth() + 1)}-${pad(ts.getDate())} ${pad(ts.getHours())}:${pad(ts.getMinutes())}:${pad(ts.getSeconds())}`;
+              } else if (ts) {
+                ts = String(ts).trim();
+              } else continue;
+
+              const airtm = parseFloat(row[1]) || 0;
+              const n26 = parseFloat(row[2]) || 0;
+              const openbank = Number(state.bancos?.Openbank || 0);
+              const bbva = parseFloat(row[3]) || 0;
+              const imagin = parseFloat(row[4]) || 0;
+              const santan = parseFloat(row[5]) || 0;
+              const bunq = parseFloat(row[6]) || 0;
+              const trade = parseFloat(row[7]) || 0;
+              const wise = parseFloat(row[8]) || 0;
+              const ing = parseFloat(row[9]) || 0;
+              const vivid = parseFloat(row[10]) || 0;
+              const bcp = parseFloat(row[11]) || 0;
+              const interbank = parseFloat(row[12]) || 0;
+              const porCobrar = parseFloat(row[14]) || 0;
+              const capTotal = parseFloat(row[16]) || 0;
+              const profit = parseFloat(row[17]) || 0;
+              const dif = parseFloat(row[35]) || 0;
+
+              latestImported = {
+                timestamp: ts,
+                bancos: { Airtm: airtm, N26: n26, Openbank: openbank, BBVA: bbva, Imagin: imagin, Santander: santan, Bunq: bunq, Trade: trade, Wise: wise, ING: ing, Vivid: vivid, Sabadell: 0, Monzo: 0, BCP: bcp, Interbank: interbank },
+                acciones: parseFloat(row[25]) || 0,
+                capitalSolesMadre: parseFloat(row[27]) || 1365
+              };
+
+              if (supabaseClient) {
+                const { error: upsertError } = await supabaseClient.from('arqueos').upsert({
+                  id: `arq_mig_${r}`,
+                  fecha: ts,
+                  airtm, n26, openbank: 0, bbva, imagin, santander: santan, bunq, trade, wise, ing, vivid, sabadell: 0, bcp, interbank,
+                  por_cobrar: porCobrar,
+                  deudas: 0,
+                  suma: capTotal,
+                  profit: profit,
+                  acciones: parseFloat(row[25]) || 0,
+                  capital_soles: parseFloat(row[27]) || 1365,
+                  gasto_personal_dia: 0,
+                  dif: dif
+                });
+                if (upsertError) throw upsertError;
+              }
+            }
+
+            if (supabaseClient && latestImported) {
+              const mainStateFromExcel = {
+                bancos: {
+                  ...latestImported.bancos,
+                  Openbank: Number(state.bancos?.Openbank || 0)
+                },
+                acciones: latestImported.acciones,
+                accionesLog: state.accionesLog || [],
+                capitalSolesMadre: latestImported.capitalSolesMadre,
+                capitalMadreLog: state.capitalMadreLog || [],
+                personalBudget: state.personalBudget,
+                cycleStartDay: state.cycleStartDay,
+                cycleBudgets: state.cycleBudgets,
+                personalFixedExpenses: state.personalFixedExpenses,
+                fixedExpensesCycleState: state.fixedExpensesCycleState || {},
+                bcp: state.bcp
+              };
+              const { error: configError } = await supabaseClient.from('app_config').upsert({
+                key: 'main_state',
+                value: mainStateFromExcel
+              });
+              if (configError) throw configError;
+            }
+          }
+
+          await syncAllFromCloud(true);
+          showToast('¡Excel Migrado a Supabase!', 'Todos los registros históricos están sincronizados.', true);
+        } catch (err) {
+          console.error(err);
+          showToast('Error', 'No se pudo procesar el archivo Excel.', false);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    document.getElementById('arqueo-search')?.addEventListener('input', (e) => {
+      renderArqueoHistoryTable(e.target.value);
+    });
+
+    ['person', 'type', 'currency'].forEach(fieldName => {
+      const field = document.querySelector(`#form-loan [name="${fieldName}"]`);
+      if (field) {
+        field.addEventListener('input', syncLoanModalRemainingHelper);
+        field.addEventListener('change', syncLoanModalRemainingHelper);
+      }
+    });
+
+    __onLedgerDOMReady(() => {
+      syncThemeControls();
+      installOfflineSupport();
+      try {
+        const cached = localStorage.getItem(LOCAL_STORAGE_BACKUP);
+        if (cached) {
+          state = JSON.parse(cached);
+          if (state.bancos && state.bancos['Sabadell'] === undefined) state.bancos['Sabadell'] = 0.00;
+          if (state.bancos && state.bancos['Monzo'] === undefined) state.bancos['Monzo'] = 0.00;
+          if (state.bancos && state.bancos['Openbank'] === undefined) state.bancos['Openbank'] = 0.00;
+          if (!state.fixedExpensesCycleState) state.fixedExpensesCycleState = {};
+        }
+      } catch (e) {}
+
+      const themeIcon = document.getElementById('theme-icon');
+      if (themeIcon) {
+        themeIcon.setAttribute('data-lucide', document.documentElement.classList.contains('dark') ? 'sun' : 'moon');
+      }
+      // Montaje en memoria de las 3 vistas con datos cacheados desde el arranque para que cambiar de pestaña sea instantáneo (0ms)
+      __ensureTodayOpeningBaseline();
+      renderAirtmModule();
+      try { renderPersonalModule(); } catch (e) {}
+      refreshIcons();
+
+      requestAnimationFrame(() => {
+        try { renderLoansModule(); } catch (e) {}
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(preloadBankLogosIdle, { timeout: 800 });
+        } else {
+          setTimeout(preloadBankLogosIdle, 60);
+        }
+      });
+
+      const startBackgroundWork = () => {
+        try { setupSupabaseRealtime(); } catch (e) { console.warn('Realtime inicial:', e); }
+        try { fetchLiveFxRates().catch?.(e => console.warn('FX inicial:', e)); } catch (e) {}
+        if (supabaseClient) {
+          syncAllFromCloud().catch(e => console.warn('Sincronización inicial:', e));
+        }
+      };
+
+      requestAnimationFrame(() => {
+        setTimeout(startBackgroundWork, document.documentElement.classList.contains('ios-standalone') ? 220 : 40);
+      });
+    });
+
+
+/* --- [inline-block-6] --- */
+// Mobile UX: configure numeric keyboards without forcing scrollIntoView on every focus.
+    // The old smooth-scroll handler repeatedly moved the page when switching between fields,
+    // especially while the iOS keyboard was opening or closing.
+    document.addEventListener('focusin', function (event) {
+      const el = event.target;
+      if (!el || el.tagName !== 'INPUT') return;
+      if (el.type === 'number' && !el.hasAttribute('inputmode')) {
+        el.setAttribute('inputmode', el.step && el.step !== '1' ? 'decimal' : 'numeric');
+      }
+    });
+
+
+/* --- [inline-block-7] --- */
+(function initCupertinoProMotionV11() {
+    // 1. Subtle iOS Haptic Engine
+    window.triggerHaptic = function(style = 'light') {
+      try {
+        if (!navigator.vibrate) return;
+        if (style === 'light') navigator.vibrate(8);
+        else if (style === 'selection') navigator.vibrate(5);
+        else if (style === 'success') navigator.vibrate([10, 35, 16]);
+      } catch (e) {}
+    };
+
+    document.addEventListener('touchstart', function(e) {
+      const btn = e.target.closest('button, .ios-tap, .expense-cat-block, .vault-bank-card, .personal-category-row');
+      if (btn) window.triggerHaptic('selection');
+    }, { passive: true });
+
+    // 2. Ultra-Fluid Instant Tab Switching (No main-thread blocking during animation)
+    const TAB_ORDER = ['airtm', 'personal', 'prestamos'];
+    let lastTabIndex = 0;
+    const origSwitchTab = window.switchTab;
+    if (typeof origSwitchTab === 'function') {
+      window.switchTab = function(tabId) {
+        if (activeTabId === tabId) return;
+        const nextIndex = TAB_ORDER.indexOf(tabId);
+        const dirClass = nextIndex >= lastTabIndex ? 'tab-enter-right' : 'tab-enter-left';
+        lastTabIndex = nextIndex >= 0 ? nextIndex : 0;
+        window.triggerHaptic('light');
+
+        const nextView = document.getElementById(`view-${tabId}`);
+        if (nextView) {
+          nextView.classList.remove('view-native-enter', 'tab-enter-right', 'tab-enter-left');
+        }
+        origSwitchTab(tabId);
+        if (nextView) {
+          nextView.classList.add(dirClass);
+        }
+      };
+    }
+
+    // 3. Pure Non-Interactive Animated Hero Sparkline
+    window.renderCapitalEvolutionSparkline = function(liveCapital) {
+      const svg = document.getElementById('capital-evolution-svg');
+      const pill = document.getElementById('capital-evolution-pill');
+      const rangeLabel = document.getElementById('capital-evolution-range-label');
+      if (!svg) return;
+
+      // Remove any leftover scrub tooltip if present
+      document.querySelectorAll('.sparkline-scrub-tooltip').forEach(el => el.remove());
+
+      const sorted = [...(state.arqueoHistory || [])]
+        .filter(item => Number.isFinite(Number(item.capitalTotal)))
+        .sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
+
+      const byDate = new Map();
+      sorted.forEach(item => {
+        const d = getArqueoDateOnly(item.timestamp);
+        if (d) byDate.set(d, { date: d, value: Number(item.capitalTotal || 0) });
+      });
+
+      let points = Array.from(byDate.values()).slice(-28);
+      const todayIso = getLocalDateISO(new Date());
+      if (Number.isFinite(Number(liveCapital)) && Number(liveCapital) > 0) {
+        if (points.length && points[points.length - 1].date === todayIso) {
+          points[points.length - 1].value = Number(liveCapital);
+        } else {
+          points.push({ date: todayIso, value: Number(liveCapital) });
+        }
+      }
+
+      if (points.length < 2) {
+        const base = Number(liveCapital || 0);
+        points = [
+          { date: todayIso, value: base * 0.985 },
+          { date: todayIso, value: base }
+        ];
+      }
+
+      const values = points.map(p => p.value);
+      const firstVal = values[0] || 0;
+      const lastVal = values[values.length - 1] || 0;
+      const delta = lastVal - firstVal;
+      const pct = firstVal > 0 ? (delta / firstVal) * 100 : 0;
+      const isPositive = delta >= -0.005;
+
+      const strokeColor = isPositive ? '#34C759' : '#FF9500';
+      const accentSecondary = isPositive ? '#007AFF' : '#FF3B30';
+      const minVal = Math.min(...values);
+      const maxVal = Math.max(...values);
+      const span = Math.max(maxVal - minVal, Math.max(lastVal * 0.02, 10));
+
+      const width = 640;
+      const height = 160;
+      const topPad = 36;
+      const bottomPad = 20;
+      const leftPad = 14;
+      const rightPad = 20;
+      const usableW = width - leftPad - rightPad;
+      const usableH = height - topPad - bottomPad;
+
+      const coords = points.map((p, idx) => {
+        const x = leftPad + (idx / Math.max(1, points.length - 1)) * usableW;
+        const norm = (p.value - minVal) / span;
+        const y = topPad + (1 - norm) * usableH;
+        return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), value: p.value, date: p.date };
+      });
+
+      let dPath = `M ${coords[0].x} ${coords[0].y}`;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const p0 = coords[i === 0 ? 0 : i - 1];
+        const p1 = coords[i];
+        const p2 = coords[i + 1];
+        const p3 = coords[i + 2 < coords.length ? i + 2 : i + 1];
+        const cp1x = Number((p1.x + (p2.x - p0.x) / 6).toFixed(1));
+        const cp1y = Number((p1.y + (p2.y - p0.y) / 6).toFixed(1));
+        const cp2x = Number((p2.x - (p3.x - p1.x) / 6).toFixed(1));
+        const cp2y = Number((p2.y - (p3.y - p1.y) / 6).toFixed(1));
+        dPath += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
+      }
+
+      const lastPt = coords[coords.length - 1];
+      const areaPath = `${dPath} L ${lastPt.x} ${height} L ${coords[0].x} ${height} Z`;
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="capitalSparkGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.34" />
+            <stop offset="55%" stop-color="${accentSecondary}" stop-opacity="0.11" />
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.0" />
+          </linearGradient>
+          <linearGradient id="capitalLineFade" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="${accentSecondary}" stop-opacity="0.42" />
+            <stop offset="38%" stop-color="${strokeColor}" stop-opacity="0.86" />
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="1" />
+          </linearGradient>
+        </defs>
+        <line x1="${leftPad}" y1="${lastPt.y}" x2="${width - rightPad}" y2="${lastPt.y}" stroke="${strokeColor}" stroke-opacity="0.16" stroke-dasharray="3 5" stroke-width="1" />
+        <path d="${areaPath}" fill="url(#capitalSparkGrad)" />
+        <path d="${dPath}" fill="none" stroke="${strokeColor}" stroke-opacity="0.22" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" class="sparkline-glow-line" />
+        <path d="${dPath}" fill="none" stroke="url(#capitalLineFade)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" class="sparkline-path-line" pathLength="1" />
+        <path d="${dPath}" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="sparkline-energy-beam" pathLength="1" style="color: ${strokeColor}" />
+        <circle cx="${lastPt.x}" cy="${lastPt.y}" r="8" fill="${strokeColor}" fill-opacity="0.28" class="sparkline-radar-ring" />
+        <circle cx="${lastPt.x}" cy="${lastPt.y}" r="4.5" fill="${strokeColor}" stroke="#FFFFFF" stroke-opacity="0.92" stroke-width="1.6" class="sparkline-dot-pulse" />
+      `;
+
+      if (pill) {
+        if (points.length >= 2 && Math.abs(delta) >= 0.01) {
+          pill.classList.remove('hidden');
+          pill.className = `inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono font-bold border ${
+            isPositive
+              ? 'bg-apple-green/12 text-apple-green border-apple-green/25'
+              : 'bg-apple-orange/12 text-apple-orange border-apple-orange/25'
+          }`;
+          pill.innerHTML = `${isPositive ? '▲' : '▼'} ${isPositive ? '+' : ''}${formatEUR(delta)} (${isPositive ? '+' : ''}${pct.toFixed(1)}%)`;
+        } else {
+          pill.classList.add('hidden');
+        }
+      }
+
+      if (rangeLabel) {
+        rangeLabel.innerText = points.length > 2 ? `Evolución últimos ${points.length} cierres` : '';
+      }
+    };
+
+    // 4. Desktop-Only Category Donut & Distribution Analytics Chart
+    const CATEGORY_PALETTE = {
+      'Hogar': '#5856D6',
+      'Supermercado': '#34C759',
+      'Comida y Ocio': '#FF9500',
+      'Transporte': '#007AFF',
+      'Salud y Deporte': '#FF2D55',
+      'Compras y Otros': '#AF52DE',
+      'Sin categoría': '#8E8E93'
+    };
+
+    function renderDesktopCategoryAnalytics(cyc, groups, fixedByCat, budgets) {
+      const panel = document.getElementById('personal-desktop-analytics-panel');
+      const donutSvg = document.getElementById('personal-desktop-donut-svg');
+      const barsHost = document.getElementById('personal-desktop-bars-host');
+      const centerLabel = document.getElementById('desktop-donut-center-label');
+      const centerVal = document.getElementById('desktop-donut-center-value');
+      const centerSub = document.getElementById('desktop-donut-center-sub');
+      const topInsight = document.getElementById('desktop-analytics-top-insight');
+      if (!panel || !donutSvg || !barsHost || panel.offsetParent === null) return;
+
+      const allCats = new Set([...groups.keys(), ...fixedByCat.keys(), ...Object.keys(budgets)]);
+      const items = [];
+      let totalConsumed = 0;
+
+      allCats.forEach(name => {
+        const spent = Number(groups.get(name)?.total || 0);
+        const committed = Number(fixedByCat.get(name) || 0);
+        const consumed = spent + committed;
+        const limit = Math.max(0, Number(budgets[name] || 0));
+        if (consumed > 0 || limit > 0) {
+          items.push({
+            name,
+            spent,
+            committed,
+            consumed,
+            limit,
+            color: CATEGORY_PALETTE[name] || '#0A84FF'
+          });
+          totalConsumed += consumed;
+        }
+      });
+
+      items.sort((a, b) => b.consumed - a.consumed || b.limit - a.limit);
+
+      if (items.length === 0 || totalConsumed <= 0) {
+        donutSvg.innerHTML = `<circle cx="60" cy="60" r="46" fill="none" stroke="rgba(142,142,147,0.18)" stroke-width="12" />`;
+        if (centerLabel) centerLabel.textContent = 'Sin gastos';
+        if (centerVal) centerVal.textContent = '€0,00';
+        if (centerSub) centerSub.textContent = '0%';
+        barsHost.innerHTML = `<p class="col-span-2 text-xs text-apple-gray-400 py-4 text-center">Registra gastos en el ciclo para visualizar la distribución analítica.</p>`;
+        return;
+      }
+
+      const radius = 46;
+      const circumference = 2 * Math.PI * radius;
+      let accumulatedPct = 0;
+
+      const resetCenter = () => {
+        if (centerLabel) centerLabel.textContent = 'Total Ciclo';
+        if (centerVal) centerVal.textContent = formatEUR(totalConsumed);
+        if (centerSub) centerSub.textContent = `${items.length} cat.`;
+      };
+      resetCenter();
+
+      const topCat = items[0];
+      const topShare = totalConsumed > 0 ? Math.round((topCat.consumed / totalConsumed) * 100) : 0;
+      if (topInsight) {
+        topInsight.innerHTML = `Mayor peso: <strong class="text-apple-gray-900 dark:text-white">${escapeHTML(topCat.name)}</strong> concentra el <strong class="text-apple-blue">${topShare}%</strong> (${formatEUR(topCat.consumed)}) del ciclo.`;
+      }
+
+      // Build SVG Donut Segments
+      let svgContent = `<circle cx="60" cy="60" r="${radius}" fill="none" stroke="rgba(142,142,147,0.14)" stroke-width="13" />`;
+      items.forEach((item, idx) => {
+        if (item.consumed <= 0) return;
+        const pct = item.consumed / totalConsumed;
+        const dash = Math.max(0, pct * circumference - (items.filter(x => x.consumed > 0).length > 1 ? 2.2 : 0));
+        const gap = circumference - dash;
+        const offset = -accumulatedPct * circumference;
+        accumulatedPct += pct;
+
+        svgContent += `
+          <circle cx="60" cy="60" r="${radius}"
+                  fill="none"
+                  stroke="${item.color}"
+                  stroke-width="13"
+                  stroke-linecap="round"
+                  stroke-dasharray="${dash.toFixed(2)} ${gap.toFixed(2)}"
+                  stroke-dashoffset="${offset.toFixed(2)}"
+                  class="desktop-donut-segment"
+                  data-cat-idx="${idx}"
+                  style="color: ${item.color}" />
+        `;
+      });
+      donutSvg.innerHTML = svgContent;
+
+      // Build Right-Side Analytical Distribution Mini-Cards
+      barsHost.innerHTML = items.slice(0, 6).map((item, idx) => {
+        const sharePct = totalConsumed > 0 ? (item.consumed / totalConsumed) * 100 : 0;
+        const limitPct = item.limit > 0 ? Math.min(100, (item.consumed / item.limit) * 100) : sharePct;
+        const isOver = item.limit > 0 && item.consumed > item.limit + 0.005;
+        const badgeText = item.limit > 0
+          ? (isOver ? `Exceso +${formatEUR(item.consumed - item.limit)}` : `${Math.round((item.consumed / item.limit) * 100)}% del límite`)
+          : `${sharePct.toFixed(1)}% del total`;
+
+        return `
+          <div class="desktop-dist-card" data-cat-idx="${idx}" data-cat-name="${escapeHTML(item.name)}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.color}"></span>
+                <span class="text-[11px] font-extrabold text-apple-gray-900 dark:text-white truncate">${escapeHTML(item.name)}</span>
+              </div>
+              <span class="text-[11px] font-mono font-bold text-apple-gray-900 dark:text-white shrink-0">${formatEUR(item.consumed)}</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-apple-gray-200/70 dark:bg-white/10 overflow-hidden mt-1.5">
+              <div class="h-full rounded-full transition-all duration-500" style="width:${Math.max(4, Math.min(100, limitPct))}%; background:${isOver ? '#FF3B30' : item.color}"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2 mt-1 text-[9px]">
+              <span class="font-semibold text-apple-gray-400">${sharePct.toFixed(1)}% del ciclo</span>
+              <span class="font-bold ${isOver ? 'text-apple-red' : 'text-apple-gray-500 dark:text-apple-gray-400'}">${badgeText}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Interactive hover sync between Donut and Cards
+      const highlightIdx = (idx) => {
+        const item = items[idx];
+        if (!item) return;
+        const sharePct = totalConsumed > 0 ? (item.consumed / totalConsumed) * 100 : 0;
+        if (centerLabel) centerLabel.textContent = item.name;
+        if (centerVal) centerVal.textContent = formatEUR(item.consumed);
+        if (centerSub) {
+          centerSub.textContent = `${sharePct.toFixed(1)}% del gasto`;
+          centerSub.style.color = item.color;
+        }
+        barsHost.querySelectorAll('.desktop-dist-card').forEach(c => {
+          c.classList.toggle('is-highlighted', Number(c.dataset.catIdx) === idx);
+        });
+      };
+
+      const clearHighlight = () => {
+        resetCenter();
+        if (centerSub) centerSub.style.color = '';
+        barsHost.querySelectorAll('.desktop-dist-card').forEach(c => c.classList.remove('is-highlighted'));
+      };
+
+      donutSvg.querySelectorAll('.desktop-donut-segment').forEach(seg => {
+        const idx = Number(seg.dataset.catIdx);
+        seg.addEventListener('mouseenter', () => highlightIdx(idx));
+        seg.addEventListener('mouseleave', clearHighlight);
+        seg.addEventListener('click', () => {
+          if (items[idx] && typeof openPersonalCategoryDetail === 'function') {
+            openPersonalCategoryDetail(items[idx].name);
+          }
+        });
+      });
+
+      barsHost.querySelectorAll('.desktop-dist-card').forEach(card => {
+        const idx = Number(card.dataset.catIdx);
+        card.addEventListener('mouseenter', () => highlightIdx(idx));
+        card.addEventListener('mouseleave', clearHighlight);
+        card.addEventListener('click', () => {
+          const catName = card.dataset.catName;
+          if (catName && typeof openPersonalCategoryDetail === 'function') {
+            openPersonalCategoryDetail(catName);
+          }
+        });
+      });
+    }
+
+    // Hook into renderPersonalCategoryInsights so desktop chart updates automatically
+    const origRenderInsights = window.renderPersonalCategoryInsights;
+    if (typeof origRenderInsights === 'function') {
+      window.renderPersonalCategoryInsights = function(cycle) {
+        origRenderInsights(cycle);
+        try {
+          const cyc = cycle || calculatePersonalCycle();
+          const expenses = getPersonalExpensesForCycle(cyc);
+          const groups = new Map();
+          expenses.forEach(exp => {
+            const info = getExpenseCategoryInfo(exp.concept, exp);
+            if (!groups.has(info.category)) groups.set(info.category, { total: 0, subs: new Map(), count: 0 });
+            const g = groups.get(info.category);
+            g.total += Number(exp.amount || 0);
+            g.count++;
+          });
+          const paidState = (state.fixedExpensesCycleState || {})[cyc.activeKey] || {};
+          const fixedByCat = new Map();
+          (state.personalFixedExpenses || []).forEach(f => {
+            const amount = Math.max(0, Number(f.amount || 0));
+            if (!(amount > 0)) return;
+            const paid = !!(paidState[f.id] || paidState[String(f.id)])?.paid;
+            if (paid) return;
+            const cat = getFixedExpenseCategoryInfo(f).category || 'Sin categoría';
+            fixedByCat.set(cat, (fixedByCat.get(cat) || 0) + amount);
+          });
+          const budgets = getPersonalCategoryBudgets(cyc.activeKey);
+          renderDesktopCategoryAnalytics(cyc, groups, fixedByCat, budgets);
+          refreshIcons(document.getElementById('personal-desktop-analytics-panel'));
+        } catch (e) {
+          console.warn('Error actualizando gráfico de escritorio:', e);
+        }
+      };
+    }
+
+    // Initial trigger (sparkline only; Personal insights already rendered once by memoized boot)
+    requestAnimationFrame(() => {
+      try {
+        if (typeof calculateLiveCapitalTotal === 'function') {
+          window.renderCapitalEvolutionSparkline(calculateLiveCapitalTotal());
+        }
+      } catch (e) {}
+    });
+  })();
+
+
+/* --- [v11-logic-upgrade] --- */
+(function() {
+  const AIRTM_META_KEY = 'CAPITAL_LEDGER_AIRTM_USDC_META_V1';
+
+  function loadAirtmMeta() {
+    try {
+      const raw = localStorage.getItem(AIRTM_META_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (e) {}
+    return { usdc: 0, rateUsdcPerEur: 0, rateEurPerUsdc: 0, updatedAt: '' };
+  }
+
+  function saveAirtmMeta(meta) {
+    state.airtmUsdcMeta = meta;
+    try {
+      localStorage.setItem(AIRTM_META_KEY, JSON.stringify(meta));
+    } catch (e) {}
+  }
+
+  state.airtmUsdcMeta = state.airtmUsdcMeta || loadAirtmMeta();
+
+  // 1. Panel minimalista y directo de USDC dentro de #modal-quick-balance (sin textos largos)
+  function ensureAirtmUsdcPanel() {
+    const hero = document.getElementById('bank-editor-hero');
+    if (!hero) return;
+    let panel = document.getElementById('airtm-usdc-panel');
+    if (panel) return;
+
+    panel = document.createElement('div');
+    panel.id = 'airtm-usdc-panel';
+    panel.className = 'hidden';
+    panel.innerHTML = `
+      <div class="flex items-center gap-2.5 flex-1 min-w-0">
+        <span class="px-2.5 py-1 rounded-xl bg-apple-green/20 text-apple-green text-[11px] font-black font-mono shrink-0 tracking-tight">USDC</span>
+        <input id="airtm-usdc-input" type="text" inputmode="decimal" autocomplete="off" placeholder="Saldo en USDC..."
+               class="w-full bg-transparent text-base font-extrabold font-mono text-apple-gray-900 dark:text-white placeholder-apple-gray-400/70 focus:outline-none">
+      </div>
+      <div class="text-right font-mono shrink-0 pl-3 border-l border-apple-green/25 flex items-center">
+        <span id="airtm-usdc-rate-badge" class="block text-xs font-black text-apple-green leading-tight whitespace-nowrap">1 USDC = — €</span>
+      </div>
+    `;
+    hero.insertAdjacentElement('afterend', panel);
+  }
+
+  function updateAirtmUsdcCalculation() {
+    const eurInput = document.getElementById('bank-interactive-input');
+    const usdcInput = document.getElementById('airtm-usdc-input');
+    const badge = document.getElementById('airtm-usdc-rate-badge');
+    const invDetail = document.getElementById('airtm-usdc-inverse-detail');
+    if (!eurInput || !usdcInput) return;
+
+    const eur = parseLocaleNumber(eurInput.value);
+    const usdc = parseLocaleNumber(usdcInput.value);
+
+    if (eur > 0 && usdc > 0) {
+      const eurPerUsdc = eur / usdc;
+      if (badge) badge.textContent = `1 USDC = ${eurPerUsdc.toFixed(3)} €`;
+    } else {
+      if (badge) badge.textContent = '1 USDC = — €';
+    }
+  }
+
+  function refreshAirtmSubtitleDisplay() {
+    const meta = state.airtmUsdcMeta || loadAirtmMeta();
+    const eurRate = meta && meta.rateEurPerUsdc > 0
+      ? Number(meta.rateEurPerUsdc)
+      : (meta && meta.usdc > 0 && meta.eurSnapshot > 0 ? Number(meta.eurSnapshot) / Number(meta.usdc) : 0);
+    const shareAirtm = document.getElementById('stat-airtm-share');
+    if (shareAirtm && meta && meta.usdc > 0 && eurRate > 0) {
+      shareAirtm.textContent = `${meta.usdc.toFixed(2)} USDC · 1 USDC = ${eurRate.toFixed(3)} €`;
+    }
+    // Eliminar cualquier chip inferior en la bóveda de Airtm para mantener las 15 tarjetas con idéntica altura
+    document.querySelectorAll('#bank-cards-grid .airtm-usdc-chip').forEach(el => el.remove());
+  }
+
+  const origRenderAirtmModule = window.renderAirtmModule;
+  if (typeof origRenderAirtmModule === 'function') {
+    window.renderAirtmModule = function() {
+      const res = origRenderAirtmModule.apply(this, arguments);
+      refreshAirtmSubtitleDisplay();
+      return res;
+    };
+  }
+
+  const origSaveGlobalConfig = window.saveGlobalConfigToCloud;
+  if (typeof origSaveGlobalConfig === 'function') {
+    window.saveGlobalConfigToCloud = async function() {
+      await origSaveGlobalConfig.apply(this, arguments);
+      try {
+        if (supabaseClient && state.airtmUsdcMeta) {
+          await supabaseClient.from('app_config').upsert({
+            key: 'airtm_usdc_meta',
+            value: state.airtmUsdcMeta
+          });
+        }
+      } catch (e) {}
+    };
+  }
+
+  const origSyncAll = window.syncAllFromCloud;
+  if (typeof origSyncAll === 'function') {
+    window.syncAllFromCloud = async function() {
+      const res = await origSyncAll.apply(this, arguments);
+      try {
+        if (supabaseClient) {
+          const { data } = await supabaseClient.from('app_config').select('*').eq('key', 'airtm_usdc_meta').maybeSingle();
+          if (data && data.value) {
+            saveAirtmMeta(data.value);
+            refreshAirtmSubtitleDisplay();
+          }
+        }
+      } catch (e) {}
+      return res;
+    };
+  }
+
+  const origOpenModal = window.openModal;
+  if (typeof origOpenModal === 'function') {
+    window.openModal = function(id) {
+      ensureAirtmUsdcPanel();
+      origOpenModal.apply(this, arguments);
+      if (id === 'modal-quick-balance') {
+        const selected = state.quickBalanceBank || 'Airtm';
+        const panel = document.getElementById('airtm-usdc-panel');
+        const usdcInput = document.getElementById('airtm-usdc-input');
+        const eurInput = document.getElementById('bank-interactive-input');
+        if (panel) {
+          if (selected === 'Airtm') {
+            panel.classList.remove('hidden');
+            const meta = state.airtmUsdcMeta || loadAirtmMeta();
+            if (usdcInput) {
+              usdcInput.value = meta && meta.usdc > 0 ? Number(meta.usdc).toFixed(2) : '';
+              usdcInput.oninput = updateAirtmUsdcCalculation;
+            }
+            if (eurInput) {
+              const prevHandler = eurInput.oninput;
+              eurInput.oninput = function(ev) {
+                if (typeof prevHandler === 'function') prevHandler.call(this, ev);
+                updateAirtmUsdcCalculation();
+              };
+            }
+            updateAirtmUsdcCalculation();
+          } else {
+            panel.classList.add('hidden');
+          }
+        }
+      }
+      if (id === 'modal-add-loan') {
+        syncModernLoanUI();
+      }
+    };
+  }
+
+  const origHandleSaveBanks = window.handleSaveBanks;
+  if (typeof origHandleSaveBanks === 'function') {
+    window.handleSaveBanks = async function(e) {
+      const selected = state.quickBalanceBank;
+      const eurInput = document.getElementById('bank-interactive-input');
+      const usdcInput = document.getElementById('airtm-usdc-input');
+      if (selected === 'Airtm' && eurInput && usdcInput) {
+        const eur = parseLocaleNumber(eurInput.value);
+        const usdc = parseLocaleNumber(usdcInput.value);
+        if (usdc > 0 && eur > 0) {
+          saveAirtmMeta({
+            usdc: Number(usdc.toFixed(2)),
+            eurSnapshot: Number(eur.toFixed(2)),
+            rateUsdcPerEur: Number((usdc / eur).toFixed(6)),
+            rateEurPerUsdc: Number((eur / usdc).toFixed(6)),
+            updatedAt: new Date().toISOString()
+          });
+        } else if (usdc === 0) {
+          saveAirtmMeta({ usdc: 0, rateUsdcPerEur: 0, rateEurPerUsdc: 0, updatedAt: new Date().toISOString() });
+        }
+      }
+      const res = await origHandleSaveBanks.apply(this, arguments);
+      refreshAirtmSubtitleDisplay();
+      return res;
+    };
+  }
+
+  // 2. Modernizar el Modal de Préstamos (#modal-add-loan)
+  function upgradeLoanModalDOM() {
+    const form = document.getElementById('form-loan');
+    if (!form || form.dataset.upgradedV10 === '1') return;
+    form.dataset.upgradedV10 = '1';
+
+    form.innerHTML = `
+      <input type="hidden" name="editId" id="loan-edit-id" value="">
+      <select name="type" id="loan-hidden-type" class="hidden">
+        <option value="YO_PRESTE">YO_PRESTE</option>
+        <option value="ME_PAGARON">ME_PAGARON</option>
+        <option value="ME_PRESTARON">ME_PRESTARON</option>
+        <option value="YO_PAGUE">YO_PAGUE</option>
+      </select>
+      <select name="currency" id="loan-hidden-currency" class="hidden">
+        <option value="EUR">EUR</option>
+        <option value="PEN">PEN</option>
+        <option value="USD">USD</option>
+      </select>
+
+      <div>
+        <label class="block text-xs font-semibold text-apple-gray-500 mb-1.5">Persona / Contacto</label>
+        <input type="text" required name="person" list="contacts-datalist" placeholder="Nombre de la persona..."
+               class="w-full px-3.5 py-2.5 text-sm font-semibold rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none focus:border-apple-blue">
+        <datalist id="contacts-datalist">
+          <option value="Amor"><option value="Kily"><option value="Madre"><option value="Coco">
+          <option value="Denis"><option value="Tata"><option value="Onel"><option value="UNIVERSIDAD">
+          <option value="Lesly"><option value="emely"><option value="PayPal">
+        </datalist>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-apple-gray-500 mb-1.5">Tipo de Flujo</label>
+        <div class="grid grid-cols-2 gap-2" id="loan-flow-cards-grid">
+          <button type="button" data-flow="YO_PRESTE" class="loan-flow-card is-active">
+            <i data-lucide="arrow-up-right" class="w-4 h-4 shrink-0 text-apple-orange"></i>
+            <div class="min-w-0">
+              <span class="text-xs font-bold block leading-tight">Le presté (+)</span>
+              <span class="text-[9px] text-apple-gray-400 block truncate">Aumenta lo que me debe</span>
+            </div>
+          </button>
+          <button type="button" data-flow="ME_PAGARON" class="loan-flow-card">
+            <i data-lucide="arrow-down-left" class="w-4 h-4 shrink-0 text-apple-green"></i>
+            <div class="min-w-0">
+              <span class="text-xs font-bold block leading-tight">Me devolvió (-)</span>
+              <span class="text-[9px] text-apple-gray-400 block truncate">Reduce lo que me debe</span>
+            </div>
+          </button>
+          <button type="button" data-flow="ME_PRESTARON" class="loan-flow-card">
+            <i data-lucide="plus-circle" class="w-4 h-4 shrink-0 text-apple-purple"></i>
+            <div class="min-w-0">
+              <span class="text-xs font-bold block leading-tight">Me prestó (+)</span>
+              <span class="text-[9px] text-apple-gray-400 block truncate">Aumenta lo que le debo</span>
+            </div>
+          </button>
+          <button type="button" data-flow="YO_PAGUE" class="loan-flow-card">
+            <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-apple-blue"></i>
+            <div class="min-w-0">
+              <span class="text-xs font-bold block leading-tight">Le pagué (-)</span>
+              <span class="text-[9px] text-apple-gray-400 block truncate">Reduce lo que le debo</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-apple-gray-500 mb-1.5">Moneda de la Operación</label>
+        <div class="flex items-center gap-2" id="loan-currency-pills-group">
+          <button type="button" data-curr="EUR" class="loan-currency-pill is-active">€ EUR</button>
+          <button type="button" data-curr="PEN" class="loan-currency-pill">S/. PEN</button>
+          <button type="button" data-curr="USD" class="loan-currency-pill">$ USD</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-semibold text-apple-gray-500">Monto</label>
+            <button type="button" id="btn-fill-remaining-debt" onclick="fillRemainingDebtInLoanModal()" class="hidden text-[10px] font-bold text-apple-green hover:underline">
+              Saldar todo
+            </button>
+          </div>
+          <input type="number" step="0.01" required name="amount" placeholder="0.00" inputmode="decimal"
+                 class="w-full px-3 py-2 text-lg font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none focus:border-apple-blue">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-apple-gray-500 mb-1">Fecha</label>
+          <input type="date" required name="date" id="input-loan-date"
+                 class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-apple-gray-500 mb-1">Detalle / Motivo</label>
+        <input type="text" name="notes" placeholder="Ej: Adelanto, compras, transferencia..."
+               class="w-full px-3 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none">
+      </div>
+
+      <div class="pt-3 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50 flex justify-end gap-2.5">
+        <button type="button" onclick="closeModal('modal-add-loan')" class="px-4 py-2 rounded-xl text-xs font-semibold text-apple-gray-500">
+          Cancelar
+        </button>
+        <button type="submit" id="btn-save-loan-submit" class="ios-tap px-5 py-2.5 rounded-xl text-xs font-bold bg-apple-blue text-white shadow-ios-sm flex items-center gap-1.5">
+          <span id="btn-save-loan-label">Guardar Movimiento</span>
+        </button>
+      </div>
+    `;
+
+    form.querySelectorAll('.loan-flow-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        form.type.value = btn.dataset.flow;
+        syncModernLoanUI();
+        if (typeof syncLoanModalRemainingHelper === 'function') syncLoanModalRemainingHelper();
+      });
+    });
+
+    form.querySelectorAll('.loan-currency-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        form.currency.value = btn.dataset.curr;
+        syncModernLoanUI();
+        if (typeof syncLoanModalRemainingHelper === 'function') syncLoanModalRemainingHelper();
+      });
+    });
+
+    const personField = form.querySelector('[name="person"]');
+    if (personField) {
+      personField.addEventListener('input', () => {
+        if (typeof syncLoanModalRemainingHelper === 'function') syncLoanModalRemainingHelper();
+      });
+      personField.addEventListener('change', () => {
+        if (typeof syncLoanModalRemainingHelper === 'function') syncLoanModalRemainingHelper();
+      });
+    }
+
+    refreshIcons(form);
+  }
+
+  function syncModernLoanUI() {
+    const form = document.getElementById('form-loan');
+    if (!form) return;
+    const curType = form.type?.value || 'YO_PRESTE';
+    const curCurr = form.currency?.value || 'EUR';
+
+    form.querySelectorAll('.loan-flow-card').forEach(btn => {
+      btn.classList.toggle('is-active', btn.dataset.flow === curType);
+    });
+    form.querySelectorAll('.loan-currency-pill').forEach(btn => {
+      btn.classList.toggle('is-active', btn.dataset.curr === curCurr);
+    });
+  }
+
+  const origOpenLoanModal = window.openLoanModal;
+  if (typeof origOpenLoanModal === 'function') {
+    window.openLoanModal = function() {
+      upgradeLoanModalDOM();
+      const res = origOpenLoanModal.apply(this, arguments);
+      syncModernLoanUI();
+      return res;
+    };
+  }
+
+  const origOpenRelationPaymentModal = window.openRelationPaymentModal;
+  if (typeof origOpenRelationPaymentModal === 'function') {
+    window.openRelationPaymentModal = function() {
+      upgradeLoanModalDOM();
+      const res = origOpenRelationPaymentModal.apply(this, arguments);
+      syncModernLoanUI();
+      return res;
+    };
+  }
+
+  // 3. REDISEÑO INTUITIVO ESTILO COPILOT MONEY / MONZO PARA "TU DINERO, EN PERSPECTIVA"
+  // Unifica las cifras para que no haya contradicciones (13,99 € vs 340,79 €) y separa claramente:
+  // - Gastado Real (Pagado: Variables + Fijos ya pagados)
+  // - Fijos por Pagar (Reserva comprometida)
+  // - Disponible Libre (de un Tope General claro)
+  const CAT_COLORS = {
+    'Hogar': '#5856D6',
+    'Supermercado': '#34C759',
+    'Comida y Ocio': '#FF9500',
+    'Transporte': '#007AFF',
+    'Salud y Deporte': '#FF2D55',
+    'Compras y Otros': '#AF52DE',
+    'Sin categoría': '#8E8E93'
+  };
+  const CAT_ICONS = {
+    'Supermercado': 'shopping-cart',
+    'Comida y Ocio': 'utensils',
+    'Transporte': 'bus',
+    'Hogar': 'home',
+    'Salud y Deporte': 'dumbbell',
+    'Compras y Otros': 'shopping-bag',
+    'Sin categoría': 'tag'
+  };
+
+  function setupCopilotSummaryHeader() {
+    const summaryWrap = document.querySelector('#personal-category-insights .personal-budget-summary');
+    if (!summaryWrap || summaryWrap.dataset.copilotUpgraded === '1') return;
+    summaryWrap.dataset.copilotUpgraded = '1';
+
+    // Convertir de 3 a 4 indicadores claros y autoexplicativos
+    summaryWrap.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mt-4 mb-3';
+    summaryWrap.innerHTML = `
+      <div class="personal-budget-stat">
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-apple-blue"></span>Pagado</span>
+        <strong id="copilot-stat-paid" class="text-apple-gray-900 dark:text-white">€0,00</strong>
+        <small id="copilot-sub-paid" class="block text-[9px] text-apple-gray-400 mt-0.5 truncate">Variables + fijos pagados</small>
+      </div>
+      <div class="personal-budget-stat">
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-apple-orange"></span>Fijos pendientes</span>
+        <strong id="copilot-stat-committed" class="text-apple-orange">€0,00</strong>
+        <small id="copilot-sub-committed" class="block text-[9px] text-apple-gray-400 mt-0.5 truncate">Reservado del ciclo</small>
+      </div>
+      <div class="personal-budget-stat">
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-apple-green"></span>Disponible libre</span>
+        <strong id="copilot-stat-free" class="text-apple-green">€0,00</strong>
+        <small id="copilot-sub-free" class="block text-[9px] text-apple-gray-400 mt-0.5 truncate">Para gastar sin desvíos</small>
+      </div>
+      <div class="personal-budget-stat cursor-pointer hover:border-apple-blue/40 transition" onclick="openModal('modal-edit-budget')" title="Editar presupuesto del ciclo">
+        <span class="flex items-center justify-between"><span>Presupuesto</span><i data-lucide="pencil" class="w-2.5 h-2.5 text-apple-blue"></i></span>
+        <strong id="copilot-stat-budget" class="text-apple-blue">€0,00</strong>
+        <small id="copilot-sub-budget" class="block text-[9px] text-apple-gray-400 mt-0.5 truncate">Tope total del ciclo</small>
+      </div>
+    `;
+
+    // Añadir barra maestra segmentada justo debajo de las 4 tarjetas (visible en móvil y escritorio)
+    const masterBar = document.createElement('div');
+    masterBar.id = 'copilot-master-bar-container';
+    masterBar.className = 'copilot-master-bar-wrap';
+    masterBar.innerHTML = `
+      <div class="flex items-center justify-between text-[10px] font-bold mb-1.5 gap-2">
+        <span id="copilot-master-status-left" class="text-apple-gray-700 dark:text-apple-gray-200">0% del presupuesto utilizado</span>
+        <span id="copilot-master-status-right" class="font-mono text-apple-blue">€0,00 / €0,00</span>
+      </div>
+      <div class="copilot-segmented-track">
+        <div id="copilot-seg-paid" class="copilot-seg bg-apple-blue" style="width: 0%" title="Ya pagado"></div>
+        <div id="copilot-seg-committed" class="copilot-seg bg-apple-orange" style="width: 0%" title="Fijos pendientes"></div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[9px] text-apple-gray-400">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-apple-blue"></span><strong id="copilot-leg-paid" class="text-apple-gray-700 dark:text-apple-gray-200">€0,00</strong> pagados</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-apple-orange"></span><strong id="copilot-leg-comm" class="text-apple-gray-700 dark:text-apple-gray-200">€0,00</strong> en fijos por pagar</span>
+        </div>
+        <span id="copilot-leg-daily" class="font-mono font-semibold text-apple-green">Ritmo: €0,00/día</span>
+      </div>
+    `;
+    summaryWrap.insertAdjacentElement('afterend', masterBar);
+  }
+
+  function __getMemoizedInsightsModel(cycle) {
+    const cyc = cycle || calculatePersonalCycle();
+    const budgets = getPersonalCategoryBudgets(cyc.activeKey);
+    const bKeys = Object.keys(budgets).sort();
+    let bSig = '';
+    for (let i = 0; i < bKeys.length; i++) bSig += `${bKeys[i]}:${budgets[bKeys[i]]};`;
+    const sig = `${cyc.__sig || cyc.activeKey}|${bSig}`;
+
+    const perf = window.__getPersonalPerfCache;
+    if (perf && perf.insightsSig === sig && perf.insightsModel) {
+      return perf.insightsModel;
+    }
+
+    const expenses = getPersonalExpensesForCycle(cyc);
+    let totalPaid = 0;
+    const groups = new Map();
+    for (let i = 0; i < expenses.length; i++) {
+      const exp = expenses[i];
+      const info = getExpenseCategoryInfo(exp.concept, exp);
+      const cat = info.category || 'Sin categoría';
+      let g = groups.get(cat);
+      if (!g) { g = { total: 0, subs: new Map(), count: 0 }; groups.set(cat, g); }
+      const amt = Number(exp.amount || 0);
+      totalPaid += amt;
+      g.total += amt;
+      g.count++;
+      const subKey = info.subcategory || 'General';
+      g.subs.set(subKey, (g.subs.get(subKey) || 0) + amt);
+    }
+
+    const paidState = (state.fixedExpensesCycleState || {})[cyc.activeKey] || {};
+    const fixedByCat = new Map();
+    const ringFixedByCat = new Map();
+    let pendingFixedTotal = 0;
+    const fixedArr = state.personalFixedExpenses || [];
+    for (let i = 0; i < fixedArr.length; i++) {
+      const f = fixedArr[i];
+      const amount = Math.max(0, Number(f.amount || 0));
+      if (!(amount > 0)) continue;
+      const isPaid = !!(paidState[f.id] || paidState[String(f.id)])?.paid;
+      if (isPaid) continue;
+      pendingFixedTotal += amount;
+      const rawCat = getFixedExpenseCategoryInfo(f).category;
+      const cat = rawCat || 'Hogar';
+      const ringCat = rawCat || 'Sin categoría';
+      fixedByCat.set(cat, (fixedByCat.get(cat) || 0) + amount);
+      ringFixedByCat.set(ringCat, (ringFixedByCat.get(ringCat) || 0) + amount);
+    }
+
+    const generalBudget = Math.max(1, getPersonalGeneralBudget(cyc));
+    const rawBudget = Number(getPersonalGeneralBudget(cyc)) || 0;
+    const totalComprometido = totalPaid + pendingFixedTotal;
+    const freeRemaining = generalBudget - totalComprometido;
+    const allocatedTotal = bKeys.reduce((a, k) => a + Math.max(0, Number(budgets[k]) || 0), 0);
+    const paidPct = Math.min(100, Math.max(0, (totalPaid / generalBudget) * 100));
+    const commPct = Math.min(Math.max(0, 100 - paidPct), Math.max(0, (pendingFixedTotal / generalBudget) * 100));
+    const totalPct = Math.round((totalComprometido / generalBudget) * 100);
+
+    const allNames = new Set([...groups.keys(), ...bKeys, ...fixedByCat.keys()]);
+    const sorted = [...allNames].sort((a, b) => {
+      const totB = (groups.get(b)?.total || 0) + (fixedByCat.get(b) || 0);
+      const totA = (groups.get(a)?.total || 0) + (fixedByCat.get(a) || 0);
+      return totB - totA;
+    });
+
+    // Ring allocations (used by wallet-v6 ring & legend without rescanning expenses)
+    const ringTotals = new Map();
+    groups.forEach((g, cat) => { if (g.total > 0) ringTotals.set(cat, (ringTotals.get(cat) || 0) + g.total); });
+    ringFixedByCat.forEach((amt, cat) => { if (amt > 0) ringTotals.set(cat, (ringTotals.get(cat) || 0) + amt); });
+    const ringList = [...ringTotals.entries()].filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
+    const ringTotal = ringList.reduce((s, v) => s + v[1], 0);
+
+    const model = {
+      sig, cyc, expenses, totalPaid, groups, fixedByCat, pendingFixedTotal,
+      budgets, allocatedTotal, generalBudget, rawBudget, totalComprometido, freeRemaining,
+      paidPct, commPct, totalPct, allNames, sorted, ringList, ringTotal
+    };
+    if (perf) {
+      perf.insightsSig = sig;
+      perf.insightsModel = model;
+    }
+    return model;
+  }
+  window.__getMemoizedInsightsModel = __getMemoizedInsightsModel;
+
+  window.renderPersonalCategoryInsights = function(cycle) {
+    setupCopilotSummaryHeader();
+    const host = document.getElementById('personal-category-breakdown');
+    const periodEl = document.getElementById('personal-category-period');
+    if (!host) return;
+
+    const model = __getMemoizedInsightsModel(cycle);
+    const {
+      sig, cyc, expenses, totalPaid, groups, fixedByCat, pendingFixedTotal,
+      budgets, allocatedTotal, generalBudget, totalComprometido, freeRemaining,
+      paidPct, commPct, totalPct, allNames, sorted
+    } = model;
+
+    const perf = window.__getPersonalPerfCache;
+    if (perf && perf.domCategoriesSig === sig && host.childElementCount > 0) {
+      if (personalSelectedCategory && allNames.has(personalSelectedCategory)) {
+        renderPersonalCategoryDetail(personalSelectedCategory, cyc);
+        document.getElementById('personal-category-overview')?.classList.add('hidden');
+        document.getElementById('personal-category-detail')?.classList.remove('hidden');
+      } else {
+        personalSelectedCategory = '';
+        document.getElementById('personal-category-overview')?.classList.remove('hidden');
+        document.getElementById('personal-category-detail')?.classList.add('hidden');
+      }
+      return;
+    }
+    if (perf) perf.domCategoriesSig = sig;
+
+    const start = cyc?.cycleStart ? new Date(cyc.cycleStart) : null;
+    const end = cyc?.cycleEnd ? new Date(cyc.cycleEnd) : null;
+    if (periodEl && start && end) {
+      const cycleStatus = cyc.isCurrent ? `${cyc.daysRemaining} días restantes` : 'Ciclo histórico';
+      periodEl.textContent = `Ciclo ${start.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – ${end.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} · ${cycleStatus}`;
+    }
+
+    // Actualizar las 4 tarjetas superiores coherentes con el Hero Card
+    const elPaid = document.getElementById('copilot-stat-paid');
+    const subPaid = document.getElementById('copilot-sub-paid');
+    const elComm = document.getElementById('copilot-stat-committed');
+    const subComm = document.getElementById('copilot-sub-committed');
+    const elFree = document.getElementById('copilot-stat-free');
+    const subFree = document.getElementById('copilot-sub-free');
+    const elBudget = document.getElementById('copilot-stat-budget');
+    const subBudget = document.getElementById('copilot-sub-budget');
+
+    if (elPaid) elPaid.textContent = formatEUR(totalPaid);
+    if (subPaid) subPaid.textContent = `${expenses.length} mov. (${formatEUR(cyc.totalSpent)} var. + ${formatEUR(cyc.totalFixedPaid)} fijos)`;
+    if (elComm) elComm.textContent = formatEUR(pendingFixedTotal);
+    if (subComm) subComm.textContent = `${cyc.countPending} fijo${cyc.countPending === 1 ? '' : 's'} por pagar`;
+    if (elFree) {
+      elFree.textContent = formatEUR(freeRemaining);
+      elFree.className = freeRemaining < -0.005 ? 'text-apple-red' : 'text-apple-green';
+    }
+    if (subFree) subFree.textContent = `${formatEUR(cyc.dailyAllowance)} / día disponible`;
+    if (elBudget) elBudget.textContent = formatEUR(generalBudget);
+    if (subBudget) subBudget.textContent = allocatedTotal > 0 ? `${formatEUR(allocatedTotal)} en límites` : 'Toca para editar tope';
+
+    // Actualizar Barra Maestra Segmentada
+    const segPaid = document.getElementById('copilot-seg-paid');
+    const segComm = document.getElementById('copilot-seg-committed');
+    if (segPaid) segPaid.style.width = `${paidPct.toFixed(1)}%`;
+    if (segComm) segComm.style.width = `${commPct.toFixed(1)}%`;
+
+    const stLeft = document.getElementById('copilot-master-status-left');
+    const stRight = document.getElementById('copilot-master-status-right');
+    const legPaid = document.getElementById('copilot-leg-paid');
+    const legComm = document.getElementById('copilot-leg-comm');
+    const legDaily = document.getElementById('copilot-leg-daily');
+
+    if (stLeft) stLeft.textContent = `${totalPct}% comprometido del ciclo (${Math.max(0, 100 - totalPct)}% libre)`;
+    if (stRight) stRight.textContent = `${formatEUR(totalComprometido)} de ${formatEUR(generalBudget)}`;
+    if (legPaid) legPaid.textContent = formatEUR(totalPaid);
+    if (legComm) legComm.textContent = formatEUR(pendingFixedTotal);
+    if (legDaily) legDaily.textContent = `Límite sano: ${formatEUR(cyc.dailyAllowance)}/día`;
+
+    const countEl = document.getElementById('personal-category-count');
+    if (countEl) countEl.textContent = `${allNames.size} categoría${allNames.size === 1 ? '' : 's'}`;
+    const caption = document.getElementById('personal-budget-caption');
+    if (caption) {
+      caption.textContent = 'Barra sólida = ya pagado · Barra ámbar = fijo reservado · Toca una tarjeta para ver movimientos';
+    }
+
+    if (!allNames.size) {
+      host.innerHTML = `<div class="personal-insight-empty col-span-full"><p class="text-xs font-bold text-apple-gray-700 dark:text-apple-gray-200">Sin movimientos en este ciclo</p><p class="text-[10px] text-apple-gray-400 mt-1">Registra un gasto con el botón "+ Nuevo Gasto" o configura tus límites por categoría.</p></div>`;
+      showPersonalCategoryOverview();
+      refreshIcons(host);
+      return;
+    }
+
+    host.innerHTML = sorted.map(name => {
+      const group = groups.get(name) || { total: 0, subs: new Map(), count: 0 };
+      const spent = group.total;
+      const committed = Number(fixedByCat.get(name) || 0);
+      const consumed = spent + committed;
+      const limit = Math.max(0, Number(budgets[name] || 0));
+      const baseColor = CAT_COLORS[name] || '#0A84FF';
+      const icon = CAT_ICONS[name] || 'layers';
+
+      const refBase = limit > 0 ? limit : Math.max(1, totalComprometido);
+      const spentBarPct = Math.min(100, (spent / refBase) * 100);
+      const commBarPct = Math.min(Math.max(0, 100 - spentBarPct), (committed / refBase) * 100);
+      const over = limit > 0 && consumed > limit + 0.005;
+      const shareOfCycle = totalComprometido > 0 ? Math.round((consumed / totalComprometido) * 100) : 0;
+
+      const statusPill = limit > 0
+        ? (over
+            ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-apple-red/12 text-apple-red">Exceso +${formatEUR(consumed - limit)}</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-apple-green/12 text-apple-green">Quedan ${formatEUR(limit - consumed)}</span>`)
+        : `<span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-apple-gray-200/70 dark:bg-white/10 text-apple-gray-500 dark:text-apple-gray-300">${shareOfCycle}% del ciclo</span>`;
+
+      return `
+        <div class="copilot-cat-card" role="button" tabindex="0" data-category="${escapeHTML(name)}"
+             onclick="openPersonalCategoryDetail(this.dataset.category)"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPersonalCategoryDetail(this.dataset.category);}">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0" style="background:${baseColor}1F; color:${baseColor}">
+                  <i data-lucide="${icon}" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold text-apple-gray-900 dark:text-white truncate">${escapeHTML(name)}</p>
+                  <p class="text-[10px] text-apple-gray-400 mt-0.5 truncate">
+                    ${group.count} mov.${committed > 0 ? ` · +${formatEUR(committed)} fijo` : ''}
+                  </p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-sm font-black font-mono text-apple-gray-900 dark:text-white leading-tight">${formatEUR(consumed)}</p>
+                <p class="text-[9px] font-mono text-apple-gray-400 mt-0.5">${limit > 0 ? `de ${formatEUR(limit)}` : 'Sin tope fijo'}</p>
+              </div>
+            </div>
+
+            <div class="copilot-cat-dual-track">
+              <div style="width:${spentBarPct.toFixed(1)}%; background:${over ? '#FF3B30' : baseColor}" title="Gastado: ${formatEUR(spent)}"></div>
+              ${committed > 0 ? `<div style="width:${commBarPct.toFixed(1)}%; background:#FF9500" title="Fijo reservado: ${formatEUR(committed)}"></div>` : ''}
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-apple-gray-200/50 dark:border-white/5">
+            ${statusPill}
+            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-apple-blue">
+              Detalle <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    if (typeof renderDesktopCategoryAnalytics === 'function') {
+      try {
+        renderDesktopCategoryAnalytics(cyc, groups, fixedByCat, budgets);
+      } catch (e) {}
+    }
+
+    refreshIcons(document.getElementById('personal-category-insights'));
+
+    if (personalSelectedCategory && allNames.has(personalSelectedCategory)) {
+      renderPersonalCategoryDetail(personalSelectedCategory, cyc);
+      document.getElementById('personal-category-overview')?.classList.add('hidden');
+      document.getElementById('personal-category-detail')?.classList.remove('hidden');
+    } else {
+      personalSelectedCategory = '';
+      document.getElementById('personal-category-overview')?.classList.remove('hidden');
+      document.getElementById('personal-category-detail')?.classList.add('hidden');
+    }
+  };
+
+  __onLedgerDOMReady(() => {
+      ensureAirtmUsdcPanel();
+      upgradeLoanModalDOM();
+      refreshAirtmSubtitleDisplay();
+    });
+})();
+
+
+/* --- [capital-unified-logic-v17] --- */
+(function initCapitalUnifiedV17() {
+  const BANK_INFLOW_KEY = 'CAPITAL_LEDGER_BANK_LAST_INFLOW_V1';
+  const MAIN_PRIVACY_KEY = 'CAPITAL_LEDGER_HIDE_MAIN_BALANCE_V1';
+
+  // Garantizar que Monzo exista siempre con saldo 0.00 por defecto si aún no estaba en el estado
+  if (typeof state === 'object' && state && state.bancos) {
+    if (state.bancos['Monzo'] === undefined) {
+      state.bancos['Monzo'] = 0.00;
+    }
+  }
+
+  function loadJsonStorage(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function saveJsonStorage(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) {}
+  }
+
+  function getBankLastInflowMap() {
+    const stored = loadJsonStorage(BANK_INFLOW_KEY, {});
+    const latestInflowDates = { ...stored };
+
+    const registerInflowDate = (bank, dateStr) => {
+      if (!bank || !dateStr) return;
+      const cleanDate = String(dateStr).slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return;
+      if (!latestInflowDates[bank] || cleanDate > latestInflowDates[bank]) {
+        latestInflowDates[bank] = cleanDate;
+      }
+    };
+
+    const sortedArq = [...(state.arqueoHistory || [])]
+      .sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
+
+    for (let i = 0; i < sortedArq.length; i++) {
+      const curr = sortedArq[i];
+      const prev = i > 0 ? sortedArq[i - 1] : null;
+      const dateOnly = String(curr.timestamp || '').slice(0, 10);
+      const banksObj = curr.bancos || {};
+
+      Object.keys(banksObj).forEach(bankName => {
+        const currVal = Number(banksObj[bankName] || 0);
+        const prevVal = prev && prev.bancos ? Number(prev.bancos[bankName] || 0) : null;
+        if (prevVal !== null && (currVal - prevVal) >= 0.01) {
+          registerInflowDate(bankName, dateOnly);
+        } else if (prevVal === null && currVal > 0 && !latestInflowDates[bankName]) {
+          registerInflowDate(bankName, dateOnly);
+        }
+      });
+    }
+
+    if (state.bancos) {
+      const todayIso = getLocalDateISO(new Date());
+      const todayRef = typeof window.__computeTodayDailyReference === 'function'
+        ? window.__computeTodayDailyReference(calculateLiveCapitalTotal())
+        : null;
+      const refBanks = todayRef?.refBancos || (sortedArq.length ? sortedArq[sortedArq.length - 1].bancos : null);
+      if (refBanks) {
+        Object.keys(state.bancos).forEach(bankName => {
+          const liveVal = Number(state.bancos[bankName] || 0);
+          const snapVal = Number(refBanks[bankName] || 0);
+          if ((liveVal - snapVal) >= 0.01) {
+            registerInflowDate(bankName, todayIso);
+          }
+        });
+      }
+    }
+
+    return latestInflowDates;
+  }
+
+  function markBankReceivedMoneyToday(bankName) {
+    if (!bankName) return;
+    const today = getLocalDateISO(new Date());
+    const stored = loadJsonStorage(BANK_INFLOW_KEY, {});
+    stored[bankName] = today;
+    saveJsonStorage(BANK_INFLOW_KEY, stored);
+  }
+
+  function computeDaysWithoutInflow(lastDateStr) {
+    if (!lastDateStr) return null;
+    const parts = String(lastDateStr).slice(0, 10).split('-').map(Number);
+    if (parts.length !== 3) return null;
+    const last = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+    return Math.max(0, Math.round((today - last) / 86400000));
+  }
+
+  function injectBankIdleCounters() {
+    const cards = document.querySelectorAll('#bank-cards-grid .vault-bank-card');
+    if (!cards.length) return;
+    const lastInflowMap = getBankLastInflowMap();
+
+    cards.forEach(card => {
+      const nameEl = card.querySelector('.vault-bank-name');
+      if (!nameEl) return;
+      const bankName = nameEl.textContent.trim();
+      const days = computeDaysWithoutInflow(lastInflowMap[bankName]);
+
+      const idleSlot = card.querySelector('.vault-capsule-idle-slot');
+      let hostContainer = idleSlot;
+      if (!hostContainer) {
+        const headerRow = card.firstElementChild;
+        if (!headerRow) return;
+        let rightWrap = headerRow.querySelector('.vault-header-right');
+        if (!rightWrap) {
+          rightWrap = document.createElement('div');
+          rightWrap.className = 'vault-header-right';
+          headerRow.appendChild(rightWrap);
+        }
+        hostContainer = rightWrap;
+      }
+
+      let pill = hostContainer.querySelector('.vault-idle-pill');
+      if (!pill) {
+        pill = document.createElement('span');
+        pill.className = 'vault-idle-pill';
+        hostContainer.appendChild(pill);
+      }
+
+      if (days === null) {
+        pill.className = 'vault-idle-pill';
+        pill.innerHTML = `<span class="vault-idle-dot"></span><span>—</span>`;
+        pill.title = 'Cuenta nueva / sin ingresos registrados aún';
+      } else if (days === 0) {
+        pill.className = 'vault-idle-pill is-active-today';
+        pill.innerHTML = `<span class="vault-idle-dot"></span><span>Hoy</span>`;
+        pill.title = 'Recibió dinero hoy';
+      } else if (days >= 7) {
+        pill.className = 'vault-idle-pill is-stale';
+        pill.innerHTML = `<span class="vault-idle-dot"></span><span>${days}d</span>`;
+        pill.title = `${days} días sin recibir dinero`;
+      } else {
+        pill.className = 'vault-idle-pill';
+        pill.innerHTML = `<span class="vault-idle-dot"></span><span>${days}d</span>`;
+        pill.title = `Último ingreso hace ${days} día${days === 1 ? '' : 's'}`;
+      }
+    });
+  }
+
+  function isMainBalanceHidden() {
+    return localStorage.getItem(MAIN_PRIVACY_KEY) === '1';
+  }
+
+  function applyMainBalancePrivacyState() {
+    const statCap = document.getElementById('stat-airtm-capital-total');
+    const btn = document.getElementById('btn-toggle-main-privacy');
+    const iconSlot = document.getElementById('hero-privacy-icon-slot');
+    const hidden = isMainBalanceHidden();
+
+    const heroCard = document.getElementById('hero-capital-card');
+    if (heroCard) heroCard.classList.toggle('is-privacy-active', hidden);
+    const sparkBackdrop = document.querySelector('#hero-capital-card .hero-sparkline-backdrop');
+    if (sparkBackdrop && !sparkBackdrop.dataset.privacyTapBound) {
+      sparkBackdrop.dataset.privacyTapBound = '1';
+      sparkBackdrop.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.toggleMainCapitalPrivacy();
+      });
+    }
+    if (statCap) {
+      statCap.classList.toggle('is-privacy-masked', hidden);
+      statCap.title = hidden ? 'Toca el número o la gráfica para mostrar' : 'Toca para ocultar el saldo';
+      if (!statCap.dataset.privacyTapBound) {
+        statCap.dataset.privacyTapBound = '1';
+        statCap.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.toggleMainCapitalPrivacy();
+        });
+      }
+    }
+    if (btn) {
+      btn.classList.toggle('is-active', hidden);
+      btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+    }
+    if (iconSlot) {
+      iconSlot.innerHTML = hidden
+        ? '<i data-lucide="eye-off" class="w-3 h-3 stroke-[2.4]"></i>'
+        : '<i data-lucide="eye" class="w-3 h-3 stroke-[2.4]"></i>';
+      refreshIcons(iconSlot);
+    }
+  }
+
+  
+  window.jumpToDebtorsSection = function() {
+    if (typeof window.triggerHaptic === 'function') window.triggerHaptic('light');
+    if (typeof window.switchTab === 'function') {
+      window.switchTab('prestamos');
+    }
+    if (typeof window.setDebtorsDirectoryView === 'function') {
+      window.setDebtorsDirectoryView('active');
+    }
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        const card = document.getElementById('debtors-directory-card') || document.getElementById('debtors-directory-list');
+        if (card) {
+          const headerOffset = 76;
+          const rect = card.getBoundingClientRect();
+          const targetY = Math.max(0, (window.scrollY || window.pageYOffset || 0) + rect.top - headerOffset);
+          window.scrollTo({ top: targetY, behavior: 'smooth' });
+          card.classList.remove('debtors-focus-pulse');
+          void card.offsetWidth;
+          card.classList.add('debtors-focus-pulse');
+          setTimeout(() => card.classList.remove('debtors-focus-pulse'), 950);
+        }
+      }, 65);
+    });
+  };
+
+  window.toggleMainCapitalPrivacy = function() {
+    const nextState = !isMainBalanceHidden();
+    try {
+      localStorage.setItem(MAIN_PRIVACY_KEY, nextState ? '1' : '0');
+    } catch (e) {}
+    if (typeof window.triggerHaptic === 'function') window.triggerHaptic('selection');
+    applyMainBalancePrivacyState();
+  };
+
+  const _prevOpenModal = window.openModal;
+  if (typeof _prevOpenModal === 'function') {
+    window.openModal = function(id) {
+      _prevOpenModal.apply(this, arguments);
+      if (id === 'modal-quick-balance') {
+        const selected = state.quickBalanceBank || 'Airtm';
+        const hero = document.getElementById('bank-editor-hero');
+        const kicker = document.getElementById('quick-balance-kicker');
+        const isAirtm = selected === 'Airtm';
+        if (hero) hero.classList.toggle('is-airtm-mode', isAirtm);
+        if (isAirtm && kicker) {
+          kicker.textContent = 'BÓVEDA AIRTM · USDC → EUR';
+        }
+      }
+    };
+  }
+
+  const _prevHandleSaveBanks = window.handleSaveBanks;
+  if (typeof _prevHandleSaveBanks === 'function') {
+    window.handleSaveBanks = async function(e) {
+      const selected = state.quickBalanceBank;
+      const mainInput = document.getElementById('bank-interactive-input');
+      const prevBal = selected && state.bancos ? Number(state.bancos[selected] || 0) : 0;
+      const nextBal = mainInput ? parseLocaleNumber(mainInput.value) : prevBal;
+
+      if (selected && (nextBal - prevBal) >= 0.01) {
+        markBankReceivedMoneyToday(selected);
+      }
+
+      const res = await _prevHandleSaveBanks.apply(this, arguments);
+      injectBankIdleCounters();
+      return res;
+    };
+  }
+
+  const _prevRenderAirtm = window.renderAirtmModule;
+  if (typeof _prevRenderAirtm === 'function') {
+    window.renderAirtmModule = function() {
+      if (state.bancos && state.bancos['Monzo'] === undefined) {
+        state.bancos['Monzo'] = 0.00;
+      }
+      const res = _prevRenderAirtm.apply(this, arguments);
+      applyMainBalancePrivacyState();
+      injectBankIdleCounters();
+      return res;
+    };
+  }
+
+  requestAnimationFrame(() => {
+    if (typeof renderAirtmModule === 'function') {
+      renderAirtmModule();
+    } else {
+      applyMainBalancePrivacyState();
+      injectBankIdleCounters();
+    }
+  });
+})();
+
+
+/* --- [personal-redesign-v4-script] --- */
+(function(){
+  function ensureHeaderRemoved(){
+    const heading = document.querySelector('#view-personal .personal-page-heading');
+    if (heading) heading.remove();
+  }
+
+  function highlightCategoryCard(activeName){
+    document.querySelectorAll('#personal-category-breakdown .copilot-cat-card').forEach(card => {
+      const same = String(card.dataset.category || '').trim() === String(activeName || '').trim();
+      card.classList.toggle('is-active', !!activeName && same);
+    });
+  }
+
+  function getSafeDate(value){
+    const raw = String(value || '');
+    if (!raw) return null;
+    const dt = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(raw + 'T12:00:00') : new Date(raw);
+    return Number.isNaN(dt.getTime()) ? null : dt;
+  }
+
+  function renderPersonalRhythmCard(cycle){
+    const overview = document.getElementById('personal-category-overview');
+    const breakdown = document.getElementById('personal-category-breakdown');
+    if (!overview || !breakdown) return;
+
+    let rhythm = document.getElementById('personal-cycle-rhythm-card');
+    if (!rhythm){
+      rhythm = document.createElement('div');
+      rhythm.id = 'personal-cycle-rhythm-card';
+      overview.insertBefore(rhythm, breakdown);
+    }
+
+    const cyc = cycle || calculatePersonalCycle();
+    const expenses = (typeof getPersonalExpensesForCycle === 'function' ? getPersonalExpensesForCycle(cyc) : []);
+    const labels = ['L','M','X','J','V','S','D'];
+    const buckets = labels.map((label, idx) => ({ label, idx, amount: 0, count: 0 }));
+    expenses.forEach(exp => {
+      const dt = getSafeDate(exp.date || exp.fecha);
+      if (!dt) return;
+      const day = (dt.getDay() + 6) % 7;
+      const amt = Math.max(0, Number(exp.amount || 0));
+      buckets[day].amount += amt;
+      if (amt > 0) buckets[day].count += 1;
+    });
+    const maxAmt = Math.max(1, ...buckets.map(b => b.amount));
+    const top = buckets.reduce((best, item) => item.amount > best.amount ? item : best, buckets[0] || {amount:0});
+    const total = buckets.reduce((sum, b) => sum + b.amount, 0);
+    rhythm.innerHTML = `
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-apple-blue">Ritmo del ciclo</p>
+          <h4 class="text-sm font-extrabold text-apple-gray-900 dark:text-white mt-1">¿En qué días se concentra más tu gasto?</h4>
+          <p class="text-[10px] text-apple-gray-400 mt-1">Vista semanal rápida para que detectes picos y días tranquilos.</p>
+        </div>
+        <div class="text-right shrink-0">
+          <p class="text-[9px] text-apple-gray-400">Día más fuerte</p>
+          <p class="text-xs font-black text-apple-gray-900 dark:text-white mt-1">${top && top.amount > 0 ? top.label : '—'}</p>
+          <p class="text-[9px] text-apple-blue font-bold mt-1">${total > 0 ? formatEUR(top.amount) : 'Sin gasto'}</p>
+        </div>
+      </div>
+      <div class="personal-rhythm-bars">
+        ${buckets.map(bucket => {
+          const pct = Math.max(10, Math.round((bucket.amount / maxAmt) * 100));
+          return `
+            <div class="personal-rhythm-day">
+              <div class="personal-rhythm-bar-shell" title="${bucket.label}: ${formatEUR(bucket.amount)}">
+                <div class="personal-rhythm-bar" style="height:${bucket.amount > 0 ? pct : 10}%; opacity:${bucket.amount > 0 ? 1 : .28}"></div>
+              </div>
+              <div class="personal-rhythm-amount">${bucket.amount > 0 ? formatEUR(bucket.amount) : '—'}</div>
+              <span>${bucket.label}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>`;
+  }
+
+  const originalRenderInsights = window.renderPersonalCategoryInsights;
+  if (typeof originalRenderInsights === 'function') {
+    window.renderPersonalCategoryInsights = function(cycle){
+      ensureHeaderRemoved();
+      originalRenderInsights(cycle);
+      document.getElementById('personal-cycle-rhythm-card')?.remove();
+      const overview = document.getElementById('personal-category-overview');
+      const detail = document.getElementById('personal-category-detail');
+      if (overview) overview.classList.remove('hidden');
+      if (personalSelectedCategory) {
+        if (detail) detail.classList.remove('hidden');
+        highlightCategoryCard(personalSelectedCategory);
+      } else {
+        if (detail) detail.classList.add('hidden');
+        highlightCategoryCard('');
+      }
+      refreshIcons(document.getElementById('personal-category-insights'));
+    };
+  }
+
+  window.showPersonalCategoryOverview = function(){
+    personalSelectedCategory = '';
+    const detail = document.getElementById('personal-category-detail');
+    if (detail){ detail.classList.add('hidden'); detail.innerHTML = ''; }
+    const overview = document.getElementById('personal-category-overview');
+    if (overview) overview.classList.remove('hidden');
+    highlightCategoryCard('');
+  };
+
+  window.openPersonalCategoryDetail = function(category){
+    const name = String(category || '').trim();
+    if (!name) return;
+    personalSelectedCategory = name;
+    const overview = document.getElementById('personal-category-overview');
+    if (overview) overview.classList.remove('hidden');
+    renderPersonalCategoryDetail(name, calculatePersonalCycle());
+    const detail = document.getElementById('personal-category-detail');
+    if (detail) detail.classList.remove('hidden');
+    highlightCategoryCard(name);
+    if (detail && window.innerWidth < 680) {
+      requestAnimationFrame(() => detail.scrollIntoView({ behavior:'smooth', block:'nearest' }));
+    }
+  };
+
+  window.renderPersonalCategoryDetail = function(category, cycle){
+    const host = document.getElementById('personal-category-detail');
+    if (!host) return;
+    const cyc = cycle || calculatePersonalCycle();
+    const categoryName = String(category || '').trim();
+    const budgets = (typeof getPersonalCategoryBudgets === 'function') ? getPersonalCategoryBudgets() : {};
+    const budget = Math.max(0, Number(budgets[categoryName] || 0));
+
+    const expenses = (typeof getPersonalExpensesForCycle === 'function' ? getPersonalExpensesForCycle(cyc) : []).filter(exp => {
+      const info = getExpenseCategoryInfo(exp.concept, exp);
+      return info.category === categoryName;
+    }).sort((a,b) => {
+      const ad = getSafeDate(a.date || a.fecha)?.getTime() || 0;
+      const bd = getSafeDate(b.date || b.fecha)?.getTime() || 0;
+      return bd - ad;
+    });
+
+    const subTotals = new Map();
+    let spent = 0;
+    expenses.forEach(exp => {
+      const info = getExpenseCategoryInfo(exp.concept, exp);
+      const key = info.subcategory || 'Sin subcategoría';
+      const amt = Math.max(0, Number(exp.amount || 0));
+      spent += amt;
+      subTotals.set(key, (subTotals.get(key) || 0) + amt);
+    });
+
+    const paidState = (state.fixedExpensesCycleState || {})[cyc.activeKey] || {};
+    const pendingFixed = (state.personalFixedExpenses || []).filter(f => {
+      const info = getFixedExpenseCategoryInfo(f);
+      const paid = !!(paidState[f.id] || paidState[String(f.id)])?.paid;
+      return info.category === categoryName && !paid && Number(f.amount || 0) > 0;
+    });
+
+    const committed = pendingFixed.reduce((sum, f) => sum + Math.max(0, Number(f.amount || 0)), 0);
+    const totalCycle = (typeof getPersonalExpensesForCycle === 'function' ? getPersonalExpensesForCycle(cyc) : []).reduce((sum, exp) => sum + Math.max(0, Number(exp.amount || 0)), 0);
+    const share = totalCycle > 0 ? (spent / totalCycle) * 100 : 0;
+    const consumed = spent + committed;
+    const remaining = budget > 0 ? budget - consumed : 0;
+    const percent = budget > 0 ? Math.min(100, Math.max(0, (consumed / budget) * 100)) : Math.min(100, share);
+    const statusColor = remaining < -0.005 ? 'text-apple-red' : consumed >= budget * 0.8 && budget > 0 ? 'text-apple-orange' : 'text-apple-green';
+    const budgetBar = remaining < -0.005 ? '#ff453a' : percent >= 80 && budget > 0 ? '#ff9f0a' : '#0a84ff';
+    const icon = ({'Hogar':'home','Supermercado':'shopping-cart','Comida y Ocio':'utensils','Transporte':'bus','Salud y Deporte':'dumbbell','Compras y Otros':'shopping-bag'})[categoryName] || 'layers-3';
+    const color = ({'Hogar':'#5856D6','Supermercado':'#34C759','Comida y Ocio':'#FF9500','Transporte':'#007AFF','Salud y Deporte':'#FF2D55','Compras y Otros':'#AF52DE'})[categoryName] || '#8E8E93';
+
+    const subRows = [...subTotals.entries()].sort((a,b) => b[1]-a[1]).map(([name, value]) => {
+      const pct = spent > 0 ? Math.max(8, (value / spent) * 100) : 0;
+      return `
+        <div class="personal-inline-sub-item">
+          <div class="top">
+            <strong>${escapeHTML(name)}</strong>
+            <span>${formatEUR(value)}</span>
+          </div>
+          <div class="track"><div style="width:${Math.min(100, pct)}%; background:${color}"></div></div>
+          <div class="foot"><span>${spent > 0 ? (value / spent * 100).toLocaleString('es-ES',{maximumFractionDigits:1}) + '% de la categoría' : 'Sin peso'}</span><span>${expenses.filter(exp => (getExpenseCategoryInfo(exp.concept, exp).subcategory || 'Sin subcategoría') === name).length} mov.</span></div>
+        </div>`;
+    }).join('') || `<div class="personal-inline-sub-item"><div class="top"><strong>Sin subcategorías</strong><span>—</span></div><div class="foot"><span>No hay datos que distribuir.</span></div></div>`;
+
+    const expenseRows = expenses.length ? expenses.map(exp => {
+      const info = getExpenseCategoryInfo(exp.concept, exp);
+      const dt = getSafeDate(exp.date || exp.fecha);
+      const when = dt ? dt.toLocaleDateString('es-ES', { day:'numeric', month:'short' }) : 'Sin fecha';
+      const title = exp.detail || exp.motivo || exp.description || info.subcategory || categoryName || 'Gasto';
+      return `
+        <div class="personal-inline-expense-item">
+          <div class="left min-w-0">
+            <p class="truncate">${escapeHTML(title)}</p>
+            <p class="truncate">${escapeHTML(when)} · ${escapeHTML(info.subcategory || 'Sin subcategoría')} · ${escapeHTML(exp.bank || 'N26')}</p>
+          </div>
+          <div class="right">
+            <span class="amt">−${formatEUR(exp.amount)}</span>
+            <button type="button" data-category-detail-edit="${escapeHTML(String(exp.id))}" class="personal-inline-edit" aria-label="Editar gasto ${escapeHTML(title)}">
+              <i data-lucide="pencil-line" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>`;
+    }).join('') : `<div class="personal-inline-expense-item"><div class="left"><p>No hay movimientos</p><p>Esta categoría aún no tiene gastos cargados en el ciclo actual.</p></div></div>`;
+
+    const fixedHtml = pendingFixed.length ? pendingFixed.map(f => `
+      <div class="personal-inline-fixed-pill">
+        <p>${escapeHTML(f.concept || 'Gasto fijo')}</p>
+        <strong>${formatEUR(f.amount)}</strong>
+        <p>Pendiente · día ${escapeHTML(String(f.chargeDay || '—'))}</p>
+      </div>`).join('') : `<div class="personal-inline-fixed-pill"><p>Sin pendientes</p><strong>Todo en orden</strong><p>No quedan fijos por cargar en esta categoría.</p></div>`;
+
+    host.innerHTML = `
+      <div class="personal-inline-detail">
+        <div class="personal-inline-head">
+          <div class="personal-inline-head-top">
+            <div class="personal-inline-title min-w-0">
+              <div class="personal-inline-icon" style="background:${color}22; color:${color}">
+                <i data-lucide="${icon}" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-apple-blue">DENTRO DE TU ESTUDIO</p>
+                <h4 class="truncate">${escapeHTML(categoryName)}</h4>
+                <p>Movimientos y subcategorías de este ciclo.</p>
+              </div>
+            </div>
+            <button type="button" onclick="showPersonalCategoryOverview()" class="personal-inline-close"><i data-lucide="x" class="w-4 h-4"></i><span>Cerrar detalle</span></button>
+          </div>
+          <div class="personal-inline-pills">
+            <span class="personal-inline-pill">Gastado <strong>${formatEUR(spent)}</strong></span>
+            <span class="personal-inline-pill">Comprometido <strong>${formatEUR(committed)}</strong></span>
+            <span class="personal-inline-pill">Peso del ciclo <strong>${share.toLocaleString('es-ES',{maximumFractionDigits:1})}%</strong></span>
+            <span class="personal-inline-pill">Movimientos <strong>${expenses.length}</strong></span>
+          </div>
+          <div class="personal-inline-budget">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[10px] font-bold text-apple-gray-500 dark:text-apple-gray-400">Control del límite de categoría</p>
+                <p class="text-[10px] text-apple-gray-400 mt-1">${budget > 0 ? 'Incluye lo gastado y los compromisos pendientes.' : 'Todavía no has definido un límite para esta categoría.'}</p>
+              </div>
+              ${budget > 0 ? `<div class="text-right shrink-0"><p class="text-xs font-black ${statusColor}">${remaining < -0.005 ? 'Exceso ' + formatEUR(Math.abs(remaining)) : formatEUR(remaining) + ' libres'}</p><p class="text-[9px] text-apple-gray-400 mt-1">Límite ${formatEUR(budget)}</p></div>` : `<button type="button" onclick="openCategoryBudgetEditor()" class="personal-inline-close">Definir límite</button>`}
+            </div>
+            ${budget > 0 ? `<div class="personal-inline-budget-track"><div style="width:${percent}%; background:${budgetBar}"></div></div>` : ''}
+          </div>
+        </div>
+        <div class="personal-inline-grid">
+          <section class="personal-inline-pane">
+            <h5>Subcategorías</h5>
+            <p class="meta">Distribución de esta categoría.</p>
+            <div class="personal-inline-sub-list">${subRows}</div>
+          </section>
+          <section class="personal-inline-pane">
+            <h5>Movimientos del ciclo</h5>
+            <p class="meta">Edita un gasto desde su fila.</p>
+            <div class="personal-inline-expense-list">${expenseRows}</div>
+          </section>
+        </div>
+        <div class="personal-inline-footer">
+          <div class="personal-inline-pane">
+            <h5>Fijos pendientes vinculados</h5>
+            <p class="meta">Se mantienen aparte para que distingas lo ya pagado de lo aún comprometido.</p>
+            <div class="personal-inline-fixed-strip mt-3">${fixedHtml}</div>
+          </div>
+        </div>
+      </div>`;
+    host.classList.remove('hidden');
+    host.querySelectorAll('[data-category-detail-edit]').forEach(btn => btn.addEventListener('click', () => editExpense(btn.dataset.categoryDetailEdit)));
+    refreshIcons(host);
+    highlightCategoryCard(categoryName);
+  };
+
+  function boot(){
+    ensureHeaderRemoved();
+  }
+
+  __onLedgerDOMReady(boot);
+})();
+
+
+/* --- [personal-wallet-mobile-v5-behavior] --- */
+(function(){
+  function mobile(){return window.matchMedia('(max-width:679px)').matches;}
+  function syncSheet(){
+    const detail=document.getElementById('personal-category-detail');
+    const open=!!(mobile() && detail && !detail.classList.contains('hidden') && detail.innerHTML.trim());
+    document.body.classList.toggle('personal-wallet-sheet-open',open);
+  }
+  function init(){
+    const detail=document.getElementById('personal-category-detail');
+    if(!detail)return;
+    const observer=new MutationObserver(syncSheet);
+    observer.observe(detail,{attributes:true,attributeFilter:['class'],childList:true,subtree:false});
+    detail.addEventListener('click',ev=>{
+      if(ev.target===detail && mobile() && typeof showPersonalCategoryOverview==='function')showPersonalCategoryOverview();
+    });
+    document.addEventListener('keydown',ev=>{
+      if(ev.key==='Escape' && document.body.classList.contains('personal-wallet-sheet-open') && typeof showPersonalCategoryOverview==='function') showPersonalCategoryOverview();
+    });
+    window.addEventListener('resize',syncSheet,{passive:true});
+    syncSheet();
+  }
+  __onLedgerDOMReady(init);
+})();
+
+
+/* --- [personal-wallet-v6-unified-map-script] --- */
+(function(){
+ const mobile=()=>window.matchMedia('(max-width:679px)').matches;
+ const palette=['#568DFA','#38C6A7','#FFA83C','#B389F5','#FF617E','#58B9D8','#A4B155','#8397AC'];
+ const categoryColors={'Hogar':'#5856D6','Supermercado':'#34C759','Comida y Ocio':'#FF9500','Transporte':'#007AFF','Salud y Deporte':'#FF2D55','Compras y Otros':'#AF52DE','Sin categoría':'#8E8E93'};
+ const fmt=(v)=>typeof formatEUR==='function'?formatEUR(v):new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(v);
+ function activeCycle(){try{return calculatePersonalCycle();}catch(_){return null;}}
+ function collect(cycleHint){
+   if(typeof window.__getMemoizedInsightsModel==='function'){
+     const m=window.__getMemoizedInsightsModel(cycleHint);
+     return m?{sig:m.sig,cyc:m.cyc,list:m.ringList,budget:m.rawBudget,total:m.ringTotal}:null;
+   }
+   const cyc=cycleHint||activeCycle();
+   if(!cyc)return null;
+   const exp=typeof getPersonalExpensesForCycle==='function'?getPersonalExpensesForCycle(cyc):[];
+   const totals=new Map();
+   exp.forEach(e=>{
+     const cat=(typeof getExpenseCategoryInfo==='function'?getExpenseCategoryInfo(e.concept,e):{}).category || 'Sin categoría';
+     const amt=Math.max(0,Number(e.amount||0));
+     totals.set(cat,(totals.get(cat)||0)+amt);
+   });
+   const paid=(state.fixedExpensesCycleState||{})[cyc.activeKey]||{};
+   (state.personalFixedExpenses||[]).forEach(f=>{
+      if(!!(paid[f.id]||paid[String(f.id)])?.paid)return;
+      const amt=Math.max(0,Number(f.amount||0));
+      if(amt===0)return;
+      const cat=(typeof getFixedExpenseCategoryInfo==='function'?getFixedExpenseCategoryInfo(f):{}).category || 'Sin categoría';
+      totals.set(cat,(totals.get(cat)||0)+amt);
+   });
+   const list=[...totals.entries()].filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);
+   let budget=0;
+   try{budget=Number(getPersonalGeneralBudget(cyc))||0;}catch(_){budget=Number(cyc.budget||0);}
+   const total=list.reduce((s,v)=>s+v[1],0);
+   return {sig:'',cyc,list,budget,total};
+ }
+ function ensure(){
+   const hero=document.getElementById('personal-hero-card');
+   if(!hero)return null;
+   if(!document.getElementById('wallet-v6-title')){
+     const head=document.createElement('div');head.id='wallet-v6-title';
+     head.innerHTML='<div><span>MI CARTERA · PRESUPUESTO</span><strong style="display:block;margin-top:3px">Distribución del ciclo</strong></div><button type="button" onclick="openModal(\'modal-edit-budget\')">Editar</button>';
+     hero.insertBefore(head,hero.firstChild);
+   }
+   let svg=document.getElementById('wallet-v6-rings');
+   const ring=hero.querySelector('.personal-ring-svg');
+   if(ring&&!svg){
+     svg=document.createElementNS('http://www.w3.org/2000/svg','g');svg.setAttribute('id','wallet-v6-rings');
+     svg.setAttribute('transform','rotate(0 60 60)');
+     ring.appendChild(svg);
+   }
+   if(!document.getElementById('wallet-v6-map')){
+     const map=document.createElement('div');map.id='wallet-v6-map';
+     map.innerHTML='<div id="wallet-v6-legend" aria-label="Categorías de gasto"></div><div id="wallet-v6-footer"></div>';
+     const flex=hero.querySelector(':scope > .flex');
+     if(flex)flex.insertAdjacentElement('afterend',map);else hero.appendChild(map);
+   }
+   const analytics=document.getElementById('personal-category-insights');
+   if(analytics&&!document.getElementById('wallet-v6-expand')){
+     const btn=document.createElement('button');btn.id='wallet-v6-expand';btn.type='button';btn.textContent='Mostrar categorías';
+     btn.addEventListener('click',()=>{
+       analytics.classList.toggle('wallet-v6-expanded');
+       btn.textContent=analytics.classList.contains('wallet-v6-expanded')?'Ocultar categorías':'Mostrar categorías';
+     });
+     analytics.querySelector('#personal-category-overview')?.insertAdjacentElement('afterbegin',btn);
+   }
+   return svg;
+ }
+ function draw(cycleHint){
+   const svg=ensure();if(!svg)return;
+   const data=collect(cycleHint);if(!data)return;
+   const {sig,cyc,list,budget,total}=data;
+   const isMob=mobile();
+   const perf=window.__getPersonalPerfCache;
+   const ringDomKey=sig?`${sig}|${isMob?1:0}`:'';
+   const legendNode=document.getElementById('wallet-v6-legend');
+   if(perf&&ringDomKey&&perf.domWalletRingSig===ringDomKey&&(svg.childNodes.length>0||(legendNode&&legendNode.childNodes.length>0)))return;
+   if(perf&&ringDomKey)perf.domWalletRingSig=ringDomKey;
+   const circumference=2*Math.PI*50;
+   const base=Math.max(budget,total,1);
+   const allocations=list.map(([name,amount],i)=>({name,amount,color:categoryColors[name] || palette[i%palette.length]}));
+   let cursor=0;
+   svg.innerHTML=allocations.map((item,idx)=>{
+     const available=Math.max(0,circumference-cursor);
+     const actual=(item.amount/base)*circumference;
+     const value=Math.min(available,actual);
+     if(value<=0)return '';
+     const gap=Math.min(2.1,value*.17);
+     const dash=Math.max(0,value-gap);
+     const safeName=typeof escapeHTML==='function'?escapeHTML(item.name):String(item.name).replace(/[&<>"']/g,'');
+     const markup=`<circle cx="60" cy="60" r="50" fill="none" stroke="${item.color}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${dash.toFixed(2)} ${(circumference-dash).toFixed(2)}" stroke-dashoffset="${(-cursor).toFixed(2)}" class="wallet-v6-ring-segment" data-wallet-category-index="${idx}" role="button" tabindex="0" aria-label="Ver detalle de ${safeName}"><title>${safeName}: ${fmt(item.amount)}</title></circle>`;
+     cursor+=value;
+     return markup;
+   }).join('')+(total>budget&&budget>0?'<circle cx="60" cy="60" r="59" fill="none" stroke="#f16a6b" stroke-width="2" stroke-dasharray="3 6" opacity=".75"><title>Presupuesto superado</title></circle>':'');
+   svg.querySelectorAll('.wallet-v6-ring-segment').forEach(segment=>{
+     const open=()=>{
+       const item=allocations[Number(segment.dataset.walletCategoryIndex)];
+       if(item && typeof openPersonalCategoryDetail==='function')openPersonalCategoryDetail(item.name);
+     };
+     segment.addEventListener('click',open);
+     segment.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();open();}});
+   });
+   const legend=document.getElementById('wallet-v6-legend');
+   if(legend){
+     legend.innerHTML=allocations.map((item,i)=>`<button type="button" class="wallet-v6-legend-item" data-wallet-cat="${i}"><span class="name"><i style="background:${item.color}"></i><span></span></span><strong class="value">${fmt(item.amount)}</strong></button>`).join('');
+     legend.querySelectorAll('button').forEach(btn=>{
+       const n=Number(btn.dataset.walletCat);
+       btn.querySelector('.name span').textContent=allocations[n].name;
+       btn.addEventListener('click',()=>{
+         const name=allocations[n]?.name;
+         if(name&&typeof openPersonalCategoryDetail==='function')openPersonalCategoryDetail(name);
+       });
+     });
+     if(!allocations.length)legend.innerHTML='<p class="text-xs text-apple-gray-400" style="grid-column:1/-1;padding:8px">Todavía no hay gastos en este ciclo.</p>';
+   }
+   const footer=document.getElementById('wallet-v6-footer');
+   if(footer){
+     const daily=Number(cyc.dailyAllowance)||0;
+     footer.innerHTML=`<div><small>Presupuesto</small><strong>${fmt(budget)}</strong></div><div><small>Comprometido</small><strong>${fmt(total)}</strong></div><div><small>Límite diario</small><strong class="${daily<0?'danger':'safe'}">${fmt(daily)}</strong></div>`;
+   }
+   const pct=document.getElementById('personal-ring-percent');
+   if(pct&&mobile())pct.textContent=`${Math.min(100,Math.round(total/base*100))}% asignado`;
+ }
+ const old=window.renderPersonalCategoryInsights;
+ if(typeof old==='function'){
+   window.renderPersonalCategoryInsights=function(cycle){old(cycle);try{draw(cycle);}catch(err){console.warn('Wallet map',err);}};
+ }
+ function boot(){try{draw();}catch(err){console.warn('Wallet map',err);}}
+ window.addEventListener('resize',()=>{const p=window.__getPersonalPerfCache;if(p&&p.domWalletRingSig&&!p.domWalletRingSig.endsWith(mobile()?'|1':'|0'))draw();},{passive:true});
+ __onLedgerDOMReady(boot);
+})();
+
+
+/* --- [personal-audit-v8-behavior] --- */
+(function(){
+  // UI-only: collapse an empty 'pending fixed expenses' container within inline category details.
+  function tidyDetails(){
+    const host=document.getElementById('personal-category-detail');
+    if(!host)return;
+    const foot=host.querySelector('.personal-inline-footer');
+    if(foot){
+      const none=foot.querySelector('.personal-inline-fixed-pill p:first-child');
+      foot.classList.toggle('has-no-pending',!!none && none.textContent.trim()==='Sin pendientes');
+    }
+  }
+  function boot(){
+    const host=document.getElementById('personal-category-detail');
+    if(host){
+      const obs=new MutationObserver(tidyDetails);
+      obs.observe(host,{childList:true,subtree:false});
+      tidyDetails();
+    }
+    // Exposes the editing controls in the intended location without duplicating actions.
+    const btn=document.getElementById('wallet-v6-expand');
+    if(btn){btn.setAttribute('aria-controls','personal-category-breakdown');btn.setAttribute('aria-expanded','false');
+      btn.addEventListener('click',()=>btn.setAttribute('aria-expanded',String(!!document.getElementById('personal-category-insights')?.classList.contains('wallet-v6-expanded'))));}
+  }
+  __onLedgerDOMReady(boot);
+})();
+
+
+/* --- [ledger-v9-scroll-accessibility] --- */
+(function(){
+  function boot(){
+    const arqueo = document.getElementById('arqueo-table-scroll');
+    const expenses = document.getElementById('personal-expenses-list');
+    if(arqueo){
+      arqueo.tabIndex = 0;
+      arqueo.setAttribute('role','region');
+      arqueo.setAttribute('aria-label','Historial de arqueos, desplazable horizontal y verticalmente');
+    }
+    if(expenses){
+      expenses.tabIndex = 0;
+      expenses.setAttribute('role','region');
+      expenses.setAttribute('aria-label','Historial de gastos personales con desplazamiento interno');
+      const parent = expenses.parentElement;
+      if(parent && !document.getElementById('ledger-expense-scroll-hint')){
+        const note = document.createElement('p');
+        note.id = 'ledger-expense-scroll-hint';
+        note.className = 'ledger-scroll-help';
+        note.textContent = ''; note.hidden = true;
+        parent.append(note);
+      }
+    }
+    const dir = document.getElementById('debtors-directory-card');
+    if(dir && !document.getElementById('loan-cycles-explanation')){
+      const note = document.createElement('p');
+      note.id='loan-cycles-explanation';
+      note.className='loan-cycle-note';
+      note.textContent=''; note.hidden = true;
+      dir.append(note);
+    }
+  }
+  __onLedgerDOMReady(boot);
+})();
+
+
+/* --- [ledger-v10-layout-boot] --- */
+(function(){
+ function boot(){
+   const workspace=document.getElementById('personal-workspace');
+   const analysis=document.getElementById('personal-category-insights');
+   const expenses=document.getElementById('personal-expenses-card');
+   if(workspace && analysis && expenses){
+     let left=document.getElementById('personal-left-stack');
+     if(!left){
+       left=document.createElement('div');
+       left.id='personal-left-stack';
+       workspace.insertBefore(left,analysis);
+     }
+     left.append(analysis,expenses);
+   }
+   for(const id of ['ledger-expense-scroll-hint','loan-cycles-explanation']){
+     document.getElementById(id)?.remove();
+   }
+ }
+ __onLedgerDOMReady(boot);
+})();
+
+
+/* --- [ledger-v11-ambient-boot] --- */
+(function(){
+  'use strict';
+  const personal=document.getElementById('view-personal');
+  const hero=document.getElementById('hero-capital-card');
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const smallData=window.matchMedia('(prefers-reduced-data: reduce)');
+  const enabled=()=>!reduced.matches && !smallData.matches && document.visibilityState==='visible';
+  let visiblePersonal=false;
+  let visibleHero=false;
+  function refresh(){
+    if(personal)personal.classList.toggle('ledger-ambient-visible', enabled() && visiblePersonal && !personal.classList.contains('hidden'));
+    if(hero){
+      // Pausa SMIL solo cuando no se ve, evitando actividad innecesaria.
+      const svg=hero.querySelector('#capital-evolution-svg');
+      if(svg && typeof svg.pauseAnimations==='function' && typeof svg.unpauseAnimations==='function'){
+        try{if(enabled()&&visibleHero&&!hero.closest('.hidden'))svg.unpauseAnimations();else svg.pauseAnimations();}catch(_){}
+      }
+    }
+  }
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(entries=>{for(const e of entries){
+      if(e.target===personal)visiblePersonal=e.isIntersecting;
+      if(e.target===hero)visibleHero=e.isIntersecting;
+    }refresh();},{threshold:0.01});
+    if(personal)io.observe(personal);
+    if(hero)io.observe(hero);
+  }else{visiblePersonal=true;visibleHero=true;}
+  document.addEventListener('visibilitychange',refresh,{passive:true});
+  for(const mq of [reduced,smallData]){if(mq.addEventListener)mq.addEventListener('change',refresh);}
+  // Cambiar de pestaña no debe dejar animaciones en secciones ocultas.
+  document.addEventListener('click',e=>{if(e.target.closest('[id^="tab-desktop-"],[id^="tab-mobile-"]'))requestAnimationFrame(refresh);},{passive:true});
+  refresh();
+  document.addEventListener('ledger:debt-settled',()=>{
+    if(reduced.matches)return;
+    const card=document.getElementById('debtors-directory-card');
+    if(!card)return;
+    card.classList.remove('ledger-debt-closed');
+    void card.offsetWidth;
+    card.classList.add('ledger-debt-closed');
+    card.querySelector('.ledger-settlement-seal')?.remove();
+    const mark=document.createElement('span');mark.className='ledger-settlement-seal';mark.setAttribute('aria-hidden','true');
+    mark.innerHTML='<svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>';
+    card.append(mark);
+    mark.addEventListener('animationend',()=>mark.remove(),{once:true});
+    card.addEventListener('animationend',()=>card.classList.remove('ledger-debt-closed'),{once:true});
+  });
+})();
+
+
+/* --- [ledger-v12-motion-fixes-script] --- */
+(function(){
+  'use strict';
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const dataSaver = window.matchMedia('(prefers-reduced-data: reduce)');
+  const html = document.documentElement;
+  function syncAmbientFlag(){
+    const on = document.visibilityState === 'visible' && !reduced.matches && !dataSaver.matches;
+    html.classList.toggle('ledger-ambient-on', on);
+  }
+  function normalizePersonalToggle(){
+    const btn = document.getElementById('wallet-v6-expand');
+    const panel = document.getElementById('personal-category-insights');
+    if(!btn || !panel) return;
+    const expanded = panel.classList.contains('wallet-v6-expanded');
+    btn.textContent = expanded ? 'Ocultar categorías' : 'Ver categorías';
+    btn.setAttribute('aria-expanded', String(expanded));
+  }
+  function ensureHeroTravelerVisible(){
+    const traveler = document.querySelector('#hero-capital-card .ledger-capital-traveler');
+    if(traveler) traveler.setAttribute('opacity', '1');
+  }
+  document.addEventListener('visibilitychange', syncAmbientFlag, {passive:true});
+  if(reduced.addEventListener) reduced.addEventListener('change', syncAmbientFlag);
+  if(dataSaver.addEventListener) dataSaver.addEventListener('change', syncAmbientFlag);
+  document.addEventListener('click', (e)=>{
+    if(e.target.closest('#wallet-v6-expand')) requestAnimationFrame(normalizePersonalToggle);
+    if(e.target.closest('[id^="tab-desktop-"],[id^="tab-mobile-"]')) requestAnimationFrame(syncAmbientFlag);
+  }, {passive:true});
+  const boot = ()=>{ syncAmbientFlag(); normalizePersonalToggle(); ensureHeroTravelerVisible(); };
+  __onLedgerDOMReady(boot);
+})();
+
+
+/* --- [ledger-v13-hero-polish-script] --- */
+(function(){
+  'use strict';
+  function normalizeSparklineEndpoint(){
+    const svg = document.getElementById('capital-evolution-svg');
+    if(!svg || !svg.viewBox || !svg.viewBox.baseVal) return;
+    const vb = svg.viewBox.baseVal;
+    if(!vb.width || !vb.height || !svg.clientWidth || !svg.clientHeight) return;
+    const scaleX = svg.clientWidth / vb.width;
+    const scaleY = svg.clientHeight / vb.height;
+    if(!scaleX || !scaleY) return;
+    const xFactor = scaleY / scaleX;
+    svg.querySelectorAll('circle.sparkline-dot-pulse, circle.sparkline-radar-ring').forEach(circle=>{
+      const r = parseFloat(circle.getAttribute('r') || '0');
+      if(!r) return;
+      const ellipse = document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+      for(const attr of circle.getAttributeNames()){
+        if(attr === 'r') continue;
+        ellipse.setAttribute(attr, circle.getAttribute(attr));
+      }
+      ellipse.setAttribute('rx', String((r * xFactor).toFixed(3)));
+      ellipse.setAttribute('ry', String(r.toFixed(3)));
+      circle.replaceWith(ellipse);
+    });
+  }
+  function refreshHeroMotion(){
+    const html = document.documentElement;
+    const active = html.classList.contains('ledger-ambient-on');
+    const hero = document.getElementById('hero-capital-card');
+    if(!hero) return;
+    hero.classList.toggle('ledger-hero-animated', active);
+  }
+  const observerTarget = document.getElementById('capital-evolution-svg');
+  if(observerTarget && 'MutationObserver' in window){
+    const mo = new MutationObserver(()=>requestAnimationFrame(normalizeSparklineEndpoint));
+    mo.observe(observerTarget,{childList:true,subtree:true});
+  }
+  window.addEventListener('resize', ()=>requestAnimationFrame(normalizeSparklineEndpoint), {passive:true});
+  document.addEventListener('visibilitychange', refreshHeroMotion, {passive:true});
+  document.addEventListener('click', e=>{ if(e.target.closest('[id^="tab-desktop-"],[id^="tab-mobile-"]')) requestAnimationFrame(refreshHeroMotion); }, {passive:true});
+  const boot = ()=>{ normalizeSparklineEndpoint(); refreshHeroMotion(); };
+  __onLedgerDOMReady(boot);
+})();
+
+
+/* --- [ledger-v16-endpoint-geometry] --- */
+/* Keep the animated endpoint visually circular under non-uniform SVG scaling. */
+(function(){
+ 'use strict';
+ const root=document.getElementById('capital-evolution-svg');
+ if(!root) return;
+ let scheduled=false;
+ function repair(){
+   scheduled=false;
+   const vb=root.viewBox?.baseVal;
+   if(!vb || !vb.width || !vb.height || !root.clientWidth || !root.clientHeight) return;
+   const ratio=(root.clientHeight/vb.height)/(root.clientWidth/vb.width);
+   root.querySelectorAll('.sparkline-dot-pulse,.sparkline-radar-ring').forEach(el=>{
+     const r=Number(el.dataset.ledgerBaseRadius || el.getAttribute('r') || el.getAttribute('ry') || 0);
+     if(!(r>0)) return;
+     if(el.tagName.toLowerCase() === 'circle'){
+       const replacement=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+       for(const a of el.attributes) if(a.name!=='r')replacement.setAttribute(a.name,a.value);
+       replacement.dataset.ledgerBaseRadius=String(r);
+       replacement.setAttribute('rx',String(r*ratio));
+       replacement.setAttribute('ry',String(r));
+       el.replaceWith(replacement);
+     } else {
+       if(Math.abs(Number(el.getAttribute('rx'))-r*ratio)>.025)el.setAttribute('rx',String(r*ratio));
+       if(Math.abs(Number(el.getAttribute('ry'))-r)>.025)el.setAttribute('ry',String(r));
+     }
+   });
+ }
+ function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(repair);}}
+ const observer=new MutationObserver(schedule);
+ observer.observe(root,{childList:true});
+ if('ResizeObserver' in window){const resizeObserver=new ResizeObserver(schedule);resizeObserver.observe(root);}
+ else window.addEventListener('resize',schedule,{passive:true});
+ schedule();
+})();
+
+
+/* --- [ledger-v24-5-viewport] --- */
+// Presentation-only adaptation to the iOS visual viewport; no data writes.
+(function(){
+ const root=document.documentElement, vv=window.visualViewport;
+ function sync(){root.style.setProperty('--v245-vv-top',(vv?vv.offsetTop:0)+'px');root.style.setProperty('--v245-vv-height',(vv?vv.height:window.innerHeight)+'px');}
+ sync(); window.addEventListener('resize',sync,{passive:true});
+ if(vv){vv.addEventListener('resize',sync,{passive:true});vv.addEventListener('scroll',sync,{passive:true});}
+ document.addEventListener('focusin',function(e){if(!e.target.matches('#modal-edit-madre input:not([type=radio]),#modal-edit-acciones input:not([type=radio])'))return; if(!window.matchMedia('(max-width:679px)').matches)return; const field=e.target; setTimeout(function(){if(document.activeElement!==field)return;sync();const r=field.getBoundingClientRect(),card=field.closest('.apple-card'),c=card.getBoundingClientRect();if(r.bottom>c.bottom-12)card.scrollTop+=r.bottom-c.bottom+20;else if(r.top<c.top+12)card.scrollTop-=c.top-r.top+20;},300);});
+})();
+
+
+/* --- [v25-smart-movements-logic] --- */
+(()=>{
+ const grid=document.getElementById('bank-cards-grid'); if(!grid||!window.supabase)return;
+ const api=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'capital-ledger-smart-auth-v25',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+ const syncDialogBody=()=>document.body.classList.toggle('dialog-modal-open',Boolean(document.querySelector('dialog[open]')));
+ window.__syncLedgerDialogState=syncDialogBody;
+ const paintIcons=root=>{if(typeof refreshIcons==='function')refreshIcons(root);else if(window.lucide&&typeof window.lucide.createIcons==='function')window.lucide.createIcons();};
+
+ const panel=document.createElement('dialog');
+ panel.id='smart-movements';
+ panel.className='v252-dialog';
+ panel.setAttribute('aria-label','Movimientos inteligentes');
+ document.body.append(panel);
+
+ const trigger=document.createElement('button');
+ trigger.type='button';
+ trigger.id='v252-smart-trigger';
+ trigger.className='apple-card v252-trigger ios-tap';
+ trigger.setAttribute('aria-haspopup','dialog');
+ grid.parentElement.before(trigger);
+
+ function el(tag,txt,parent,cls){const x=document.createElement(tag);if(txt)x.textContent=txt;if(cls)x.className=cls;if(parent)parent.append(x);return x;}
+ function icon(name,parent,cls='w-4 h-4'){const i=document.createElement('i');i.setAttribute('data-lucide',name);i.className=cls;if(parent)parent.append(i);return i;}
+
+ const head=el('div','',panel,'v252-dialog-head');
+ const headBrand=el('div','',head,'v252-dialog-brand');
+ const headBadge=el('span','',headBrand,'v252-head-icon');
+ icon('sparkles',headBadge,'w-4 h-4');
+ const headTitles=el('div','',headBrand,'v252-head-titles');
+ el('span','AIRTM SMART INBOX',headTitles,'v252-head-kicker');
+ const summary=el('h2','Movimientos inteligentes',headTitles);
+
+ const close=el('button','',head,'v252-close ios-tap');
+ close.type='button';
+ close.setAttribute('aria-label','Cerrar');
+ icon('x',close,'w-4 h-4');
+ close.onclick=()=>{panel.close();syncDialogBody();};
+ panel.addEventListener('close',syncDialogBody);
+
+ const triggerIcon=el('span','',trigger,'v252-symbol');
+ icon('arrow-left-right',triggerIcon,'w-4 h-4');
+ const triggerCopy=el('span','',trigger,'v252-trigger-copy');
+ el('strong','Movimientos inteligentes · Airtm',triggerCopy);
+ const triggerStatus=el('small','Conectar con Airtm',triggerCopy);
+ const count=el('span','',trigger,'v252-count');
+ const chevronWrap=el('span','',trigger,'v252-chevron');
+ icon('chevron-right',chevronWrap,'w-4 h-4');
+
+ trigger.onclick=()=>{if(!panel.open){panel.showModal();syncDialogBody();}};
+ panel.addEventListener('click',e=>{if(e.target===panel){panel.close();syncDialogBody();}});
+
+ const msg=el('div','Conecta tu cuenta privada para consultar movimientos pendientes.',panel,'sm-muted v252-lead-msg');
+ const controls=el('div','',panel,'sm-row v252-toolbar');
+ const body=el('div','',panel,'v252-entries-list');
+ paintIcons(trigger);
+ paintIcons(head);
+
+ let busy=false,session=null;
+ const fmt=(n,c)=>new Intl.NumberFormat('es-ES',{style:'currency',currency:c}).format(n);
+ const us=n=>Number(n).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDC';
+ function error(e){msg.textContent=e?.message||String(e);msg.className='sm-error v252-lead-msg';}
+ function button(txt,parent,fn,primary=false,iconName=null){
+  const b=el('button','',parent,primary?'sm-primary ios-tap':'ios-tap');
+  b.type='button';
+  if(iconName)icon(iconName,b,'w-3.5 h-3.5 shrink-0');
+  el('span',txt,b);
+  b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;try{await fn();}catch(e){error(e);}finally{busy=false;b.disabled=false;}};
+  return b;
+ }
+ async function rpc(id,action,bank=null,expected=null){
+  const {data,error}=await api.rpc('ledger_airtm_resolve',{p_id:id,p_action:action,p_bank:bank,p_expected:expected});
+  if(error)throw error;
+  return data;
+ }
+
+ /* Non-destructive Recommendation Engine (mirrors V17 inflow history + live balances) */
+ const BIZUM_EUR_POOL=['Santander','BBVA','Imagin','Sabadell','ING','Openbank','N26'];
+ const IBAN_ES_POOL=['Santander','BBVA','Imagin','Sabadell','ING','Openbank','N26'];
+ function computeInflowIdleMap(){
+  let stored={};
+  try{const raw=localStorage.getItem('CAPITAL_LEDGER_BANK_LAST_INFLOW_V1');if(raw)stored=JSON.parse(raw)||{};}catch(_){}
+  const latest={...stored};
+  const reg=(b,d)=>{if(!b||!d)return;const c=String(d).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(c))return;if(!latest[b]||c>latest[b])latest[b]=c;};
+  const hist=Array.isArray(state?.arqueoHistory)?[...state.arqueoHistory].sort((a,b)=>String(a.timestamp||'').localeCompare(String(b.timestamp||''))):[];
+  for(let i=0;i<hist.length;i++){
+   const curr=hist[i],prev=i>0?hist[i-1]:null,d=String(curr.timestamp||'').slice(0,10),bo=curr.bancos||{};
+   Object.keys(bo).forEach(k=>{
+    const cv=Number(bo[k]||0),pv=prev&&prev.bancos?Number(prev.bancos[k]||0):null;
+    if(pv!==null&&(cv-pv)>=0.01)reg(k,d);
+    else if(pv===null&&cv>0&&!latest[k])reg(k,d);
+   });
+  }
+  if(hist.length>0&&state?.bancos){
+   const last=hist[hist.length-1];
+   const now=new Date();
+   const todayIso=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+   Object.keys(state.bancos).forEach(k=>{
+    const lv=Number(state.bancos[k]||0),sv=last.bancos?Number(last.bancos[k]||0):0;
+    if((lv-sv)>=0.01)reg(k,todayIso);
+   });
+  }
+  const now=new Date(),todayNoon=new Date(now.getFullYear(),now.getMonth(),now.getDate(),12,0,0);
+  const idleDays={};
+  Object.keys(latest).forEach(k=>{
+   const p=String(latest[k]).slice(0,10).split('-').map(Number);
+   if(p.length===3){
+    const dt=new Date(p[0],p[1]-1,p[2],12,0,0);
+    idleDays[k]=Math.max(0,Math.round((todayNoon-dt)/86400000));
+   }
+  });
+  return idleDays;
+ }
+
+ function recommendBankForOp(op,banks,idleMap){
+  if(!Array.isArray(banks)||!banks.length)return {bank:'',reason:''};
+  const m=String(op.method||'').toLowerCase();
+  const getBal=b=>Number((typeof state==='object'&&state?.bancos?.[b])||0);
+  const getIdle=b=>typeof idleMap[b]==='number'?idleMap[b]:null;
+  const effIdle=b=>{const d=getIdle(b);return d===null?9999:d;};
+  const rotIdx=b=>{const r=typeof DAILY_FUNDING_ROTATION!=='undefined'&&Array.isArray(DAILY_FUNDING_ROTATION)?DAILY_FUNDING_ROTATION:[];const idx=r.indexOf(b);return idx===-1?99:idx;};
+
+  let pool=[...banks];
+  let methodLabel='';
+
+  if(op.currency==='PEN'){
+   if(m.includes('yape')||m.includes('bcp')||m.includes('credito')||m.includes('crédito')){
+    pool=banks.filter(b=>b==='BCP'); methodLabel='Yape / BCP';
+   }else if(m.includes('interbank')||m.includes('plin')){
+    pool=banks.filter(b=>b==='Interbank'); methodLabel='Interbank';
+   }else{
+    methodLabel='Grupo PEN';
+   }
+  }else{
+   const directRules=[
+    ['Sabadell',/sabadell/],['Santander',/santander/],['BBVA',/bbva/],
+    ['Imagin',/imagin|caixabank|caixa/],['Openbank',/openbank/],['ING',/\bing\b/],
+    ['N26',/n26/],['Monzo',/monzo/],['Wise',/wise/],['Bunq',/bunq/],
+    ['Vivid',/vivid/],['Trade',/trade/]
+   ];
+   let matchedDirect=null;
+   for(const [bKey,rx] of directRules){if(banks.includes(bKey)&&rx.test(m)){matchedDirect=bKey;break;}}
+   if(matchedDirect){
+    pool=[matchedDirect]; methodLabel=matchedDirect;
+   }else if(m.includes('bizum')){
+    pool=BIZUM_EUR_POOL.filter(b=>banks.includes(b)); methodLabel='Bizum';
+   }else if(m.includes('banco de espa')||m.includes('españa')||m.includes('espana')||m.includes('iban')||m.includes('sepa')){
+    pool=IBAN_ES_POOL.filter(b=>banks.includes(b)); methodLabel='IBAN ES';
+   }else{
+    methodLabel='Cuenta EUR';
+   }
+  }
+  if(!pool.length)pool=[...banks];
+
+  const delta=Number(op.bank_delta||0);
+  const needed=Math.abs(delta);
+  let ranked=[...pool];
+
+  if(delta<0){
+   const enough=ranked.filter(b=>getBal(b)+0.005>=needed);
+   if(enough.length){
+    ranked=enough.sort((a,b)=>(effIdle(b)-effIdle(a))||(getBal(b)-getBal(a))||(rotIdx(a)-rotIdx(b)));
+   }else{
+    ranked.sort((a,b)=>(getBal(b)-getBal(a))||(effIdle(b)-effIdle(a)));
+   }
+  }else{
+   ranked.sort((a,b)=>(effIdle(b)-effIdle(a))||(getBal(a)-getBal(b))||(rotIdx(a)-rotIdx(b)));
+  }
+
+  const chosen=ranked[0]||banks[0];
+  const d=getIdle(chosen);
+  const idleTxt=d===null?'sin ingresos previos':(d===0?'activo hoy':`${d}d inactivo`);
+  const balTxt=fmt(getBal(chosen),op.currency);
+  const reason=delta<0?`${methodLabel} · ${idleTxt} · disp. ${balTxt}`:`${methodLabel} · ${idleTxt}`;
+  return {bank:chosen,reason};
+ }
+
+ function login(){
+  triggerStatus.textContent='Conectar cuenta privada';
+  count.textContent='';
+  trigger.classList.remove('has-pending');
+  controls.replaceChildren();
+  body.replaceChildren();
+  summary.textContent='Movimientos inteligentes';
+  msg.textContent='Inicia sesión con tu cuenta privada de Supabase para sincronizar correos de Airtm.';
+  msg.className='sm-muted v252-lead-msg';
+  const loginBox=el('div','',body,'v252-login-card');
+  const email=el('input','',loginBox);
+  email.type='email';email.placeholder='Correo de acceso';email.autocomplete='username';
+  const pw=el('input','',loginBox);
+  pw.type='password';pw.placeholder='Contraseña';pw.autocomplete='current-password';
+  button('Conectar bandeja Airtm',loginBox,async()=>{
+   const {data,error}=await api.auth.signInWithPassword({email:email.value,password:pw.value});
+   pw.value='';if(error)throw error;session=data.session;await refresh();
+  },true,'lock');
+  paintIcons(panel);
+ }
+
+ async function refresh(){
+  if(!session){login();return;}
+  const {data,error:err}=await api.from('ledger_airtm_inbox').select('transaction_id,received_at,method,currency,bank_delta,usdc_delta').eq('status','pending').order('received_at',{ascending:true}).limit(100);
+  if(err)throw err;
+  const prev=count.textContent;
+  count.textContent=data.length?String(data.length)+(data.length===100?'+':''):'';
+  triggerStatus.textContent=data.length?`${data.length} ${data.length===1?'operación pendiente':'operaciones por revisar'}`:'Sin movimientos pendientes';
+  trigger.classList.toggle('has-pending',!!data.length);
+  if(count.textContent&&prev!==count.textContent){trigger.classList.remove('v252-arrival');void trigger.offsetWidth;trigger.classList.add('v252-arrival');}
+  summary.textContent=data.length?`Movimientos · ${data.length} pendientes`:'Movimientos inteligentes';
+  msg.textContent=data.length?'Banco óptimo preseleccionado según método, inactividad y liquidez. Puedes cambiarlo antes de confirmar.':'Bandeja al día. No hay movimientos de Airtm pendientes.';
+  msg.className='sm-muted v252-lead-msg';
+  body.replaceChildren();
+  controls.replaceChildren();
+
+  button('Actualizar',controls,refresh,false,'refresh-cw');
+  const settings=el('details','',controls,'v252-settings');
+  const sumEl=el('summary','',settings);
+  icon('user-check',sumEl,'w-3.5 h-3.5');
+  el('span','Cuenta',sumEl);
+  button('Cerrar sesión',settings,async()=>{await api.auth.signOut();session=null;login();},false,'log-out');
+
+  const idleMap=computeInflowIdleMap();
+
+  for(const op of data){
+   const incoming=Number(op.bank_delta)>0;
+   const card=el('div','',body,'sm-entry');
+   card.classList.toggle('sm-incoming',incoming);
+
+   const topBar=el('div','',card,'v252-entry-top');
+   const badge=el('span','',topBar,'v252-op-pill '+(incoming?'is-in':'is-out'));
+   icon(incoming?'arrow-down-left':'arrow-up-right',badge,'w-3.5 h-3.5');
+   el('span',incoming?'Retiro completado':'Fondos agregados',badge);
+   el('span','ID '+String(op.transaction_id||'').slice(-8),topBar,'v252-tx-id');
+
+   el('strong',(incoming?'+':'')+fmt(op.bank_delta,op.currency),card,'v252-op-amount');
+   el('div',op.method+' · '+new Date(op.received_at).toLocaleString('es-ES',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+(op.usdc_delta>0?'+':'')+us(op.usdc_delta),card,'sm-muted v252-op-meta');
+
+   const flow=el('div','',card,'v252-flow');
+   el('span','Airtm '+(op.usdc_delta>0?'+':'')+us(op.usdc_delta),flow,'v252-flow-side');
+   const arrowWrap=el('span','',flow,'v252-flow-arrow');
+   icon(incoming?'arrow-right':'arrow-left',arrowWrap,'w-3.5 h-3.5');
+   const flowBankSpan=el('span',(incoming?'+':'')+fmt(op.bank_delta,op.currency)+' · Banco',flow,'v252-flow-side');
+
+   const banks=op.currency==='EUR'?EURO_BANK_KEYS:PEN_BANK_KEYS;
+   const rec=recommendBankForOp(op,banks,idleMap);
+
+   const assignHead=el('div','',card,'v252-assign-head');
+   el('span','Bóveda bancaria',assignHead,'v252-assign-title');
+   const recBadge=el('span','',assignHead,'v252-rec-badge');
+   icon('sparkles',recBadge,'w-3 h-3');
+   const recText=el('span',rec.bank?`Recomendado · ${rec.reason}`:'Selecciona banco',recBadge);
+
+   const row=el('div','',card,'sm-row v252-select-row');
+   const select=el('select','',row);
+   select.setAttribute('aria-label','Cuenta bancaria');
+   const emptyOpt=el('option','Seleccionar banco…',select);
+   emptyOpt.value='';
+   for(const bank of banks){
+    const opt=el('option',bank===rec.bank?`${bank} · Recomendado`:bank,select);
+    opt.value=bank;
+   }
+   if(rec.bank)select.value=rec.bank;
+
+   const preview=el('div','',card,'sm-preview');
+   let expected=null,chosen=null,seq=0;
+
+   const apply=button('Confirmar movimiento',card,async()=>{
+    if(!expected||chosen!==select.value)return;
+    if(!window.confirm('¿Confirmas que ninguno de los dos saldos incluye ya este movimiento?'))return;
+    if(typeof window.__lockTodayOpeningBaseline==='function')window.__lockTodayOpeningBaseline();
+    await rpc(op.transaction_id,'apply',chosen,expected);
+    try{await window.syncAllFromCloud(true);}catch(e){console.warn(e);}
+    await refresh();
+   },true,'check');
+   apply.disabled=true;
+
+   async function showPreview(){
+    const token=++seq;
+    expected=null;chosen=null;apply.disabled=true;preview.textContent='';
+    const bank=select.value;
+    flowBankSpan.textContent=(incoming?'+':'')+fmt(op.bank_delta,op.currency)+' · '+(bank||'Banco');
+    if(rec.bank&&bank===rec.bank){
+     recBadge.classList.remove('is-manual');
+     recText.textContent=`Recomendado · ${rec.reason}`;
+    }else if(bank){
+     recBadge.classList.add('is-manual');
+     recText.textContent=`Selección manual · ${bank}`;
+    }else{
+     recBadge.classList.add('is-manual');
+     recText.textContent='Selecciona una cuenta';
+    }
+    if(!bank)return;
+    preview.textContent='Consultando previsualización de saldos…';
+    try{
+     const p=await rpc(op.transaction_id,'preview',bank);
+     if(select.value!==bank||token!==seq)return;
+     expected=p.before;chosen=bank;
+     preview.textContent=bank+': '+fmt(p.before.bank,op.currency)+' → '+fmt(p.after.bank,op.currency)+'\nAirtm: '+us(p.before.airtm_usdc)+' → '+us(p.after.airtm_usdc)+'\nEquivalente: '+fmt(p.before.airtm_eur,'EUR')+' → '+fmt(p.after.airtm_eur,'EUR')+' (tipo guardado)';
+     apply.disabled=false;
+    }catch(e){
+     if(token===seq){preview.textContent='No se pudo consultar el saldo. '+(e.message||'');}
+    }
+   }
+
+   select.onchange=showPreview;
+   const retry=button('Refrescar cálculo',row,showPreview,false,'rotate-cw');
+   retry.classList.add('v252-retry');
+
+   const footerActions=el('div','',card,'v252-entry-actions');
+   footerActions.append(apply);
+   const discard=button('Ya contabilizado / descartar',footerActions,async()=>{
+    if(!window.confirm('¿Descartar sin modificar saldos?'))return;
+    await rpc(op.transaction_id,'ignore');
+    await refresh();
+   },false,'x-circle');
+   discard.classList.add('v252-discard');
+
+   if(select.value)showPreview();
+  }
+  paintIcons(panel);
+  paintIcons(trigger);
+ }
+
+ api.auth.getSession().then(async r=>{session=r.data.session;await refresh();}).catch(error);
+ trigger.addEventListener('click',()=>{if(!busy&&session)refresh().catch(error);});
+ setInterval(()=>{if(session&&!busy&&!panel.open&&!document.hidden)refresh().catch(error);},60000);
+})();
+
+
+/* --- [v252-cycle-dialog-setup] --- */
+(()=>{const card=document.getElementById('liquidity-compact-card'),host=document.getElementById('liquidity-advisor-content');if(!card||!host)return;const sync=()=>window.__syncLedgerDialogState&&window.__syncLedgerDialogState();const d=document.createElement('dialog');d.id='v252-cycle-dialog';d.className='v252-dialog';d.setAttribute('aria-label','Liquidez y recomendaciones');const h=document.createElement('div');h.className='v252-dialog-head';const title=document.createElement('h2');title.textContent='Liquidez y recomendaciones';const close=document.createElement('button');close.type='button';close.className='v252-close ios-tap';close.innerHTML='<i data-lucide="x" class="w-4 h-4"></i>';close.setAttribute('aria-label','Cerrar');close.onclick=()=>{d.close();sync();};d.addEventListener('close',sync);h.append(title,close);d.append(h,host);document.body.append(d);if(typeof refreshIcons==='function')refreshIcons(h);const b=document.createElement('button');b.type='button';b.id='v252-cycle-summary';b.setAttribute('aria-haspopup','dialog');b.textContent='Ver ciclo bancario';card.append(b);b.onclick=()=>{renderLiquidityAdvisor();d.showModal();sync();if(typeof refreshIcons==='function')refreshIcons(d);};d.addEventListener('click',e=>{if(e.target===d){d.close();sync();}});renderLiquidityAdvisor();})();
+
+
+/* --- Flush DOM-ready initialization queue in deterministic order --- */
+(function __flushLedgerDOMReady() {
+  const runAll = () => {
+    while (__ledgerReadyQueue.length) {
+      const fn = __ledgerReadyQueue.shift();
+      try {
+        fn();
+      } catch (err) {
+        console.error('[Capital Ledger Boot]', err);
+      }
+    }
+  };
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', runAll, { once: true });
+  } else {
+    runAll();
+  }
+})();
