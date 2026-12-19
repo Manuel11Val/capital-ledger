@@ -27,6 +27,68 @@
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== "undefined") tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: [
+              '-apple-system',
+              'BlinkMacSystemFont',
+              '"SF Pro Display"',
+              '"SF Pro Text"',
+              'system-ui',
+              '"Helvetica Neue"',
+              'sans-serif'
+            ],
+            mono: ['"SF Mono"', 'ui-monospace', 'Menlo', 'monospace']
+          },
+          screens: {
+            'xs': '420px',
+            'ipad': '680px',
+            'sm': '640px',
+            'md': '768px',
+            'lg': '1024px',
+            'xl': '1280px'
+          },
+          colors: {
+            apple: {
+              blue: '#007AFF',
+              green: '#34C759',
+              orange: '#FF9500',
+              red: '#FF3B30',
+              purple: '#AF52DE',
+              indigo: '#5856D6',
+              teal: '#5AC8FA',
+              yellow: '#FFCC00',
+              pink: '#FF2D55',
+              gray: {
+                25: '#FCFCFD',
+                50: '#F9F9FB',
+                100: '#F5F5F7',
+                200: '#E8E8ED',
+                300: '#D2D2D7',
+                400: '#86868B',
+                500: '#6E6E73',
+                600: '#424245',
+                700: '#2C2C2E',
+                800: '#1C1C1E',
+                850: '#141416',
+                900: '#000000'
+              }
+            }
+          },
+          boxShadow: {
+            'ios-sm': '0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02)',
+            'ios-card': '0 8px 30px rgba(0,0,0,0.04), 0 2px 6px rgba(0,0,0,0.02)',
+            'ios-float': '0 18px 45px -10px rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.04)',
+            'ios-sheet': '0 -10px 40px rgba(0,0,0,0.22)'
+          }
+        }
+      }
+    };
+  </script>
 
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
