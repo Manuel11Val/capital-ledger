@@ -3755,16 +3755,16 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     window.toggleModalHistory = toggleModalHistory;
 
     function getActiveOpenModals() {
-      return Array.from(document.querySelectorAll('[id^="modal-"]:not(.hidden), #liquidity-calculator-modal:not(.hidden)'));
+      return Array.from(document.querySelectorAll('[id^="modal-"]:not(.hidden), #liquidity-calculator-modal:not(.hidden), dialog.v252-dialog[open]'));
     }
 
     function syncUnifiedModalVisualViewport() {
       const vv = window.visualViewport;
       const top = vv ? Math.max(0, vv.offsetTop || 0) : 0;
       const height = vv ? Math.max(220, vv.height) : window.innerHeight;
-      const kbHeight = Math.max(0, window.innerHeight - height);
+      const kbHeight = Math.max(0, window.innerHeight - height - top);
       const isMobile = window.matchMedia('(max-width: 767px)').matches;
-      const keyboardOpen = !!(isMobile && kbHeight > 95);
+      const keyboardOpen = !!(isMobile && (window.innerHeight - height) > 95);
 
       const root = document.documentElement;
       root.style.setProperty('--ux-vv-top', `${top}px`);
@@ -3777,15 +3777,17 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       openModals.forEach((modal) => {
         modal.style.setProperty('--ux-vv-top', `${top}px`);
         modal.style.setProperty('--ux-vv-height', `${height}px`);
+        modal.style.setProperty('--ux-kb-height', `${kbHeight}px`);
         modal.style.setProperty('--bank-editor-visual-top', `${top}px`);
         modal.style.setProperty('--bank-editor-visual-height', `${height}px`);
 
-        const card = modal.querySelector('.bank-editor-sheet, .expense-editor-sheet, .apple-card');
+        const isNativeDialog = modal.tagName === 'DIALOG';
+        const card = isNativeDialog ? modal : modal.querySelector('.bank-editor-sheet, .expense-editor-sheet, .apple-card');
         if (keyboardOpen) {
           modal.dataset.keyboardOpen = 'true';
         } else {
           modal.removeAttribute('data-keyboard-open');
-          if (card) card.style.setProperty('--ux-kb-shift', '0px');
+          if (card && !isNativeDialog) card.style.setProperty('--ux-kb-shift', '0px');
         }
 
         if (!card) return;
@@ -3803,11 +3805,13 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
             }
             const cardRect = card.getBoundingClientRect();
             const viewportBottom = top + height - 8;
-            if (cardRect.bottom > viewportBottom && cardRect.top > top + 8) {
-              const upward = Math.min(cardRect.top - (top + 8), cardRect.bottom - viewportBottom);
-              card.style.setProperty('--ux-kb-shift', `${-Math.round(upward)}px`);
-            } else {
-              card.style.setProperty('--ux-kb-shift', '0px');
+            if (!isNativeDialog) {
+              if (cardRect.bottom > viewportBottom && cardRect.top > top + 8) {
+                const upward = Math.min(cardRect.top - (top + 8), cardRect.bottom - viewportBottom);
+                card.style.setProperty('--ux-kb-shift', `${-Math.round(upward)}px`);
+              } else {
+                card.style.setProperty('--ux-kb-shift', '0px');
+              }
             }
 
             const actions = modal.querySelector('.bank-editor-actions, .ux-modal-actions');
@@ -3851,7 +3855,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
       document.addEventListener('focusin', (event) => {
         const target = event.target;
-        if (!target || !target.closest || !target.closest('[id^="modal-"], #liquidity-calculator-modal')) return;
+        if (!target || !target.closest || !target.closest('[id^="modal-"], #liquidity-calculator-modal, dialog.v252-dialog')) return;
         if (target.matches && target.matches('input[step="0.01"], input[step="10"], input[inputmode="decimal"]')) {
           try { target.inputMode = 'decimal'; } catch (_) {}
         }
@@ -3862,7 +3866,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
       document.addEventListener('focusout', (event) => {
         const target = event.target;
-        if (!target || !target.closest || !target.closest('[id^="modal-"], #liquidity-calculator-modal')) return;
+        if (!target || !target.closest || !target.closest('[id^="modal-"], #liquidity-calculator-modal, dialog.v252-dialog')) return;
         setTimeout(syncUnifiedModalVisualViewport, 120);
       });
     }
@@ -8020,13 +8024,13 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
  const triggerIcon=el('span','',trigger,'v252-symbol');
  icon('arrow-left-right',triggerIcon,'w-4 h-4');
  const triggerCopy=el('span','',trigger,'v252-trigger-copy');
- el('strong','Movimientos inteligentes · Airtm',triggerCopy);
- const triggerStatus=el('small','Conectar con Airtm',triggerCopy);
+ el('strong','Movimientos inteligentes',triggerCopy);
+ const triggerStatus=el('small','Conectar Smart Inbox',triggerCopy);
  const count=el('span','',trigger,'v252-count');
  const chevronWrap=el('span','',trigger,'v252-chevron');
  icon('chevron-right',chevronWrap,'w-4 h-4');
 
- trigger.onclick=()=>{if(!panel.open){panel.showModal();syncDialogBody();}};
+ trigger.onclick=()=>{if(!panel.open){panel.showModal();syncDialogBody();if(typeof window.__syncModalViewport==='function')requestAnimationFrame(window.__syncModalViewport);}};
  panel.addEventListener('click',e=>{if(e.target===panel){panel.close();syncDialogBody();}});
 
  const msg=el('div','Conecta tu cuenta privada para consultar movimientos pendientes.',panel,'sm-muted v252-lead-msg');
@@ -8154,6 +8158,86 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
   return {bank:chosen,reason};
  }
 
+ function normalizeAirtmOp(op){
+  const incoming=Number(op.bank_delta)>0;
+  return {
+   id:String(op.transaction_id||''),
+   source:'AirTM',
+   account:'AirTM · '+(op.method||'Bóveda'),
+   type:incoming?'in':'out',
+   amount:Math.abs(Number(op.bank_delta||0)),
+   currency:op.currency,
+   date:op.received_at,
+   description:(op.method||'AirTM')+' · '+(op.usdc_delta>0?'+':'')+us(op.usdc_delta),
+   status:'pending',
+   _airtm:op
+  };
+ }
+
+ function normalizeBankOp(raw){
+  if(!raw||typeof raw!=='object')return null;
+  const id=String(raw.id||'').trim();
+  const amount=Math.abs(Number(raw.amount||0));
+  const currency=String(raw.currency||'').toUpperCase();
+  if(!id||!(amount>0)||!['EUR','PEN'].includes(currency))return null;
+  if(raw.status&&raw.status!=='pending')return null;
+  return {
+   id:id,
+   source:String(raw.source||'Banco').trim(),
+   account:String(raw.account||raw.source||'Cuenta').trim(),
+   type:raw.type==='in'?'in':'out',
+   amount:Number(amount.toFixed(2)),
+   currency:currency,
+   date:raw.date||new Date().toISOString(),
+   description:String(raw.description||'Movimiento bancario').trim(),
+   status:'pending'
+  };
+ }
+
+ async function fetchBankSmartInbox(){
+  const client=api||window.supabaseClient;
+  const {data,error:err}=await client.from('app_config').select('value').eq('key','smart_bank_inbox').maybeSingle();
+  if(err)throw err;
+  const val=(data&&data.value&&typeof data.value==='object')?data.value:{};
+  const items=Array.isArray(val.items)?val.items:[];
+  const resolvedIds=Array.isArray(val.resolvedIds)?val.resolvedIds:[];
+  return {items,resolvedIds};
+ }
+
+ async function resolveBankSmartItem(item,action,chosenBank){
+  const client=api||window.supabaseClient;
+  const {items,resolvedIds}=await fetchBankSmartInbox();
+  const stillPending=items.some(x=>String(x?.id)===String(item.id)&&(!x.status||x.status==='pending'));
+  if(!stillPending)return;
+  if(action==='apply'){
+   if(!chosenBank||!state?.bancos||state.bancos[chosenBank]===undefined)throw Error('Cuenta bancaria inválida');
+   if(typeof window.__lockTodayOpeningBaseline==='function')window.__lockTodayOpeningBaseline();
+   const delta=item.type==='in'?Number(item.amount):-Number(item.amount);
+   const currentBal=Number(state.bancos[chosenBank]||0);
+   state.bancos[chosenBank]=Number((currentBal+delta).toFixed(2));
+   if(delta>0){
+    try{
+     const now=new Date();
+     const todayIso=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+     const raw=localStorage.getItem('CAPITAL_LEDGER_BANK_LAST_INFLOW_V1');
+     const map=raw?(JSON.parse(raw)||{}):{};
+     if(!map[chosenBank]||todayIso>map[chosenBank])map[chosenBank]=todayIso;
+     localStorage.setItem('CAPITAL_LEDGER_BANK_LAST_INFLOW_V1',JSON.stringify(map));
+    }catch(_){}
+   }
+   await window.saveGlobalConfigToCloud();
+   if(typeof window.renderAirtmModule==='function')window.renderAirtmModule();
+   if(typeof window.renderLiquidityAdvisor==='function')window.renderLiquidityAdvisor();
+  }
+  const nextItems=items.filter(x=>String(x?.id)!==String(item.id));
+  const nextResolved=Array.from(new Set([...resolvedIds.map(String),String(item.id)])).slice(-1000);
+  const {error:upErr}=await client.from('app_config').upsert({
+   key:'smart_bank_inbox',
+   value:{items:nextItems,resolvedIds:nextResolved}
+  });
+  if(upErr)throw upErr;
+ }
+
  function login(){
   triggerStatus.textContent='Conectar cuenta privada';
   count.textContent='';
@@ -8161,14 +8245,14 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
   controls.replaceChildren();
   body.replaceChildren();
   summary.textContent='Movimientos inteligentes';
-  msg.textContent='Inicia sesión con tu cuenta privada de Supabase para sincronizar correos de Airtm.';
+  msg.textContent='Inicia sesión con tu cuenta privada de Supabase para sincronizar correos de AirTM, ING, Interbank y BCP.';
   msg.className='sm-muted v252-lead-msg';
   const loginBox=el('div','',body,'v252-login-card');
   const email=el('input','',loginBox);
   email.type='email';email.placeholder='Correo de acceso';email.autocomplete='username';
   const pw=el('input','',loginBox);
   pw.type='password';pw.placeholder='Contraseña';pw.autocomplete='current-password';
-  button('Conectar bandeja Airtm',loginBox,async()=>{
+  button('Conectar Smart Inbox',loginBox,async()=>{
    const {data,error}=await api.auth.signInWithPassword({email:email.value,password:pw.value});
    pw.value='';if(error)throw error;session=data.session;await refresh();
   },true,'lock');
@@ -8177,15 +8261,25 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
  async function refresh(){
   if(!session){login();return;}
-  const {data,error:err}=await api.from('ledger_airtm_inbox').select('transaction_id,received_at,method,currency,bank_delta,usdc_delta').eq('status','pending').order('received_at',{ascending:true}).limit(100);
-  if(err)throw err;
+  const [airtmRes,bankInbox]=await Promise.all([
+   api.from('ledger_airtm_inbox').select('transaction_id,received_at,method,currency,bank_delta,usdc_delta').eq('status','pending').order('received_at',{ascending:true}).limit(100),
+   fetchBankSmartInbox().catch(e=>{console.warn('smart_bank_inbox:',e);return {items:[],resolvedIds:[]};})
+  ]);
+  if(airtmRes.error)throw airtmRes.error;
+
+  const unified=[
+   ...(airtmRes.data||[]).map(normalizeAirtmOp),
+   ...(bankInbox.items||[]).map(normalizeBankOp).filter(Boolean)
+  ].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+
+  const totalPending=unified.length;
   const prev=count.textContent;
-  count.textContent=data.length?String(data.length)+(data.length===100?'+':''):'';
-  triggerStatus.textContent=data.length?`${data.length} ${data.length===1?'operación pendiente':'operaciones por revisar'}`:'Sin movimientos pendientes';
-  trigger.classList.toggle('has-pending',!!data.length);
+  count.textContent=totalPending?String(totalPending)+(totalPending>=100?'+':''):'';
+  triggerStatus.textContent=totalPending?`${totalPending} ${totalPending===1?'operación pendiente':'operaciones por revisar'}`:'Sin movimientos pendientes';
+  trigger.classList.toggle('has-pending',!!totalPending);
   if(count.textContent&&prev!==count.textContent){trigger.classList.remove('v252-arrival');void trigger.offsetWidth;trigger.classList.add('v252-arrival');}
-  summary.textContent=data.length?`Movimientos · ${data.length} pendientes`:'Movimientos inteligentes';
-  msg.textContent=data.length?'Banco óptimo preseleccionado según método, inactividad y liquidez. Puedes cambiarlo antes de confirmar.':'Bandeja al día. No hay movimientos de Airtm pendientes.';
+  summary.textContent=totalPending?`Movimientos · ${totalPending} pendientes`:'Movimientos inteligentes';
+  msg.textContent=totalPending?'Revisa y confirma cada operación (AirTM, ING, Interbank o BCP) antes de aplicar el cambio al saldo.':'Bandeja al día. No hay movimientos pendientes.';
   msg.className='sm-muted v252-lead-msg';
   body.replaceChildren();
   controls.replaceChildren();
@@ -8199,34 +8293,134 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
   const idleMap=computeInflowIdleMap();
 
-  for(const op of data){
-   const incoming=Number(op.bank_delta)>0;
+  for(const item of unified){
+   if(item._airtm){
+    const op=item._airtm;
+    const incoming=Number(op.bank_delta)>0;
+    const card=el('div','',body,'sm-entry');
+    card.classList.toggle('sm-incoming',incoming);
+
+    const topBar=el('div','',card,'v252-entry-top');
+    const badge=el('span','',topBar,'v252-op-pill '+(incoming?'is-in':'is-out'));
+    icon(incoming?'arrow-down-left':'arrow-up-right',badge,'w-3.5 h-3.5');
+    el('span',incoming?'AirTM · Retiro completado':'AirTM · Fondos agregados',badge);
+    el('span','ID '+String(op.transaction_id||'').slice(-8),topBar,'v252-tx-id');
+
+    el('strong',(incoming?'+':'')+fmt(op.bank_delta,op.currency),card,'v252-op-amount');
+    el('div',op.method+' · '+new Date(op.received_at).toLocaleString('es-ES',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+(op.usdc_delta>0?'+':'')+us(op.usdc_delta),card,'sm-muted v252-op-meta');
+
+    const flow=el('div','',card,'v252-flow');
+    el('span','Airtm '+(op.usdc_delta>0?'+':'')+us(op.usdc_delta),flow,'v252-flow-side');
+    const arrowWrap=el('span','',flow,'v252-flow-arrow');
+    icon(incoming?'arrow-right':'arrow-left',arrowWrap,'w-3.5 h-3.5');
+    const flowBankSpan=el('span',(incoming?'+':'')+fmt(op.bank_delta,op.currency)+' · Banco',flow,'v252-flow-side');
+
+    const banks=op.currency==='EUR'?EURO_BANK_KEYS:PEN_BANK_KEYS;
+    const rec=recommendBankForOp(op,banks,idleMap);
+
+    const assignHead=el('div','',card,'v252-assign-head');
+    el('span','Bóveda bancaria',assignHead,'v252-assign-title');
+    const recBadge=el('span','',assignHead,'v252-rec-badge');
+    icon('sparkles',recBadge,'w-3 h-3');
+    const recText=el('span',rec.bank?`Recomendado · ${rec.reason}`:'Selecciona banco',recBadge);
+
+    const row=el('div','',card,'sm-row v252-select-row');
+    const select=el('select','',row);
+    select.setAttribute('aria-label','Cuenta bancaria');
+    const emptyOpt=el('option','Seleccionar banco…',select);
+    emptyOpt.value='';
+    for(const bank of banks){
+     const opt=el('option',bank===rec.bank?`${bank} · Recomendado`:bank,select);
+     opt.value=bank;
+    }
+    if(rec.bank)select.value=rec.bank;
+
+    const preview=el('div','',card,'sm-preview');
+    let expected=null,chosen=null,seq=0;
+
+    const apply=button('Confirmar movimiento',card,async()=>{
+     if(!expected||chosen!==select.value)return;
+     if(!window.confirm('¿Confirmas que ninguno de los dos saldos incluye ya este movimiento?'))return;
+     if(typeof window.__lockTodayOpeningBaseline==='function')window.__lockTodayOpeningBaseline();
+     await rpc(op.transaction_id,'apply',chosen,expected);
+     try{await window.syncAllFromCloud(true);}catch(e){console.warn(e);}
+     await refresh();
+    },true,'check');
+    apply.disabled=true;
+
+    async function showPreview(){
+     const token=++seq;
+     expected=null;chosen=null;apply.disabled=true;preview.textContent='';
+     const bank=select.value;
+     flowBankSpan.textContent=(incoming?'+':'')+fmt(op.bank_delta,op.currency)+' · '+(bank||'Banco');
+     if(rec.bank&&bank===rec.bank){
+      recBadge.classList.remove('is-manual');
+      recText.textContent=`Recomendado · ${rec.reason}`;
+     }else if(bank){
+      recBadge.classList.add('is-manual');
+      recText.textContent=`Selección manual · ${bank}`;
+     }else{
+      recBadge.classList.add('is-manual');
+      recText.textContent='Selecciona una cuenta';
+     }
+     if(!bank)return;
+     preview.textContent='Consultando previsualización de saldos…';
+     try{
+      const p=await rpc(op.transaction_id,'preview',bank);
+      if(select.value!==bank||token!==seq)return;
+      expected=p.before;chosen=bank;
+      preview.textContent=bank+': '+fmt(p.before.bank,op.currency)+' → '+fmt(p.after.bank,op.currency)+'\nAirtm: '+us(p.before.airtm_usdc)+' → '+us(p.after.airtm_usdc)+'\nEquivalente: '+fmt(p.before.airtm_eur,'EUR')+' → '+fmt(p.after.airtm_eur,'EUR')+' (tipo guardado)';
+      apply.disabled=false;
+     }catch(e){
+      if(token===seq){preview.textContent='No se pudo consultar el saldo. '+(e.message||'');}
+     }
+    }
+
+    select.onchange=showPreview;
+    const retry=button('Refrescar cálculo',row,showPreview,false,'rotate-cw');
+    retry.classList.add('v252-retry');
+
+    const footerActions=el('div','',card,'v252-entry-actions');
+    footerActions.append(apply);
+    const discard=button('Ya contabilizado / descartar',footerActions,async()=>{
+     if(!window.confirm('¿Descartar sin modificar saldos?'))return;
+     await rpc(op.transaction_id,'ignore');
+     await refresh();
+    },false,'x-circle');
+    discard.classList.add('v252-discard');
+
+    if(select.value)showPreview();
+    continue;
+   }
+
+   /* --- Direct Bank Smart Movement Card (ING / Interbank / BCP) --- */
+   const incoming=item.type==='in';
+   const signedDelta=incoming?Number(item.amount):-Number(item.amount);
    const card=el('div','',body,'sm-entry');
    card.classList.toggle('sm-incoming',incoming);
 
    const topBar=el('div','',card,'v252-entry-top');
    const badge=el('span','',topBar,'v252-op-pill '+(incoming?'is-in':'is-out'));
    icon(incoming?'arrow-down-left':'arrow-up-right',badge,'w-3.5 h-3.5');
-   el('span',incoming?'Retiro completado':'Fondos agregados',badge);
-   el('span','ID '+String(op.transaction_id||'').slice(-8),topBar,'v252-tx-id');
+   el('span',`${item.source} · ${incoming?'Ingreso':'Salida'}`,badge);
+   el('span','OP '+String(item.id).slice(-10),topBar,'v252-tx-id');
 
-   el('strong',(incoming?'+':'')+fmt(op.bank_delta,op.currency),card,'v252-op-amount');
-   el('div',op.method+' · '+new Date(op.received_at).toLocaleString('es-ES',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+(op.usdc_delta>0?'+':'')+us(op.usdc_delta),card,'sm-muted v252-op-meta');
+   el('strong',(incoming?'+':'')+fmt(signedDelta,item.currency),card,'v252-op-amount');
+   const dtObj=new Date(item.date);
+   const dtTxt=isNaN(dtObj.getTime())?String(item.date):dtObj.toLocaleString('es-ES',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+   el('div',`${item.account} · ${dtTxt}`,card,'sm-muted v252-op-meta');
 
    const flow=el('div','',card,'v252-flow');
-   el('span','Airtm '+(op.usdc_delta>0?'+':'')+us(op.usdc_delta),flow,'v252-flow-side');
-   const arrowWrap=el('span','',flow,'v252-flow-arrow');
-   icon(incoming?'arrow-right':'arrow-left',arrowWrap,'w-3.5 h-3.5');
-   const flowBankSpan=el('span',(incoming?'+':'')+fmt(op.bank_delta,op.currency)+' · Banco',flow,'v252-flow-side');
+   el('span',item.description,flow,'v252-flow-side');
 
-   const banks=op.currency==='EUR'?EURO_BANK_KEYS:PEN_BANK_KEYS;
-   const rec=recommendBankForOp(op,banks,idleMap);
+   const banks=item.currency==='EUR'?EURO_BANK_KEYS:PEN_BANK_KEYS;
+   const directBank=banks.includes(item.source)?item.source:recommendBankForOp({method:item.source+' '+item.account,currency:item.currency,bank_delta:signedDelta},banks,idleMap).bank;
 
    const assignHead=el('div','',card,'v252-assign-head');
    el('span','Bóveda bancaria',assignHead,'v252-assign-title');
    const recBadge=el('span','',assignHead,'v252-rec-badge');
-   icon('sparkles',recBadge,'w-3 h-3');
-   const recText=el('span',rec.bank?`Recomendado · ${rec.reason}`:'Selecciona banco',recBadge);
+   icon('building-2',recBadge,'w-3 h-3');
+   const recText=el('span',directBank?`Detectado · ${item.account}`:'Selecciona banco',recBadge);
 
    const row=el('div','',card,'sm-row v252-select-row');
    const select=el('select','',row);
@@ -8234,32 +8428,28 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
    const emptyOpt=el('option','Seleccionar banco…',select);
    emptyOpt.value='';
    for(const bank of banks){
-    const opt=el('option',bank===rec.bank?`${bank} · Recomendado`:bank,select);
+    const opt=el('option',bank===directBank?`${bank} · Detectado`:bank,select);
     opt.value=bank;
    }
-   if(rec.bank)select.value=rec.bank;
+   if(directBank)select.value=directBank;
 
    const preview=el('div','',card,'sm-preview');
-   let expected=null,chosen=null,seq=0;
+   let chosenBank=null;
 
    const apply=button('Confirmar movimiento',card,async()=>{
-    if(!expected||chosen!==select.value)return;
-    if(!window.confirm('¿Confirmas que ninguno de los dos saldos incluye ya este movimiento?'))return;
-    if(typeof window.__lockTodayOpeningBaseline==='function')window.__lockTodayOpeningBaseline();
-    await rpc(op.transaction_id,'apply',chosen,expected);
-    try{await window.syncAllFromCloud(true);}catch(e){console.warn(e);}
+    if(!chosenBank||chosenBank!==select.value)return;
+    if(!window.confirm(`¿Confirmas aplicar ${(incoming?'+':'')+fmt(signedDelta,item.currency)} al saldo de ${chosenBank}?`))return;
+    await resolveBankSmartItem(item,'apply',chosenBank);
     await refresh();
    },true,'check');
    apply.disabled=true;
 
-   async function showPreview(){
-    const token=++seq;
-    expected=null;chosen=null;apply.disabled=true;preview.textContent='';
+   function updateBankPreview(){
+    chosenBank=null;apply.disabled=true;preview.textContent='';
     const bank=select.value;
-    flowBankSpan.textContent=(incoming?'+':'')+fmt(op.bank_delta,op.currency)+' · '+(bank||'Banco');
-    if(rec.bank&&bank===rec.bank){
+    if(directBank&&bank===directBank){
      recBadge.classList.remove('is-manual');
-     recText.textContent=`Recomendado · ${rec.reason}`;
+     recText.textContent=`Detectado · ${item.account}`;
     }else if(bank){
      recBadge.classList.add('is-manual');
      recText.textContent=`Selección manual · ${bank}`;
@@ -8268,32 +8458,27 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
      recText.textContent='Selecciona una cuenta';
     }
     if(!bank)return;
-    preview.textContent='Consultando previsualización de saldos…';
-    try{
-     const p=await rpc(op.transaction_id,'preview',bank);
-     if(select.value!==bank||token!==seq)return;
-     expected=p.before;chosen=bank;
-     preview.textContent=bank+': '+fmt(p.before.bank,op.currency)+' → '+fmt(p.after.bank,op.currency)+'\nAirtm: '+us(p.before.airtm_usdc)+' → '+us(p.after.airtm_usdc)+'\nEquivalente: '+fmt(p.before.airtm_eur,'EUR')+' → '+fmt(p.after.airtm_eur,'EUR')+' (tipo guardado)';
-     apply.disabled=false;
-    }catch(e){
-     if(token===seq){preview.textContent='No se pudo consultar el saldo. '+(e.message||'');}
-    }
+    const beforeBal=Number(state?.bancos?.[bank]||0);
+    const afterBal=Number((beforeBal+signedDelta).toFixed(2));
+    chosenBank=bank;
+    preview.textContent=`${bank}: ${fmt(beforeBal,item.currency)} → ${fmt(afterBal,item.currency)}`;
+    apply.disabled=false;
    }
 
-   select.onchange=showPreview;
-   const retry=button('Refrescar cálculo',row,showPreview,false,'rotate-cw');
+   select.onchange=updateBankPreview;
+   const retry=button('Refrescar cálculo',row,updateBankPreview,false,'rotate-cw');
    retry.classList.add('v252-retry');
 
    const footerActions=el('div','',card,'v252-entry-actions');
    footerActions.append(apply);
    const discard=button('Ya contabilizado / descartar',footerActions,async()=>{
     if(!window.confirm('¿Descartar sin modificar saldos?'))return;
-    await rpc(op.transaction_id,'ignore');
+    await resolveBankSmartItem(item,'ignore',null);
     await refresh();
    },false,'x-circle');
    discard.classList.add('v252-discard');
 
-   if(select.value)showPreview();
+   if(select.value)updateBankPreview();
   }
   paintIcons(panel);
   paintIcons(trigger);
@@ -8306,7 +8491,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
 
 /* --- [v252-cycle-dialog-setup] --- */
-(()=>{const card=document.getElementById('liquidity-compact-card'),host=document.getElementById('liquidity-advisor-content');if(!card||!host)return;const sync=()=>window.__syncLedgerDialogState&&window.__syncLedgerDialogState();const d=document.createElement('dialog');d.id='v252-cycle-dialog';d.className='v252-dialog';d.setAttribute('aria-label','Liquidez y recomendaciones');const h=document.createElement('div');h.className='v252-dialog-head';const title=document.createElement('h2');title.textContent='Liquidez y recomendaciones';const close=document.createElement('button');close.type='button';close.className='v252-close ios-tap';close.innerHTML='<i data-lucide="x" class="w-4 h-4"></i>';close.setAttribute('aria-label','Cerrar');close.onclick=()=>{d.close();sync();};d.addEventListener('close',sync);h.append(title,close);d.append(h,host);document.body.append(d);if(typeof refreshIcons==='function')refreshIcons(h);const b=document.createElement('button');b.type='button';b.id='v252-cycle-summary';b.setAttribute('aria-haspopup','dialog');b.textContent='Ver ciclo bancario';card.append(b);b.onclick=()=>{renderLiquidityAdvisor();d.showModal();sync();if(typeof refreshIcons==='function')refreshIcons(d);};d.addEventListener('click',e=>{if(e.target===d){d.close();sync();}});renderLiquidityAdvisor();})();
+(()=>{const card=document.getElementById('liquidity-compact-card'),host=document.getElementById('liquidity-advisor-content');if(!card||!host)return;const sync=()=>window.__syncLedgerDialogState&&window.__syncLedgerDialogState();const d=document.createElement('dialog');d.id='v252-cycle-dialog';d.className='v252-dialog';d.setAttribute('aria-label','Liquidez y recomendaciones');const h=document.createElement('div');h.className='v252-dialog-head';const title=document.createElement('h2');title.textContent='Liquidez y recomendaciones';const close=document.createElement('button');close.type='button';close.className='v252-close ios-tap';close.innerHTML='<i data-lucide="x" class="w-4 h-4"></i>';close.setAttribute('aria-label','Cerrar');close.onclick=()=>{d.close();sync();};d.addEventListener('close',sync);h.append(title,close);d.append(h,host);document.body.append(d);if(typeof refreshIcons==='function')refreshIcons(h);const b=document.createElement('button');b.type='button';b.id='v252-cycle-summary';b.setAttribute('aria-haspopup','dialog');b.textContent='Ver ciclo bancario';card.append(b);b.onclick=()=>{renderLiquidityAdvisor();d.showModal();sync();if(typeof refreshIcons==='function')refreshIcons(d);if(typeof window.__syncModalViewport==='function')requestAnimationFrame(window.__syncModalViewport);};d.addEventListener('click',e=>{if(e.target===d){d.close();sync();}});renderLiquidityAdvisor();})();
 
 
 /* --- Flush DOM-ready initialization queue in deterministic order --- */
