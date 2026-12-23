@@ -8235,7 +8235,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
  const splitPairs=new Set();
  function pairInboxItems(list){
   const fits=(a,b)=>a.currency==='PEN'&&b.currency==='PEN'&&a.type===b.type&&Math.round(a.amount*100)===Math.round(b.amount*100)&&Math.abs(new Date(a.date)-new Date(b.date))<=30*60000&&!splitPairs.has(a.id+'|'+b.id);
-  const airtm=list.filter(x=>x._airtm),banks=list.filter(x=>!x._airtm&&['BCP','Interbank'].includes(x.source));
+  const airtm=list.filter(x=>x._airtm),banks=list.filter(x=>!x._airtm&&x.source==='Interbank');
   const used=new Set();
   for(const a of airtm){
    const c=banks.filter(b=>fits(a,b));
