@@ -8231,6 +8231,20 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
   };
  }
 
+ /* --- Cruce banco + AirTM (solo soles): mismo importe, mismo sentido, máx. 30 min y una única pareja posible --- */
+ const splitPairs=new Set();
+ function pairInboxItems(list){
+  const fits=(a,b)=>a.currency==='PEN'&&b.currency==='PEN'&&a.type===b.type&&Math.round(a.amount*100)===Math.round(b.amount*100)&&Math.abs(new Date(a.date)-new Date(b.date))<=30*60000&&!splitPairs.has(a.id+'|'+b.id);
+  const airtm=list.filter(x=>x._airtm),banks=list.filter(x=>!x._airtm&&['BCP','Interbank'].includes(x.source));
+  const used=new Set();
+  for(const a of airtm){
+   const c=banks.filter(b=>fits(a,b));
+   if(c.length!==1||airtm.filter(x=>fits(x,c[0])).length!==1)continue;
+   a._pair=c[0];used.add(c[0]);
+  }
+  return list.filter(x=>!used.has(x));
+ }
+
  async function fetchBankSmartInbox(){
   const client=api||window.supabaseClient;
   const {data,error:err}=await client.from('app_config').select('value').eq('key','smart_bank_inbox').maybeSingle();
@@ -8308,8 +8322,9 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
    ...(airtmRes.data||[]).map(normalizeAirtmOp),
    ...(bankInbox.items||[]).map(normalizeBankOp).filter(Boolean)
   ].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  const entries=pairInboxItems(unified);
 
-  const totalPending=unified.length;
+  const totalPending=entries.length;
   const prev=count.textContent;
   count.textContent=totalPending?String(totalPending)+(totalPending>=100?'+':''):'';
   triggerStatus.textContent=totalPending?`${totalPending} ${totalPending===1?'operación pendiente':'operaciones por revisar'}`:'Sin movimientos pendientes';
@@ -8330,7 +8345,39 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
   const idleMap=computeInflowIdleMap();
 
-  for(const item of unified){
+  for(const item of entries){
+   if(item._pair){
+    const op=item._airtm,mate=item._pair,bank=mate.source;
+    const incoming=Number(op.bank_delta)>0;
+    const card=el('div','',body,'sm-entry');
+    card.classList.toggle('sm-incoming',incoming);
+    const topBar=el('div','',card,'v252-entry-top');
+    const badge=el('span','',topBar,'v252-op-pill '+(incoming?'is-in':'is-out'));
+    icon('link',badge,'w-3.5 h-3.5');
+    el('span',`${bank} + AirTM · Coinciden`,badge);
+    el('strong',(incoming?'+':'')+fmt(op.bank_delta,op.currency),card,'v252-op-amount');
+    el('div',`${mate.description} · ${new Date(mate.date).toLocaleString('es-ES',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}`,card,'sm-muted v252-op-meta');
+    const preview=el('div','Consultando previsualización de saldos…',card,'sm-preview');
+    let expected=null;
+    const actions=el('div','',card,'v252-entry-actions');
+    const apply=button('Confirmar las dos',actions,async()=>{
+     if(!expected)return;
+     if(!window.confirm('¿Confirmas que los saldos aún no incluyen este movimiento?'))return;
+     if(typeof window.__lockTodayOpeningBaseline==='function')window.__lockTodayOpeningBaseline();
+     await rpc(op.transaction_id,'apply',bank,expected);
+     await resolveBankSmartItem(mate,'ignore',null);
+     try{await window.syncAllFromCloud(true);}catch(e){console.warn(e);}
+     await refresh();
+    },true,'check');
+    apply.disabled=true;
+    button('No son el mismo',actions,async()=>{splitPairs.add(item.id+'|'+mate.id);await refresh();},false,'x-circle').classList.add('v252-discard');
+    rpc(op.transaction_id,'preview',bank).then(p=>{
+     expected=p.before;
+     preview.textContent=bank+': '+fmt(p.before.bank,op.currency)+' → '+fmt(p.after.bank,op.currency)+'\nAirtm: '+us(p.before.airtm_usdc)+' → '+us(p.after.airtm_usdc);
+     apply.disabled=false;
+    }).catch(e=>{preview.textContent='No se pudo consultar el saldo. '+(e.message||'');});
+    continue;
+   }
    if(item._airtm){
     const op=item._airtm;
     const incoming=Number(op.bank_delta)>0;
