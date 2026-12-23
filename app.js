@@ -8453,7 +8453,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const p=await rpc(op.transaction_id,'preview',bank);
       if(select.value!==bank||token!==seq)return;
       expected=p.before;chosen=bank;
-      preview.textContent=bank+': '+fmt(p.before.bank,op.currency)+' → '+fmt(p.after.bank,op.currency)+'\nAirtm: '+us(p.before.airtm_usdc)+' → '+us(p.after.airtm_usdc)+'\nEquivalente: '+fmt(p.before.airtm_eur,'EUR')+' → '+fmt(p.after.airtm_eur,'EUR')+' (tipo guardado)';
+      const bankLine=p.bank_synced_by_enable_banking
+        ? (bank+': '+fmt(p.before.bank,op.currency)+' (sincronizado vía banco · sin duplicar)')
+        : (bank+': '+fmt(p.before.bank,op.currency)+' → '+fmt(p.after.bank,op.currency));
+      preview.textContent=bankLine+'\nAirtm: '+us(p.before.airtm_usdc)+' → '+us(p.after.airtm_usdc)+'\nEquivalente: '+fmt(p.before.airtm_eur,'EUR')+' → '+fmt(p.after.airtm_eur,'EUR')+' (tipo guardado)';
       apply.disabled=false;
      }catch(e){
       if(token===seq){preview.textContent='No se pudo consultar el saldo. '+(e.message||'');}
@@ -8806,9 +8809,13 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
       const updatedKeys = Object.keys(data.updated_bancos || {});
       const errCount = (data.errors || []).length;
+      const autoApplied = Array.isArray(data.reconciled?.applied) ? data.reconciled.applied : [];
       if (errCount > 0) {
         const errMsg = data.errors[0]?.error || 'Permiso caducado o error del banco';
         showToast(ledgerBankKey || 'Aviso bancario', errMsg, false);
+      } else if (autoApplied.length > 0) {
+        const banksTxt = autoApplied.map((a) => a.bank).join(', ');
+        showToast('Bancos + Airtm al día', `Conciliado automáticamente: ${autoApplied.length} op (${banksTxt}).`, true);
       } else if (updatedKeys.length > 0) {
         showToast(ledgerBankKey || 'Saldos actualizados', `${updatedKeys.join(', ')} al día.`, true);
       }
@@ -8817,6 +8824,24 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     } finally {
       ebState.syncing = false;
       if (icon) icon.classList.remove('animate-spin');
+    }
+  };
+
+  window.reconcileAirtmWithBanks = async function reconcileAirtmWithBanks(silent = true) {
+    try {
+      const data = await callBankApi({ action: 'reconcile_airtm' });
+      const applied = Array.isArray(data?.reconciled?.applied) ? data.reconciled.applied : [];
+      if (applied.length > 0) {
+        await syncAllFromCloud(false);
+        const banksTxt = applied.map((a) => a.bank).join(', ');
+        showToast('Airtm conciliado', `${applied.length} operación(es) aplicadas automáticamente (${banksTxt}).`, true);
+      } else if (!silent) {
+        showToast('Airtm', 'No había operaciones pendientes para conciliar automáticamente.', true);
+      }
+      return data;
+    } catch (err) {
+      if (!silent) showToast('Error al conciliar', err.message || 'Error desconocido', false);
+      return null;
     }
   };
 
@@ -8889,10 +8914,18 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     }
     applyEnableBankingRings();
 
-    // Load status once Supabase session is ready
+    // Load status once Supabase session is ready, and auto-reconcile any pending AirTM emails
     if (supabaseClient?.auth) {
-      supabaseClient.auth.getSession().then(({ data }) => {
-        if (data?.session) window.refreshEnableBankingStatus();
+      supabaseClient.auth.getSession().then(async ({ data }) => {
+        if (!data?.session) return;
+        await window.refreshEnableBankingStatus();
+        const { count: pendCount } = await supabaseClient
+          .from('ledger_airtm_inbox')
+          .select('transaction_id', { count: 'exact', head: true })
+          .eq('status', 'pending');
+        if (pendCount && pendCount > 0) {
+          window.reconcileAirtmWithBanks(true).catch(() => {});
+        }
       }).catch(() => {});
     }
 
