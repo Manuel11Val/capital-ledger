@@ -8316,11 +8316,28 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
  async function refresh(){
   if(!session){login();return;}
-  const [airtmRes,bankInbox]=await Promise.all([
+  let [airtmRes,bankInbox]=await Promise.all([
    api.from('ledger_airtm_inbox').select('transaction_id,received_at,method,currency,bank_delta,usdc_delta').eq('status','pending').order('received_at',{ascending:true}).limit(100),
    fetchBankSmartInbox().catch(e=>{console.warn('smart_bank_inbox:',e);return {items:[],resolvedIds:[]};})
   ]);
   if(airtmRes.error)throw airtmRes.error;
+
+  // Auto-account 100% certain matches (EUR Enable Banking or PEN email pairs) BEFORE showing pending cards
+  if((airtmRes.data||[]).length>0 && typeof window.reconcileAirtmWithBanks==='function' && !refresh._reconciling){
+   refresh._reconciling=true;
+   try{
+    const recon=await window.reconcileAirtmWithBanks(true);
+    if(Array.isArray(recon?.reconciled?.applied) && recon.reconciled.applied.length>0){
+     [airtmRes,bankInbox]=await Promise.all([
+      api.from('ledger_airtm_inbox').select('transaction_id,received_at,method,currency,bank_delta,usdc_delta').eq('status','pending').order('received_at',{ascending:true}).limit(100),
+      fetchBankSmartInbox().catch(e=>{console.warn('smart_bank_inbox:',e);return {items:[],resolvedIds:[]};})
+     ]);
+     if(airtmRes.error)throw airtmRes.error;
+    }
+   }finally{
+    refresh._reconciling=false;
+   }
+  }
 
   const unified=[
    ...(airtmRes.data||[]).map(normalizeAirtmOp),
