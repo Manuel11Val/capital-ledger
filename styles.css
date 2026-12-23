@@ -3866,3 +3866,23 @@ html body dialog.v252-dialog .v252-close svg {
 #smart-movements .v252-retry span{display:none !important}
 #smart-movements .sm-preview{padding:10px 12px !important;margin-bottom:10px !important;text-align:center;white-space:pre-line}
 
+/* --- Enable Banking: subtle per-bank icon ring & inline editor bar --- */
+.bank-mini-logo.eb-ring-connected {
+  box-shadow: 0 0 0 2px #34C759, 0 2px 6px rgba(52, 199, 89, 0.22) !important;
+}
+.bank-mini-logo.eb-ring-disconnected {
+  box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.78), 0 2px 6px rgba(255, 59, 48, 0.14) !important;
+}
+#bank-editor-eb-bar {
+  margin-top: 10px;
+  padding: 8px 11px;
+  border-radius: 14px;
+  background: rgba(142, 142, 147, 0.08);
+  border: 1px solid rgba(142, 142, 147, 0.14);
+}
+.dark #bank-editor-eb-bar {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+

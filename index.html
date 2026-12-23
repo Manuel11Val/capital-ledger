@@ -352,21 +352,11 @@
               <span class="sm:hidden">Bóvedas &amp; Cuentas</span>
               <span class="hidden sm:inline">Bóvedas &amp; Cuentas de Operación</span>
             </h2>
-            <div class="flex items-center gap-1.5 sm:gap-2">
-              <button type="button" onclick="syncEnableBankingBalances()" id="btn-eb-quick-sync" class="ios-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-apple-green/12 text-apple-green border border-apple-green/25 hover:bg-apple-green/20 transition whitespace-nowrap" title="Sincronizar saldos reales desde Enable Banking">
-                <i data-lucide="refresh-cw" id="eb-quick-sync-icon" class="w-3 h-3"></i>
-                <span>Sync Bancos</span>
-              </button>
-              <button type="button" onclick="openEnableBankingModal()" class="ios-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-apple-blue/12 text-apple-blue border border-apple-blue/25 hover:bg-apple-blue/20 transition whitespace-nowrap" title="Conectar o gestionar bancos con Enable Banking">
-                <i data-lucide="landmark" class="w-3 h-3"></i>
-                <span class="hidden xs:inline">Banca Online</span>
-                <span class="xs:hidden">Bancos</span>
-              </button>
-              <span class="hidden md:flex text-[10px] font-medium text-apple-gray-400 whitespace-nowrap items-center gap-1">
-                <i data-lucide="touchpad" class="w-3 h-3 opacity-60"></i>
-                <span>Toca cualquier cuenta para editar</span>
-              </span>
-            </div>
+            <span class="text-[10px] font-medium text-apple-gray-400 whitespace-nowrap flex items-center gap-1">
+              <i data-lucide="touchpad" class="w-3 h-3 opacity-60"></i>
+              <span class="sm:hidden">Toca para editar</span>
+              <span class="hidden sm:inline">Toca cualquier cuenta para editar su saldo</span>
+            </span>
           </div>
 
           <div id="bank-cards-grid" class="grid grid-cols-2 xs:grid-cols-3 ipad:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
@@ -1113,6 +1103,9 @@
           </div>
         </div>
 
+        <!-- Subtle per-bank Enable Banking sync bar (only shown for supported EUR banks) -->
+        <div id="bank-editor-eb-bar" class="hidden"></div>
+
         <div class="bank-editor-actions">
           <button type="button" onclick="closeModal('modal-quick-balance')" class="bank-editor-cancel ios-tap">
             Cancelar
@@ -1740,11 +1733,6 @@
       </div>
 
       <div class="space-y-2.5">
-        <button onclick="closeModal('modal-cloud-settings'); openEnableBankingModal();" class="ios-tap w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-apple-green/15 text-apple-green border border-apple-green/25 flex items-center justify-center gap-2">
-          <i data-lucide="landmark" class="w-4 h-4"></i>
-          <span>Banca Online (Enable Banking)</span>
-        </button>
-
         <button onclick="syncAllFromCloud(true)" class="ios-tap w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-apple-blue text-white shadow-ios-sm flex items-center justify-center gap-2">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           <span>Sincronizar Ahora</span>
@@ -1760,58 +1748,6 @@
           <i data-lucide="download" class="w-4 h-4"></i>
           <span>Descargar Respaldo JSON</span>
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: ENABLE BANKING (BANCA ONLINE) -->
-  <div id="modal-enable-banking" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/50 backdrop-blur-md hidden transition-opacity">
-    <div class="apple-card rounded-3xl w-full max-w-xl max-h-[88vh] flex flex-col p-5 sm:p-6 shadow-ios-sheet">
-      <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4 shrink-0">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-2xl bg-apple-blue/15 text-apple-blue flex items-center justify-center">
-            <i data-lucide="landmark" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Banca Online</h3>
-              <span id="eb-connected-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-gray-200/80 dark:bg-apple-gray-800 text-apple-gray-500">0 conectados</span>
-            </div>
-            <p class="text-[11px] text-apple-gray-400">Sincronización directa vía Enable Banking (PSD2)</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeModal('modal-enable-banking')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="flex items-center gap-2 mb-4 shrink-0">
-        <button type="button" onclick="syncEnableBankingBalances()" id="btn-eb-modal-sync" class="ios-tap flex-1 py-2.5 px-4 rounded-xl text-xs font-bold bg-apple-blue text-white shadow-ios-sm flex items-center justify-center gap-2">
-          <i data-lucide="refresh-cw" id="eb-modal-sync-icon" class="w-4 h-4"></i>
-          <span>Sincronizar Saldos Ahora</span>
-        </button>
-        <button type="button" onclick="refreshEnableBankingStatus(true)" class="ios-tap py-2.5 px-3.5 rounded-xl text-xs font-semibold bg-apple-gray-200/80 dark:bg-apple-gray-800/80 text-apple-gray-700 dark:text-apple-gray-200 flex items-center justify-center gap-1.5" title="Verificar conexión con Enable Banking API">
-          <i data-lucide="activity" class="w-4 h-4"></i>
-          <span>Test API</span>
-        </button>
-      </div>
-
-      <div id="eb-status-banner" class="hidden mb-3 px-3.5 py-2.5 rounded-2xl text-xs font-medium border"></div>
-
-      <div class="overflow-y-auto pr-1 space-y-4 flex-1">
-        <div>
-          <p class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-2">Bancos EUR de Capital &amp; Ledger</p>
-          <div id="eb-banks-list" class="space-y-2">
-            <!-- Populated dynamically -->
-          </div>
-        </div>
-
-        <div id="eb-accounts-section" class="hidden pt-2 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-2">Sub-cuentas detectadas (incluir en saldo)</p>
-          <div id="eb-accounts-list" class="space-y-2">
-            <!-- Populated dynamically -->
-          </div>
-        </div>
       </div>
     </div>
   </div>
