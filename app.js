@@ -8343,7 +8343,16 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
    ...(airtmRes.data||[]).map(normalizeAirtmOp),
    ...(bankInbox.items||[]).map(normalizeBankOp).filter(Boolean)
   ].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-  const entries=pairInboxItems(unified);
+  const GRACE_MS=5*60*1000;
+  const nowMs=Date.now();
+  const entries=pairInboxItems(unified).filter(item=>{
+   // Give standalone BCP/Interbank emails at least 5 minutes for the matching AirTM email to arrive & auto-reconcile
+   if(!item._airtm && !item._pair && ['BCP','Interbank'].includes(item.source)){
+    const t=new Date(item.date).getTime();
+    if(Number.isFinite(t) && (nowMs-t)>=0 && (nowMs-t)<GRACE_MS) return false;
+   }
+   return true;
+  });
 
   const totalPending=entries.length;
   const prev=count.textContent;
