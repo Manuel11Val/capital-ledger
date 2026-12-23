@@ -133,7 +133,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     const SUPABASE_KEY = "sb_publishable_Yw2-jhL-kTAjduVe3EV5qQ_-NbUxQsB";
     
     const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'capital-ledger-smart-auth-v25', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } })
       : null;
 
     const LOCAL_STORAGE_BACKUP = 'CAPITAL_LEDGER_APPLE_LOCAL_FALLBACK_V8';
@@ -142,61 +142,26 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       fxRates: { PEN: 3.88, USD: 1.08, lastUpdated: 'En vivo' },
       cycleStartDay: 15,
       cycleBudgets: { '2026-09': 600.00, '2026-10': 600.00 },
-      acciones: 300.00,
-      accionesLog: [
-        { id: 'acc_init', date: '2026-09-01', type: 'APORTE', amount: 300.00, concept: 'Saldo inicial consolidado en cartera', balanceAfter: 300.00 }
-      ],
-      capitalSolesMadre: 1365.00,
-      capitalMadreLog: [
-        { id: 'cml_init', date: '2026-09-01', type: 'APORTE', amount: 1365.00, concept: 'Fondo base de capital madre en soles', balanceAfter: 1365.00 }
-      ],
-      bcp: { pen: 1240.50, usd: 0.00, cutDay: 20 },
+      acciones: 0,
+      accionesLog: [],
+      capitalSolesMadre: 0,
+      capitalMadreLog: [],
+      bcp: { pen: 0, usd: 0.00, cutDay: 20 },
       bancos: {
-        'Airtm': 920.00, 'N26': 137.00, 'Openbank': 0.00, 'BBVA': 5.00, 'Imagin': 83.00, 'Santander': 202.00,
-        'Bunq': 8.00, 'Trade': 58.00, 'Wise': 193.00, 'ING': 316.00, 'Vivid': 30.00,
-        'Sabadell': 0.00, 'Monzo': 0.00, 'BCP': 314.00, 'Interbank': 401.00
+        'Airtm': 0.00, 'N26': 0.00, 'Openbank': 0.00, 'BBVA': 0.00, 'Imagin': 0.00, 'Santander': 0.00,
+        'Bunq': 0.00, 'Trade': 0.00, 'Wise': 0.00, 'ING': 0.00, 'Vivid': 0.00,
+        'Sabadell': 0.00, 'Monzo': 0.00, 'BCP': 0.00, 'Interbank': 0.00
       },
       personalBudget: 600.00,
       personalCategoryBudgets: {},
       personalCategoryBudgetsByCycle: {},
       // Gastos fijos base mensuales con Alquiler y suscripciones
-      personalFixedExpenses: [
-        { id: 100, concept: 'Alquiler', amount: 250.00, chargeDay: 1, bank: 'N26' },
-        { id: 101, concept: 'Suscripciones / iCloud', amount: 2.99, chargeDay: 5, bank: 'N26' },
-        { id: 102, concept: 'Gimnasio / Cuota', amount: 35.00, chargeDay: 1, bank: 'N26' }
-      ],
+      personalFixedExpenses: [],
       // Registro de cheques de pago por ciclo: { [cycleKey]: { [fixedId]: { paid: bool, paidAt: date, bank: string } } }
       fixedExpensesCycleState: {},
-      personalExpenses: [
-        { id: 'g_149', date: '2026-09-25', amount: 12.00, concept: 'Alimentación', bank: 'Imagin' },
-        { id: 'g_148', date: '2026-09-24', amount: 30.00, concept: 'Compras y Caprichos', bank: 'N26' },
-        { id: 'g_147', date: '2026-09-24', amount: 12.50, concept: 'Alimentación', bank: 'N26' }
-      ],
-      loans: [
-        { id: 'p_98', date: '2026-09-25', person: 'Amor', notes: 'HAMBURGUESA', type: 'YO_PRESTE', currency: 'EUR', amount: 12.00, lockedRate: 1 },
-        { id: 'p_97', date: '2026-09-25', person: 'Amor', notes: 'PAGO', type: 'YO_PAGUE', currency: 'EUR', amount: 105.00, lockedRate: 1 },
-        { id: 'p_68', date: '2026-09-02', person: 'Kily', notes: 'Monitor', type: 'YO_PRESTE', currency: 'EUR', amount: 170.00, lockedRate: 1 }
-      ],
-      arqueoHistory: [
-        {
-          id: 'arq_522',
-          timestamp: '2026-09-26 00:07:36',
-          capitalTotal: 3623.47,
-          dif: 316.67,
-          gastosDia: 0.00,
-          profitHoy: 316.67,
-          fxPen: 3.88,
-          fxUsd: 1.08,
-          bancos: {
-            'Airtm': 920.0, 'N26': 137.0, 'Openbank': 0.0, 'BBVA': 5.0, 'Imagin': 83.0, 'Santander': 202.0,
-            'Bunq': 8.0, 'Trade': 58.0, 'Wise': 193.0, 'ING': 316.0, 'Vivid': 30.0,
-            'Sabadell': 0.0, 'Monzo': 0.0, 'BCP': 314.0, 'Interbank': 401.0
-          },
-          porCobrarEur: 1539.62,
-          accionesEur: 300.0,
-          capitalSolesMadre: 1365.0
-        }
-      ]
+      personalExpenses: [],
+      loans: [],
+      arqueoHistory: []
     };
 
     let state = JSON.parse(JSON.stringify(DEFAULT_SEED));
@@ -654,6 +619,78 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       } catch (e) {
         console.warn("No se pudo guardar la configuración en la nube:", e);
       }
+    }
+
+    /* --- Acceso: sesión de Supabase + bloqueo opcional con Face ID en este dispositivo --- */
+    const FACE_ID_KEY = 'CAPITAL_LEDGER_FACEID_V1';
+
+    async function ledgerAuthGate(onReady) {
+      const gate = document.createElement('div');
+      gate.id = 'ledger-auth-gate';
+      gate.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px';
+      document.body.append(gate);
+      const field = 'width:100%;padding:12px;border-radius:12px;border:1px solid #3a3a3c;background:#1c1c1e;color:#fff;font-size:16px';
+      const primary = 'width:100%;padding:12px;border-radius:12px;background:#007aff;color:#fff;font-weight:700';
+      const screen = (html) => { gate.innerHTML = '<form style="width:100%;max-width:320px;display:grid;gap:12px;text-align:center"><h2 style="font-size:20px;font-weight:800">Capital Ledger</h2>' + html + '<p data-msg style="color:#ff453a;font-size:13px"></p></form>'; return gate.firstChild; };
+      const say = (t) => { const m = gate.querySelector('[data-msg]'); if (m) m.textContent = t; };
+      const enter = () => { gate.remove(); onReady(); };
+
+      if (!supabaseClient) { screen('<p>No se pudo conectar. Revisa tu conexión y recarga.</p>'); return; }
+
+      const { data } = await supabaseClient.auth.getSession();
+      if (!data.session) {
+        const form = screen('<input name="email" type="email" placeholder="Correo de acceso" autocomplete="username" required style="' + field + '"><input name="password" type="password" placeholder="Contraseña" autocomplete="current-password" required style="' + field + '"><button style="' + primary + '">Entrar</button>');
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const { error } = await supabaseClient.auth.signInWithPassword({ email: form.email.value, password: form.password.value });
+          if (error) { say('No se pudo iniciar sesión. Revisa el correo y la contraseña.'); return; }
+          // Recarga para que todos los módulos arranquen con la sesión iniciada.
+          location.reload();
+        };
+        return;
+      }
+
+      const available = window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false);
+      const isPhone = /iPhone|iPad/.test(navigator.userAgent);
+      let saved = null;
+      try { saved = localStorage.getItem(FACE_ID_KEY); } catch (_) {}
+      if (!available || !isPhone || saved === 'no') { enter(); return; }
+
+      const random = () => crypto.getRandomValues(new Uint8Array(32));
+      if (saved) {
+        const form = screen('<button style="' + primary + '">Desbloquear con Face ID</button><button type="button" data-out style="color:#8e8e93">Usar contraseña</button>');
+        const unlock = async () => {
+          try {
+            const id = Uint8Array.from(atob(saved), c => c.charCodeAt(0));
+            await navigator.credentials.get({ publicKey: { challenge: random(), allowCredentials: [{ type: 'public-key', id }], userVerification: 'required' } });
+            enter();
+          } catch (_) { say('Face ID cancelado. Vuelve a intentarlo.'); }
+        };
+        form.onsubmit = (e) => { e.preventDefault(); unlock(); };
+        form.querySelector('[data-out]').onclick = async () => {
+          try { localStorage.removeItem(FACE_ID_KEY); } catch (_) {}
+          await supabaseClient.auth.signOut({ scope: 'local' });
+          location.reload();
+        };
+        unlock();
+        return;
+      }
+
+      const form = screen('<p style="font-size:14px">¿Abrir la app con Face ID en este dispositivo?</p><button style="' + primary + '">Activar Face ID</button><button type="button" data-skip style="color:#8e8e93">Ahora no</button>');
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          const cred = await navigator.credentials.create({ publicKey: {
+            challenge: random(), rp: { name: 'Capital Ledger' },
+            user: { id: random(), name: data.session.user.email, displayName: 'Capital Ledger' },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }
+          } });
+          localStorage.setItem(FACE_ID_KEY, btoa(String.fromCharCode(...new Uint8Array(cred.rawId))));
+          enter();
+        } catch (_) { say('No se pudo activar Face ID.'); }
+      };
+      form.querySelector('[data-skip]').onclick = () => { try { localStorage.setItem(FACE_ID_KEY, 'no'); } catch (_) {} enter(); };
     }
 
     function setupSupabaseRealtime() {
@@ -5908,7 +5945,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       };
 
       requestAnimationFrame(() => {
-        setTimeout(startBackgroundWork, document.documentElement.classList.contains('ios-standalone') ? 220 : 40);
+        setTimeout(() => ledgerAuthGate(startBackgroundWork), document.documentElement.classList.contains('ios-standalone') ? 220 : 40);
       });
     });
 
@@ -7985,7 +8022,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 /* --- [v25-smart-movements-logic] --- */
 (()=>{
  const grid=document.getElementById('bank-cards-grid'); if(!grid||!window.supabase)return;
- const api=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'capital-ledger-smart-auth-v25',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+ const api=supabaseClient;
  const syncDialogBody=()=>document.body.classList.toggle('dialog-modal-open',Boolean(document.querySelector('dialog[open]')));
  window.__syncLedgerDialogState=syncDialogBody;
  const paintIcons=root=>{if(typeof refreshIcons==='function')refreshIcons(root);else if(window.lucide&&typeof window.lucide.createIcons==='function')window.lucide.createIcons();};
@@ -8289,7 +8326,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
   const sumEl=el('summary','',settings);
   icon('user-check',sumEl,'w-3.5 h-3.5');
   el('span','Cuenta',sumEl);
-  button('Cerrar sesión',settings,async()=>{await api.auth.signOut();session=null;login();},false,'log-out');
+  button('Cerrar sesión',settings,async()=>{await api.auth.signOut();location.reload();},false,'log-out');
 
   const idleMap=computeInflowIdleMap();
 
