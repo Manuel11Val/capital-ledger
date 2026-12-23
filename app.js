@@ -8578,6 +8578,331 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 (()=>{const card=document.getElementById('liquidity-compact-card'),host=document.getElementById('liquidity-advisor-content');if(!card||!host)return;const sync=()=>window.__syncLedgerDialogState&&window.__syncLedgerDialogState();const d=document.createElement('dialog');d.id='v252-cycle-dialog';d.className='v252-dialog';d.setAttribute('aria-label','Liquidez y recomendaciones');const h=document.createElement('div');h.className='v252-dialog-head';const title=document.createElement('h2');title.textContent='Liquidez y recomendaciones';const close=document.createElement('button');close.type='button';close.className='v252-close ios-tap';close.innerHTML='<i data-lucide="x" class="w-4 h-4"></i>';close.setAttribute('aria-label','Cerrar');close.onclick=()=>{d.close();sync();};d.addEventListener('close',sync);h.append(title,close);d.append(h,host);document.body.append(d);if(typeof refreshIcons==='function')refreshIcons(h);const b=document.createElement('button');b.type='button';b.id='v252-cycle-summary';b.setAttribute('aria-haspopup','dialog');b.textContent='Ver ciclo bancario';card.append(b);b.onclick=()=>{renderLiquidityAdvisor();d.showModal();sync();if(typeof refreshIcons==='function')refreshIcons(d);if(typeof window.__syncModalViewport==='function')requestAnimationFrame(window.__syncModalViewport);};d.addEventListener('click',e=>{if(e.target===d){d.close();sync();}});renderLiquidityAdvisor();})();
 
 
+/* --- [enable-banking-integration-v1] --- */
+(function initEnableBankingModule() {
+  const BANK_API_URL = `${SUPABASE_URL}/functions/v1/bank-api`;
+  const EB_BANK_MAP = [
+    { key: 'N26', label: 'N26', aspsp: 'N26', country: 'ES' },
+    { key: 'Openbank', label: 'Openbank', aspsp: 'Openbank', country: 'ES' },
+    { key: 'BBVA', label: 'BBVA', aspsp: 'BBVA', country: 'ES' },
+    { key: 'Imagin', label: 'imagin', aspsp: 'imagin', country: 'ES' },
+    { key: 'Santander', label: 'Banco Santander', aspsp: 'Banco Santander', country: 'ES' },
+    { key: 'Bunq', label: 'bunq', aspsp: 'bunq', country: 'ES' },
+    { key: 'Trade', label: 'Trade Republic', aspsp: 'Trade Republic', country: 'ES' },
+    { key: 'Wise', label: 'Wise', aspsp: 'Wise', country: 'ES' },
+    { key: 'ING', label: 'ING', aspsp: 'ING', country: 'ES' },
+    { key: 'Sabadell', label: 'Banco de Sabadell', aspsp: 'Banco de Sabadell', country: 'ES' },
+    { key: 'Monzo', label: 'Monzo', aspsp: 'Monzo', country: 'ES' }
+  ];
+
+  let ebState = { sessions: [], accounts: [], loading: false };
+
+  async function callBankApi(payload) {
+    if (!supabaseClient) throw new Error('Supabase no está disponible.');
+    const { data: sessData } = await supabaseClient.auth.getSession();
+    const token = sessData?.session?.access_token;
+    if (!token) throw new Error('Inicia sesión primero para usar Banca Online.');
+
+    const res = await fetch(BANK_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+        'apikey': SUPABASE_KEY
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || `Error HTTP ${res.status}`);
+    }
+    return data;
+  }
+
+  function setBanner(type, message) {
+    const el = document.getElementById('eb-status-banner');
+    if (!el) return;
+    if (!message) {
+      el.classList.add('hidden');
+      el.textContent = '';
+      return;
+    }
+    el.classList.remove('hidden');
+    if (type === 'success') {
+      el.className = 'mb-3 px-3.5 py-2.5 rounded-2xl text-xs font-medium border bg-apple-green/10 text-apple-green border-apple-green/25';
+    } else if (type === 'error') {
+      el.className = 'mb-3 px-3.5 py-2.5 rounded-2xl text-xs font-medium border bg-apple-red/10 text-apple-red border-apple-red/25';
+    } else {
+      el.className = 'mb-3 px-3.5 py-2.5 rounded-2xl text-xs font-medium border bg-apple-blue/10 text-apple-blue border-apple-blue/25';
+    }
+    el.textContent = message;
+  }
+
+  function formatShortDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+  }
+
+  function renderEnableBankingModal() {
+    const listEl = document.getElementById('eb-banks-list');
+    const accSec = document.getElementById('eb-accounts-section');
+    const accList = document.getElementById('eb-accounts-list');
+    const pill = document.getElementById('eb-connected-pill');
+    if (!listEl) return;
+
+    const sessionByKey = new Map();
+    let activeCount = 0;
+    for (const s of ebState.sessions || []) {
+      if (s.ledger_bank_key && !sessionByKey.has(s.ledger_bank_key)) {
+        sessionByKey.set(s.ledger_bank_key, s);
+      }
+      if (s.status === 'AUTHORIZED') activeCount++;
+    }
+
+    if (pill) {
+      pill.textContent = `${activeCount} conectado${activeCount === 1 ? '' : 's'}`;
+      pill.className = activeCount > 0
+        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-green/15 text-apple-green'
+        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-gray-200/80 dark:bg-apple-gray-800 text-apple-gray-500';
+    }
+
+    const accountsBySession = new Map();
+    for (const a of ebState.accounts || []) {
+      if (!accountsBySession.has(a.session_id)) accountsBySession.set(a.session_id, []);
+      accountsBySession.get(a.session_id).push(a);
+    }
+
+    listEl.innerHTML = EB_BANK_MAP.map((item) => {
+      const sess = sessionByKey.get(item.key);
+      const isAuth = sess && sess.status === 'AUTHORIZED';
+      const isExpired = sess && sess.status === 'EXPIRED';
+      const sessAccounts = sess ? (accountsBySession.get(sess.session_id) || []) : [];
+      const summed = sessAccounts
+        .filter((a) => a.include_in_balance && a.last_balance !== null && a.last_balance !== undefined)
+        .reduce((acc, a) => acc + Number(a.last_balance || 0), 0);
+
+      let badgeHtml = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-apple-gray-200/70 dark:bg-apple-gray-800 text-apple-gray-500">Sin conectar</span>`;
+      let subText = `ASPSP: ${escapeHTML(item.aspsp)} (${item.country})`;
+
+      if (isAuth) {
+        badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-green/15 text-apple-green">Activo${sess.valid_until ? ' · hasta ' + formatShortDate(sess.valid_until) : ''}</span>`;
+        subText = sessAccounts.length > 0
+          ? `${sessAccounts.length} cta${sessAccounts.length === 1 ? '' : 's'} · ${formatEUR(summed)}${sess.last_synced_at ? ' · sync ' + formatShortDate(sess.last_synced_at) : ''}`
+          : 'Conectado · pulsa Sincronizar';
+      } else if (isExpired) {
+        badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-orange/15 text-apple-orange">Caducado</span>`;
+        subText = sess.last_error ? escapeHTML(String(sess.last_error).slice(0, 70)) : 'Necesita reautorización';
+      }
+
+      const disconnectBtn = sess
+        ? `<button type="button" onclick="disconnectEnableBankingSession('${escapeHTML(sess.session_id)}', '${escapeHTML(item.label)}')" class="ios-tap p-1.5 rounded-xl text-apple-gray-400 hover:text-apple-red hover:bg-apple-red/10 transition" title="Desconectar ${escapeHTML(item.label)}"><i data-lucide="unlink" class="w-3.5 h-3.5"></i></button>`
+        : '';
+
+      return `
+        <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl border border-apple-gray-200/70 dark:border-apple-gray-700/60 bg-apple-gray-50/70 dark:bg-apple-gray-800/40">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold text-apple-gray-900 dark:text-white">${escapeHTML(item.label)}</span>
+              ${badgeHtml}
+            </div>
+            <p class="text-[10px] text-apple-gray-500 dark:text-apple-gray-400 truncate mt-0.5">${subText}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${disconnectBtn}
+            <button type="button" onclick="startEnableBankingAuth('${escapeHTML(item.key)}')" class="ios-tap px-3 py-1.5 rounded-xl text-[11px] font-bold ${isAuth ? 'bg-apple-gray-200/80 dark:bg-apple-gray-700 text-apple-gray-800 dark:text-white' : 'bg-apple-blue text-white shadow-ios-sm'}">
+              ${isAuth ? 'Renovar' : 'Conectar'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const activeSessionIds = new Set((ebState.sessions || []).filter((s) => s.status === 'AUTHORIZED').map((s) => s.session_id));
+    const visibleAccounts = (ebState.accounts || []).filter((a) => activeSessionIds.has(a.session_id));
+
+    if (accSec && accList) {
+      if (visibleAccounts.length > 0) {
+        accSec.classList.remove('hidden');
+        accList.innerHTML = visibleAccounts.map((a) => {
+          const checked = a.include_in_balance ? 'checked' : '';
+          const bal = a.last_balance !== null && a.last_balance !== undefined ? formatEUR(a.last_balance) : '—';
+          return `
+            <label class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-apple-gray-200/60 dark:border-apple-gray-700/50 bg-white/60 dark:bg-apple-gray-800/30 cursor-pointer">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input type="checkbox" ${checked} onchange="toggleEnableBankingAccount('${escapeHTML(a.account_uid)}', this.checked)" class="rounded border-apple-gray-300 text-apple-blue focus:ring-apple-blue">
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-apple-gray-900 dark:text-white truncate">${escapeHTML(a.ledger_bank_key || a.aspsp_name)} · ${escapeHTML(a.account_name || a.iban || a.account_uid.slice(0, 8))}</p>
+                  <p class="text-[10px] font-mono text-apple-gray-400 truncate">${escapeHTML(a.iban || a.account_uid)}</p>
+                </div>
+              </div>
+              <span class="text-xs font-mono font-bold text-apple-gray-900 dark:text-white shrink-0">${bal}</span>
+            </label>
+          `;
+        }).join('');
+      } else {
+        accSec.classList.add('hidden');
+        accList.innerHTML = '';
+      }
+    }
+
+    refreshIcons(document.getElementById('modal-enable-banking'));
+  }
+
+  window.openEnableBankingModal = async function openEnableBankingModal() {
+    setBanner(null, '');
+    openModal('modal-enable-banking');
+    renderEnableBankingModal();
+    await window.refreshEnableBankingStatus(false);
+  };
+
+  window.refreshEnableBankingStatus = async function refreshEnableBankingStatus(checkApi = false) {
+    try {
+      const data = await callBankApi({ action: 'status', check_api: !!checkApi });
+      ebState.sessions = data.sessions || [];
+      ebState.accounts = data.accounts || [];
+      renderEnableBankingModal();
+      if (checkApi && data.api_status) {
+        if (data.api_status.ok) {
+          const appName = data.api_status.data?.name || 'Capital & Ledger';
+          const env = data.api_status.data?.environment || 'PRODUCTION';
+          setBanner('success', `Conexión API OK: ${appName} (${env})`);
+        } else {
+          setBanner('error', `Error API Enable Banking (HTTP ${data.api_status.status}): revisa tus secrets en Supabase.`);
+        }
+      }
+    } catch (err) {
+      setBanner('error', err.message || 'No se pudo consultar el estado de Banca Online.');
+    }
+  };
+
+  window.startEnableBankingAuth = async function startEnableBankingAuth(ledgerBankKey) {
+    const bank = EB_BANK_MAP.find((b) => b.key === ledgerBankKey);
+    if (!bank) return;
+    try {
+      setBanner('info', `Iniciando autorización con ${bank.label}...`);
+      const returnUrl = `${window.location.origin}${window.location.pathname}`;
+      const data = await callBankApi({
+        action: 'start_auth',
+        aspsp_name: bank.aspsp,
+        aspsp_country: bank.country,
+        ledger_bank_key: bank.key,
+        return_url: returnUrl
+      });
+      if (!data?.url) throw new Error('Enable Banking no devolvió URL de autorización.');
+      window.location.href = data.url;
+    } catch (err) {
+      setBanner('error', `No se pudo iniciar ${bank.label}: ${err.message}`);
+      showToast('Error al conectar', err.message, false);
+    }
+  };
+
+  window.syncEnableBankingBalances = async function syncEnableBankingBalances(ledgerBankKey = null) {
+    const qIcon = document.getElementById('eb-quick-sync-icon');
+    const mIcon = document.getElementById('eb-modal-sync-icon');
+    if (qIcon) qIcon.classList.add('animate-spin');
+    if (mIcon) mIcon.classList.add('animate-spin');
+    try {
+      setBanner('info', 'Consultando saldos en tiempo real...');
+      const data = await callBankApi({
+        action: 'sync_balances',
+        ledger_bank_key: ledgerBankKey || undefined
+      });
+      const updatedKeys = Object.keys(data.updated_bancos || {});
+      const errCount = (data.errors || []).length;
+
+      await syncAllFromCloud(true);
+      await window.refreshEnableBankingStatus(false);
+
+      if (updatedKeys.length === 0 && errCount === 0) {
+        const msg = data.message || 'No hay bancos conectados todavía. Pulsa "Banca Online" para conectar tu primer banco.';
+        setBanner('info', msg);
+        showToast('Banca Online', msg, false);
+      } else if (errCount > 0) {
+        const errNames = (data.errors || []).map((e) => e.ledger_bank_key || e.aspsp_name).join(', ');
+        const msg = `Sincronizados ${data.synced_count} cuenta(s). Con aviso: ${errNames}.`;
+        setBanner('error', msg);
+        showToast('Sincronización parcial', msg, false);
+      } else {
+        const msg = `Saldos actualizados (${updatedKeys.join(', ')}).`;
+        setBanner('success', msg);
+        showToast('Bancos sincronizados', msg, true);
+      }
+    } catch (err) {
+      setBanner('error', err.message || 'Error al sincronizar saldos.');
+      showToast('Error al sincronizar', err.message || 'Error desconocido', false);
+    } finally {
+      if (qIcon) qIcon.classList.remove('animate-spin');
+      if (mIcon) mIcon.classList.remove('animate-spin');
+    }
+  };
+
+  window.toggleEnableBankingAccount = async function toggleEnableBankingAccount(accountUid, includeInBalance) {
+    try {
+      await callBankApi({
+        action: 'toggle_account',
+        account_uid: accountUid,
+        include_in_balance: !!includeInBalance
+      });
+      await syncAllFromCloud(false);
+      await window.refreshEnableBankingStatus(false);
+      showToast('Cuenta actualizada', includeInBalance ? 'Se incluirá en el saldo.' : 'Excluida del saldo.', true);
+    } catch (err) {
+      showToast('Error', err.message, false);
+    }
+  };
+
+  window.disconnectEnableBankingSession = async function disconnectEnableBankingSession(sessionId, bankName) {
+    if (!window.confirm(`¿Desconectar ${bankName} de Enable Banking?`)) return;
+    try {
+      await callBankApi({ action: 'disconnect_session', session_id: sessionId });
+      await window.refreshEnableBankingStatus(false);
+      showToast('Banco desconectado', `${bankName} se desconectó correctamente.`, true);
+    } catch (err) {
+      showToast('Error', err.message, false);
+    }
+  };
+
+  __onLedgerDOMReady(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const connected = params.get('bank_connected');
+      const bankAccounts = params.get('bank_accounts');
+      const bankError = params.get('bank_error');
+      const bankErrorDesc = params.get('bank_error_description');
+      if (!connected && !bankError) return;
+
+      // Clean URL query params so reload doesn't repeat the toast
+      const cleanUrl = `${window.location.origin}${window.location.pathname}${window.location.hash || ''}`;
+      window.history.replaceState({}, document.title, cleanUrl);
+
+      if (connected) {
+        setTimeout(() => {
+          syncAllFromCloud(true).catch(() => {});
+          showToast(
+            `${connected} conectado`,
+            `Se vincularon ${bankAccounts || 1} cuenta(s) y se sincronizó el saldo.`,
+            true
+          );
+        }, 700);
+      } else if (bankError) {
+        setTimeout(() => {
+          showToast(
+            'Autorización bancaria cancelada',
+            bankErrorDesc || bankError,
+            false
+          );
+        }, 700);
+      }
+    } catch (e) {
+      console.warn('Enable Banking callback handler error:', e);
+    }
+  });
+})();
+
+
 /* --- Flush DOM-ready initialization queue in deterministic order --- */
 (function __flushLedgerDOMReady() {
   const runAll = () => {
