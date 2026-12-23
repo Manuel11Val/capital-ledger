@@ -8218,15 +8218,19 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
   const currency=String(raw.currency||'').toUpperCase();
   if(!id||!(amount>0)||!['EUR','PEN'].includes(currency))return null;
   if(raw.status&&raw.status!=='pending')return null;
+  const src=String(raw.source||'Banco').trim();
+  const acc=String(raw.account||src||'Cuenta').trim();
+  const desc=String(raw.description||'Movimiento bancario').trim();
+  if(src==='BCP'&&/tarjeta\s+de\s+cr[eé]dito|tarjeta\s+cr[eé]dito|consumo\s+con\s+tarjeta|compra\s+con\s+tarjeta|gasto\s+de\s+tarjeta/i.test(`${acc} ${desc}`))return null;
   return {
    id:id,
-   source:String(raw.source||'Banco').trim(),
-   account:String(raw.account||raw.source||'Cuenta').trim(),
+   source:src,
+   account:acc,
    type:raw.type==='in'?'in':'out',
    amount:Number(amount.toFixed(2)),
    currency:currency,
    date:raw.date||new Date().toISOString(),
-   description:String(raw.description||'Movimiento bancario').trim(),
+   description:desc,
    status:'pending'
   };
  }
@@ -8235,7 +8239,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
  const splitPairs=new Set();
  function pairInboxItems(list){
   const fits=(a,b)=>a.currency==='PEN'&&b.currency==='PEN'&&a.type===b.type&&Math.round(a.amount*100)===Math.round(b.amount*100)&&Math.abs(new Date(a.date)-new Date(b.date))<=30*60000&&!splitPairs.has(a.id+'|'+b.id);
-  const airtm=list.filter(x=>x._airtm),banks=list.filter(x=>!x._airtm&&x.source==='Interbank');
+  const airtm=list.filter(x=>x._airtm),banks=list.filter(x=>!x._airtm&&['BCP','Interbank'].includes(x.source));
   const used=new Set();
   for(const a of airtm){
    const c=banks.filter(b=>fits(a,b));
