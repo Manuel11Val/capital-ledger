@@ -3885,4 +3885,147 @@ html body dialog.v252-dialog .v252-close svg {
   border-color: rgba(255, 255, 255, 0.08);
 }
 
+/* --- Cupertino Brand Popover Menu --- */
+.brand-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 248px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.22), 0 4px 12px rgba(0, 0, 0, 0.06);
+  z-index: 60;
+  transform-origin: top left;
+  animation: brandPopoverIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dark .brand-dropdown-menu {
+  background: rgba(28, 28, 30, 0.92);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 56px -12px rgba(0, 0, 0, 0.65);
+}
+@keyframes brandPopoverIn {
+  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.brand-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 13px;
+  transition: background-color 0.15s ease;
+}
+.brand-menu-item:hover {
+  background: rgba(0, 0, 0, 0.045);
+}
+.dark .brand-menu-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.brand-menu-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* --- iOS Pull-to-Refresh Pill --- */
+.ios-ptr-pill {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 64px);
+  left: 50%;
+  transform: translate3d(-50%, -28px, 0) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #1C1C1E;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.18);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.dark .ios-ptr-pill {
+  color: #F5F5F7;
+  background: rgba(34, 34, 38, 0.92);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.55);
+}
+.ios-ptr-pill.is-dragging {
+  transition: none;
+}
+.ios-ptr-pill.is-ready .ios-ptr-icon-wrap {
+  background: rgba(52, 199, 89, 0.16);
+  color: #34C759;
+}
+.ios-ptr-pill.is-refreshing {
+  opacity: 1;
+  transform: translate3d(-50%, 6px, 0) scale(1);
+}
+.ios-ptr-icon-wrap {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 122, 255, 0.14);
+  color: #007AFF;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+/* --- Apple Music-style Tab Transitions & Icon Pop --- */
+.ios-bottom-tab-indicator {
+  transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1), width 0.36s cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+.ios-bottom-tab.active svg,
+.ios-bottom-tab.active i {
+  animation: appleTabIconPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes appleTabIconPop {
+  0% { transform: scale(0.86); }
+  55% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+@keyframes appleTabEnterRight {
+  from { opacity: 0; transform: translate3d(14px, 0, 0) scale(0.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes appleTabEnterLeft {
+  from { opacity: 0; transform: translate3d(-14px, 0, 0) scale(0.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.tab-view-enter-right {
+  animation: appleTabEnterRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+.tab-view-enter-left {
+  animation: appleTabEnterLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-view-enter-right,
+  .tab-view-enter-left,
+  .ios-bottom-tab.active svg,
+  .ios-bottom-tab.active i {
+    animation: none !important;
+  }
+}
+
+
 

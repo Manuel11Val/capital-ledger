@@ -633,7 +633,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const primary = 'width:100%;padding:12px;border-radius:12px;background:#007aff;color:#fff;font-weight:700';
       const screen = (html) => { gate.innerHTML = '<form style="width:100%;max-width:320px;display:grid;gap:12px;text-align:center"><h2 style="font-size:20px;font-weight:800">Capital Ledger</h2>' + html + '<p data-msg style="color:#ff453a;font-size:13px"></p></form>'; return gate.firstChild; };
       const say = (t) => { const m = gate.querySelector('[data-msg]'); if (m) m.textContent = t; };
-      const enter = () => { gate.remove(); onReady(); };
+      const enter = () => {
+        gate.remove();
+        document.documentElement.classList.remove('auth-gate-pending');
+        onReady();
+      };
 
       if (!supabaseClient) { screen('<p>No se pudo conectar. Revisa tu conexión y recarga.</p>'); return; }
 
@@ -3448,12 +3452,23 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     const tabScrollPositions = Object.create(null);
     function switchTab(tabId) {
       if (activeTabId === tabId && !document.getElementById(`view-${tabId}`)?.classList.contains('hidden')) return;
+      const tabOrder = ['airtm', 'personal', 'prestamos'];
+      const prevIdx = tabOrder.indexOf(activeTabId);
+      const nextIdx = tabOrder.indexOf(tabId);
+      const enterAnimClass = (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx)
+        ? (nextIdx > prevIdx ? 'tab-view-enter-right' : 'tab-view-enter-left')
+        : '';
+
       if (activeTabId) tabScrollPositions[activeTabId] = window.scrollY || document.documentElement.scrollTop || 0;
       activeTabId = tabId;
 
-      document.getElementById('view-airtm').classList.add('hidden');
-      document.getElementById('view-personal').classList.add('hidden');
-      document.getElementById('view-prestamos').classList.add('hidden');
+      ['airtm', 'personal', 'prestamos'].forEach(t => {
+        const v = document.getElementById(`view-${t}`);
+        if (v) {
+          v.classList.add('hidden');
+          v.classList.remove('tab-view-enter-right', 'tab-view-enter-left');
+        }
+      });
 
       ['airtm', 'personal', 'prestamos'].forEach(t => {
         const isTarget = t === tabId;
@@ -3479,14 +3494,19 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
       const nextView = document.getElementById(`view-${tabId}`);
       nextView.classList.remove('hidden');
+      if (enterAnimClass) {
+        void nextView.offsetWidth;
+        nextView.classList.add(enterAnimClass);
+        nextView.addEventListener('animationend', () => {
+          nextView.classList.remove('tab-view-enter-right', 'tab-view-enter-left');
+        }, { once: true });
+      }
       const personalFab = document.getElementById('fab-add-personal-expense');
       if (personalFab) {
         personalFab.classList.toggle('hidden', tabId !== 'personal');
       }
       updateMobileNavIndicator(tabId);
 
-      // Cambio de pestaña instantáneo a 120Hz: restauramos el scroll en el acto sin reconstruir
-      // todo el DOM durante la animación de entrada.
       window.scrollTo({ top: Number(tabScrollPositions[tabId] || 0), behavior: 'instant' });
       if (tabId === 'airtm') {
         requestAnimationFrame(initArqueoTableScrollHint);
@@ -8935,18 +8955,170 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     };
   }
 
-  // When user manually taps the top Refresh button, sync ALL connected banks in parallel in 1 tap
+  // When user manually taps the top Refresh button or Pull-to-Refresh, sync ALL connected banks in parallel (60s cooldown on Enable Banking)
+  const EB_SYNC_COOLDOWN_MS = 60 * 1000;
+  let lastAllBanksSyncAt = 0;
   const origSyncAllForEB = window.syncAllFromCloud;
   if (typeof origSyncAllForEB === 'function') {
     window.syncAllFromCloud = async function wrappedSyncAllForEB(manualTrigger = false) {
       const res = await origSyncAllForEB.apply(this, arguments);
       applyEnableBankingRings();
       if (manualTrigger && !ebState.syncing) {
-        await window.syncEnableBankingBalances();
+        const now = Date.now();
+        if (now - lastAllBanksSyncAt >= EB_SYNC_COOLDOWN_MS) {
+          lastAllBanksSyncAt = now;
+          await window.syncEnableBankingBalances();
+        } else {
+          showToast('Nube actualizada', 'Saldos bancarios ya sincronizados hace menos de 1 min.', true);
+        }
       }
       return res;
     };
   }
+
+  /* --- Brand Popover Menu + iOS Pull-to-Refresh --- */
+  window.closeBrandMenu = function closeBrandMenu() {
+    const menu = document.getElementById('brand-dropdown-menu');
+    const btn = document.getElementById('brand-menu-trigger');
+    const chev = document.getElementById('brand-menu-chevron');
+    if (menu) menu.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (chev) chev.style.transform = '';
+  };
+
+  window.toggleBrandMenu = function toggleBrandMenu(ev) {
+    if (ev) ev.stopPropagation();
+    const menu = document.getElementById('brand-dropdown-menu');
+    const btn = document.getElementById('brand-menu-trigger');
+    const chev = document.getElementById('brand-menu-chevron');
+    if (!menu) return;
+    const isHidden = menu.classList.contains('hidden');
+    if (isHidden) {
+      menu.classList.remove('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
+      if (chev) chev.style.transform = 'rotate(180deg)';
+      refreshIcons(menu);
+    } else {
+      window.closeBrandMenu();
+    }
+  };
+
+  document.addEventListener('click', (e) => {
+    const menu = document.getElementById('brand-dropdown-menu');
+    const btn = document.getElementById('brand-menu-trigger');
+    if (!menu || menu.classList.contains('hidden')) return;
+    if (!menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
+      window.closeBrandMenu();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.closeBrandMenu();
+  });
+
+  // Keep brand live dot in sync with cloud status
+  const origSetCloudStatus = window.setCloudStatus;
+  if (typeof origSetCloudStatus === 'function') {
+    window.setCloudStatus = function wrappedSetCloudStatus(isOnline, text) {
+      const r = origSetCloudStatus.apply(this, arguments);
+      const dot = document.getElementById('brand-live-dot');
+      if (dot) {
+        dot.classList.toggle('bg-apple-green', !!isOnline);
+        dot.classList.toggle('bg-apple-orange', !isOnline);
+      }
+      return r;
+    };
+  }
+
+  // Smooth iOS Pull-to-Refresh gesture (activates only at scrollY === 0 outside modals)
+  __onLedgerDOMReady(() => {
+    const pill = document.getElementById('ios-ptr-pill');
+    const label = document.getElementById('ios-ptr-label');
+    const icon = document.getElementById('ios-ptr-icon');
+    if (!pill || !label || !icon) return;
+
+    const THRESHOLD = 58;
+    let startY = 0;
+    let startX = 0;
+    let pulling = false;
+    let pullDist = 0;
+    let refreshing = false;
+
+    const canPull = (target) => {
+      if (refreshing) return false;
+      if ((window.scrollY || document.documentElement.scrollTop || 0) > 1) return false;
+      if (document.body.classList.contains('any-modal-open') || document.body.classList.contains('dialog-modal-open')) return false;
+      if (document.documentElement.classList.contains('auth-gate-pending')) return false;
+      if (target && target.closest && target.closest('.table-scroll, [role="dialog"], dialog, input, textarea, select')) return false;
+      return true;
+    };
+
+    window.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      if (!canPull(e.target)) { pulling = false; return; }
+      startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
+      pulling = true;
+      pullDist = 0;
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!pulling || refreshing || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - startY;
+      const dx = Math.abs(e.touches[0].clientX - startX);
+      if (dy <= 6 || dx > dy) {
+        if (pullDist > 0) {
+          pullDist = 0;
+          pill.classList.remove('is-dragging', 'is-ready');
+          pill.style.opacity = '';
+          pill.style.transform = '';
+        }
+        return;
+      }
+      pullDist = Math.min(92, dy * 0.45);
+      const progress = Math.min(1, pullDist / THRESHOLD);
+      pill.classList.add('is-dragging');
+      pill.classList.toggle('is-ready', pullDist >= THRESHOLD);
+      pill.style.opacity = String(Math.min(1, progress * 1.15));
+      pill.style.transform = `translate3d(-50%, ${Math.round(-22 + pullDist * 0.48)}px, 0) scale(${(0.92 + progress * 0.08).toFixed(3)})`;
+      icon.style.transform = `rotate(${Math.round(progress * 180)}deg)`;
+      label.textContent = pullDist >= THRESHOLD ? 'Suelta para sincronizar' : 'Desliza para actualizar';
+    }, { passive: true });
+
+    window.addEventListener('touchend', async () => {
+      if (!pulling) return;
+      pulling = false;
+      pill.classList.remove('is-dragging');
+
+      if (pullDist >= THRESHOLD && !refreshing) {
+        refreshing = true;
+        pullDist = 0;
+        pill.style.opacity = '';
+        pill.style.transform = '';
+        pill.classList.remove('is-ready');
+        pill.classList.add('is-refreshing');
+        icon.style.transform = '';
+        icon.classList.add('animate-spin');
+        label.textContent = 'Sincronizando...';
+        try {
+          await window.syncAllFromCloud(true);
+        } catch (_) {} finally {
+          setTimeout(() => {
+            pill.classList.remove('is-refreshing');
+            icon.classList.remove('animate-spin');
+            label.textContent = 'Desliza para actualizar';
+            refreshing = false;
+          }, 320);
+        }
+      } else {
+        pullDist = 0;
+        pill.classList.remove('is-ready');
+        pill.style.opacity = '';
+        pill.style.transform = '';
+        icon.style.transform = '';
+      }
+    }, { passive: true });
+  });
 
   __onLedgerDOMReady(() => {
     // Keep rings painted whenever #bank-cards-grid re-renders

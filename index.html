@@ -99,6 +99,14 @@
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
   <link rel="stylesheet" href="styles.css">
+  <style id="auth-gate-preload-style">
+    html.auth-gate-pending body { background: #000 !important; overflow: hidden !important; }
+    html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+    #app-shell { transition: opacity 0.22s ease-out; }
+  </style>
+  <script>
+    document.documentElement.classList.add('auth-gate-pending');
+  </script>
   <script src="app.js" defer></script>
 </head>
 
@@ -106,28 +114,65 @@
 
   <div id="app-shell" class="flex flex-col">
 
+    <!-- iOS Cupertino Pull-to-Refresh Pill -->
+    <div id="ios-ptr-pill" class="ios-ptr-pill" aria-hidden="true">
+      <span class="ios-ptr-icon-wrap">
+        <i data-lucide="refresh-cw" id="ios-ptr-icon" class="w-3.5 h-3.5"></i>
+      </span>
+      <span id="ios-ptr-label">Desliza para actualizar</span>
+    </div>
+
     <!-- Apple Top Navigation Bar -->
     <header class="sticky top-0 z-40 apple-glass border-b border-apple-gray-300/40 dark:border-apple-gray-700/50">
       <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between h-16 gap-2">
+        <div class="flex items-center justify-between h-14 sm:h-16 gap-2">
 
-          <!-- Brand & Icon -->
-          <div class="flex items-center space-x-2.5 sm:space-x-3.5 shrink-0">
-            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-b from-apple-gray-800 to-black dark:from-apple-gray-700 dark:to-apple-gray-900 flex items-center justify-center text-white shadow-ios-sm ring-1 ring-white/15">
-              <i data-lucide="layers" class="w-4 h-4 sm:w-5 sm:h-5 text-white"></i>
-            </div>
-            <div>
-              <div class="flex items-center gap-1.5 sm:gap-2">
-                <span class="text-xs sm:text-base font-bold tracking-tight text-apple-gray-900 dark:text-white">Capital &amp; Ledger</span>
-                <!-- Supabase Cloud Sync Status Pill -->
+          <!-- Brand & Cupertino Popover Trigger -->
+          <div class="relative shrink-0">
+            <button type="button" id="brand-menu-trigger" onclick="toggleBrandMenu(event)" aria-haspopup="menu" aria-expanded="false" class="ios-tap flex items-center gap-2.5 py-1 pr-2 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 transition text-left">
+              <div class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-b from-apple-gray-800 to-black dark:from-apple-gray-700 dark:to-apple-gray-900 flex items-center justify-center text-white shadow-ios-sm ring-1 ring-white/15 shrink-0">
+                <i data-lucide="layers" class="w-4 h-4 sm:w-5 sm:h-5 text-white"></i>
+                <span id="brand-live-dot" class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-apple-green ring-2 ring-white dark:ring-apple-gray-900"></span>
+              </div>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-sm sm:text-base font-bold tracking-tight text-apple-gray-900 dark:text-white whitespace-nowrap">Capital &amp; Ledger</span>
+                <i data-lucide="chevron-down" id="brand-menu-chevron" class="w-3.5 h-3.5 text-apple-gray-400 transition-transform duration-200"></i>
+              </div>
+            </button>
+
+            <!-- Cupertino Brand Dropdown Menu -->
+            <div id="brand-dropdown-menu" role="menu" class="brand-dropdown-menu hidden">
+              <div class="px-3 py-2 border-b border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400">Cloud Sync</span>
                 <span id="cloud-status-pill" class="inline-flex items-center gap-1 text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-apple-green/10 text-apple-green border border-apple-green/20">
                   <span class="w-1.5 h-1.5 rounded-full bg-apple-green cloud-pulse"></span>
                   <span id="cloud-status-label">En línea</span>
                 </span>
               </div>
-              <p class="text-[10px] sm:text-[11px] text-apple-gray-400 font-medium truncate max-w-[170px] xs:max-w-none">
-                Sincronización Supabase Cloud
-              </p>
+              <div class="p-1.5 space-y-0.5">
+                <button type="button" role="menuitem" onclick="closeBrandMenu(); syncAllFromCloud(true)" class="brand-menu-item ios-tap">
+                  <span class="brand-menu-icon bg-apple-blue/12 text-apple-blue"><i data-lucide="refresh-cw" id="sync-icon" class="w-3.5 h-3.5"></i></span>
+                  <span class="flex-1 text-left">
+                    <strong class="block text-xs font-semibold text-apple-gray-900 dark:text-white">Sincronizar todo</strong>
+                    <small class="block text-[10px] text-apple-gray-400">Bancos conectados y nube</small>
+                  </span>
+                </button>
+                <button type="button" role="menuitem" onclick="closeBrandMenu(); openModal('modal-cloud-settings')" class="brand-menu-item ios-tap">
+                  <span class="brand-menu-icon bg-apple-indigo/12 text-apple-indigo"><i data-lucide="cloud-cog" class="w-3.5 h-3.5"></i></span>
+                  <span class="flex-1 text-left">
+                    <strong class="block text-xs font-semibold text-apple-gray-900 dark:text-white">Opciones Cloud</strong>
+                    <small class="block text-[10px] text-apple-gray-400">Respaldos y configuración</small>
+                  </span>
+                </button>
+                <label role="menuitem" onclick="closeBrandMenu()" class="brand-menu-item ios-tap cursor-pointer">
+                  <span class="brand-menu-icon bg-apple-green/12 text-apple-green"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i></span>
+                  <span class="flex-1 text-left">
+                    <strong class="block text-xs font-semibold text-apple-gray-900 dark:text-white">Importar Excel</strong>
+                    <small class="block text-[10px] text-apple-gray-400">Migrar archivo .xlsx</small>
+                  </span>
+                  <input type="file" id="direct-excel-upload" accept=".xlsx, .xls" onchange="handleExcelFileUpload(event)" class="hidden">
+                </label>
+              </div>
             </div>
           </div>
 
@@ -147,7 +192,7 @@
             </button>
           </div>
 
-          <!-- Live Market Rates & Action Tools -->
+          <!-- Minimal Right Tools: Live FX + Theme Toggle -->
           <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
             <!-- Official Live Rates Badge -->
             <button id="header-fx-button" onclick="fetchLiveFxRates(true)" class="hidden xs:flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-apple-gray-200/60 hover:bg-apple-gray-200 dark:bg-apple-gray-800/60 dark:hover:bg-apple-gray-800 border border-apple-gray-300/40 dark:border-apple-gray-700/40 text-[11px] font-mono transition" title="Pulsa para verificar tipo de cambio oficial">
@@ -158,26 +203,9 @@
               <span id="header-fx-usd" class="font-bold text-apple-gray-900 dark:text-white">1.08 $</span>
             </button>
 
-            <!-- Upload Original Excel Direct Migration (en móvil vive dentro de Opciones Cloud para despejar la barra) -->
-            <label class="ios-tap hidden sm:flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold bg-apple-green/10 text-apple-green hover:bg-apple-green/20 cursor-pointer border border-apple-green/20" title="Subir archivo Excel y migrar a Supabase">
-              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-              <span class="hidden md:inline">Importar Excel</span>
-              <input type="file" id="direct-excel-upload" accept=".xlsx, .xls" onchange="handleExcelFileUpload(event)" class="hidden">
-            </label>
-
-            <!-- Force Cloud Sync -->
-            <button onclick="syncAllFromCloud(true)" class="ios-tap p-2 sm:p-2.5 rounded-full text-apple-gray-500 hover:text-apple-800 dark:text-apple-gray-400 dark:hover:text-white hover:bg-apple-gray-200/50 dark:hover:bg-apple-gray-800/50" title="Forzar sincronización inmediata">
-              <i data-lucide="refresh-cw" id="sync-icon" class="w-4 h-4"></i>
-            </button>
-
-            <!-- Theme Toggle -->
-            <button onclick="toggleDarkMode()" class="ios-tap p-2 sm:p-2.5 rounded-full text-apple-gray-500 hover:text-apple-800 dark:text-apple-gray-400 dark:hover:text-white hover:bg-apple-gray-200/50 dark:hover:bg-apple-gray-800/50" title="Modo oscuro/claro">
+            <!-- Theme Toggle (Always Visible) -->
+            <button onclick="toggleDarkMode()" class="ios-tap p-2 sm:p-2.5 rounded-full text-apple-gray-600 hover:text-apple-gray-900 dark:text-apple-gray-300 dark:hover:text-white bg-apple-gray-200/55 dark:bg-apple-gray-800/70 hover:bg-apple-gray-200 dark:hover:bg-apple-gray-800 border border-black/5 dark:border-white/10 transition" title="Modo oscuro/claro" aria-label="Cambiar tema">
               <i data-lucide="moon" id="theme-icon" class="w-4 h-4"></i>
-            </button>
-
-            <!-- Backup & Configuration Modal -->
-            <button onclick="openModal('modal-cloud-settings')" class="ios-tap p-2 sm:p-2.5 rounded-full text-apple-gray-500 hover:text-apple-800 dark:text-apple-gray-400 dark:hover:text-white hover:bg-apple-gray-200/50 dark:hover:bg-apple-gray-800/50" title="Opciones Cloud y Respaldos">
-              <i data-lucide="cloud-cog" class="w-4 h-4"></i>
             </button>
           </div>
 
