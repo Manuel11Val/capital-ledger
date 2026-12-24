@@ -4630,8 +4630,10 @@ html, body {
     transition: background 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease, backdrop-filter 0.28s ease !important;
   }
 
-  /* Offset main content below the fixed mobile header (56px bar + 6px breathing room + safe area) */
-  html body #app-shell > main {
+  /* Offset main content below the fixed mobile header (beats legacy :has(#view-personal) rules) */
+  html body #app-shell > main,
+  html body #app-shell > main:has(#view-personal:not(.hidden)),
+  html body #app-shell > main:has(#view-prestamos:not(.hidden)) {
     padding-top: calc(62px + env(safe-area-inset-top, 0px)) !important;
   }
 
