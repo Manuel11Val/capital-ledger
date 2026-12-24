@@ -4635,7 +4635,7 @@ html, body {
     padding-top: calc(62px + env(safe-area-inset-top, 0px)) !important;
   }
 
-  /* Bottom Liquid Glass Pill + Drag Scrubbing + Scroll Compaction (preserving -50% horizontal centering!) */
+  /* Bottom Liquid Glass Pill + 120Hz Drag Scrubbing + Center-Origin Scroll Compaction */
   html body .ios-bottom-tabbar,
   html.ios-standalone body .ios-bottom-tabbar {
     overflow: visible !important;
@@ -4644,20 +4644,21 @@ html, body {
     right: auto !important;
     transform: translate3d(-50%, 0, 0) !important;
     -webkit-transform: translate3d(-50%, 0, 0) !important;
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.46) 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.84) !important;
-    box-shadow: 0 14px 36px rgba(15, 25, 42, 0.14), 0 2px 8px rgba(15, 25, 42, 0.06), inset 0 1.5px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(120, 140, 172, 0.14) !important;
-    backdrop-filter: blur(28px) saturate(200%) !important;
-    -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
-    transition: transform 0.20s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.18s ease, visibility 0.18s ease, box-shadow 0.20s ease !important;
+    will-change: transform !important;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.28) 55%, rgba(235, 244, 255, 0.42) 100%) !important;
+    border: 1.25px solid rgba(255, 255, 255, 0.90) !important;
+    box-shadow: 0 16px 38px rgba(15, 25, 42, 0.16), 0 2px 8px rgba(15, 25, 42, 0.06), inset 0 2px 1px rgba(255, 255, 255, 0.98), inset 0 -1.5px 2px rgba(100, 130, 175, 0.18) !important;
+    backdrop-filter: blur(24px) saturate(210%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(210%) !important;
+    transition: transform 0.16s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.16s ease, visibility 0.16s ease !important;
     transform-origin: center center !important;
   }
 
   html.dark body .ios-bottom-tabbar,
   html.dark.ios-standalone body .ios-bottom-tabbar {
-    background: linear-gradient(155deg, rgba(34, 42, 58, 0.68) 0%, rgba(16, 21, 32, 0.56) 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.15) !important;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.35) !important;
+    background: linear-gradient(160deg, rgba(52, 66, 92, 0.54) 0%, rgba(18, 24, 36, 0.44) 55%, rgba(30, 44, 68, 0.50) 100%) !important;
+    border: 1.25px solid rgba(255, 255, 255, 0.22) !important;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.56), inset 0 1.5px 1px rgba(255, 255, 255, 0.26), inset 0 -1.5px 2px rgba(0, 0, 0, 0.42) !important;
   }
 
   html body .ios-bottom-tabbar > .flex {
@@ -4666,9 +4667,10 @@ html, body {
 
   html body .ios-bottom-tab {
     touch-action: none !important;
+    z-index: 3 !important;
   }
 
-  /* Subtle scroll-down compaction — centered in place (never sinks toward iOS home bar) */
+  /* Subtle scroll-down compaction — centered in place */
   html body .ios-bottom-tabbar.is-scroll-compact:not(.is-scrubbing),
   html.ios-standalone body .ios-bottom-tabbar.is-scroll-compact:not(.is-scrubbing) {
     transform: translate3d(-50%, 0, 0) scale(0.90) !important;
@@ -4683,38 +4685,83 @@ html, body {
     -webkit-transform: translate3d(-50%, 0, 0) scale(1.02) !important;
   }
 
-  /* Resting indicator pill with snappy spring bounce */
+  /* Multi-layer optical Liquid Glass indicator pill (no nested backdrop-filter = 120Hz butter smooth) */
   html body #app-shell .ios-bottom-tab-indicator {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(242, 246, 252, 0.86) 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.92) !important;
-    box-shadow: 0 4px 14px rgba(15, 25, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1) !important;
-    transition: transform 0.26s cubic-bezier(0.22, 1.12, 0.36, 1), background 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease !important;
+    background: linear-gradient(175deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 248, 255, 0.72) 60%, rgba(255, 255, 255, 0.84) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.96) !important;
+    box-shadow: 0 5px 16px rgba(15, 25, 42, 0.10), inset 0 1.5px 1px rgba(255, 255, 255, 1), inset 0 -1px 1px rgba(0, 122, 255, 0.08) !important;
+    transition: transform 0.22s cubic-bezier(0.22, 1.15, 0.36, 1), background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease !important;
     transform-origin: center center !important;
+    will-change: transform !important;
+    overflow: hidden !important;
+  }
+
+  html body #app-shell .ios-bottom-tab-indicator::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 1px !important;
+    left: 10% !important;
+    right: 10% !important;
+    height: 44% !important;
+    border-radius: 9999px !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 100%) !important;
+    pointer-events: none !important;
   }
 
   html.dark body #app-shell .ios-bottom-tab-indicator {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.09) 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.20) !important;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+    background: linear-gradient(175deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 60%, rgba(120, 180, 255, 0.14) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36), inset 0 1.5px 1px rgba(255, 255, 255, 0.36), inset 0 -1px 2px rgba(10, 132, 255, 0.18) !important;
   }
 
-  /* Active Liquid Glass Lens while dragging / holding */
+  html.dark body #app-shell .ios-bottom-tab-indicator::before {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 100%) !important;
+  }
+
+  /* Active Liquid Glass Lens while dragging / holding — luminous optical glass, zero nested blur lag */
   html body #app-shell .ios-bottom-tabbar.is-scrubbing .ios-bottom-tab-indicator {
-    transition: background 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.26) 100%) !important;
-    border: 1.25px solid rgba(255, 255, 255, 0.96) !important;
-    backdrop-filter: blur(10px) saturate(220%) brightness(1.06) !important;
-    -webkit-backdrop-filter: blur(10px) saturate(220%) brightness(1.06) !important;
-    box-shadow: 0 10px 28px rgba(15, 25, 42, 0.18), 0 0 0 0.5px rgba(255, 255, 255, 0.65), inset 0 2px 1px rgba(255, 255, 255, 0.98), inset 0 -2px 4px rgba(0, 122, 255, 0.10) !important;
+    transition: background 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease !important;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.24) 52%, rgba(215, 236, 255, 0.44) 100%) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.98) !important;
+    box-shadow: 0 12px 30px rgba(15, 25, 42, 0.20), 0 0 0 0.5px rgba(255, 255, 255, 0.8), inset 0 2px 2px rgba(255, 255, 255, 1), inset 0 -2px 5px rgba(0, 122, 255, 0.16) !important;
     z-index: 2 !important;
   }
 
   html.dark body #app-shell .ios-bottom-tabbar.is-scrubbing .ios-bottom-tab-indicator {
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.08) 100%) !important;
-    border: 1.25px solid rgba(255, 255, 255, 0.42) !important;
-    backdrop-filter: blur(10px) saturate(210%) brightness(1.12) !important;
-    -webkit-backdrop-filter: blur(10px) saturate(210%) brightness(1.12) !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1.5px 1px rgba(255, 255, 255, 0.48), inset 0 -2px 5px rgba(10, 132, 255, 0.18) !important;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.10) 52%, rgba(80, 165, 255, 0.22) 100%) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.54) !important;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.52), inset 0 2px 2px rgba(255, 255, 255, 0.58), inset 0 -2px 6px rgba(10, 132, 255, 0.28) !important;
+  }
+
+  /* Boost Liquid Glass visibility across mobile cards, metrics & vaults */
+  html:not(.dark) body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile,
+  html:not(.dark) body #app-shell #hero-capital-card #hero-profit-tile,
+  html:not(.dark) body #app-shell #view-airtm .v252-trigger,
+  html:not(.dark) body #app-shell #view-airtm #bank-cards-grid .vault-bank-card.vault-capsule-card,
+  html:not(.dark) body #app-shell #view-airtm .apple-card:not(#hero-capital-card),
+  html:not(.dark) body #app-shell #view-personal #personal-hero-card :is(.grid.grid-cols-3 > div, #personal-projection-banner),
+  html:not(.dark) body #app-shell #view-personal #personal-workspace :is(#personal-category-insights, #personal-credit-card, #personal-fixed-card, #personal-expenses-card),
+  html:not(.dark) body #app-shell #view-prestamos .apple-card {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.28) 65%, rgba(235, 245, 255, 0.42) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.88) !important;
+    backdrop-filter: blur(20px) saturate(200%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(200%) !important;
+    box-shadow: 0 6px 20px rgba(20, 38, 68, 0.06), 0 1px 3px rgba(20, 38, 68, 0.03), inset 0 1.5px 1px rgba(255, 255, 255, 0.98), inset 0 -1px 1px rgba(100, 130, 175, 0.16) !important;
+  }
+
+  html.dark body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile,
+  html.dark body #app-shell #hero-capital-card #hero-profit-tile,
+  html.dark body #app-shell #view-airtm .v252-trigger,
+  html.dark body #app-shell #view-airtm #bank-cards-grid .vault-bank-card.vault-capsule-card,
+  html.dark body #app-shell #view-airtm .apple-card:not(#hero-capital-card),
+  html.dark body #app-shell #view-personal #personal-hero-card :is(.grid.grid-cols-3 > div, #personal-projection-banner),
+  html.dark body #app-shell #view-personal #personal-workspace :is(#personal-category-insights, #personal-credit-card, #personal-fixed-card, #personal-expenses-card),
+  html.dark body #app-shell #view-prestamos .apple-card {
+    background: linear-gradient(155deg, rgba(48, 62, 88, 0.52) 0%, rgba(16, 22, 34, 0.34) 65%, rgba(28, 42, 66, 0.42) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    backdrop-filter: blur(20px) saturate(185%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(185%) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.40), inset 0 1px 1px rgba(255, 255, 255, 0.24), inset 0 -1px 1px rgba(0, 0, 0, 0.42) !important;
   }
 
   html body #app-shell .ios-bottom-tab.is-scrub-hover {

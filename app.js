@@ -3479,33 +3479,36 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         let startX = 0;
         let lastX = 0;
         let lastTime = 0;
-        let moved = false;
         let hoveredIndex = 0;
         let suppressClickUntil = 0;
+        let trackLeft = 0;
+        let slotW = 1;
+        let pendingRaf = false;
+        let targetPos = 0;
+        let targetVx = 0;
 
-        const getTrackMetrics = () => {
+        const cacheTrackMetrics = () => {
           const inner = nav.querySelector(':scope > .flex') || nav;
           const rect = inner.getBoundingClientRect();
           const pad = 4;
           const usable = Math.max(1, rect.width - pad * 2);
-          const slotW = usable / buttons.length;
-          return { left: rect.left + pad, slotW };
+          trackLeft = rect.left + pad;
+          slotW = usable / buttons.length;
         };
 
-        const applyLens = (pos, vx) => {
-          const stretch = Math.min(Math.abs(vx) * 0.007, 0.14);
-          const sx = (1.10 + stretch).toFixed(3);
-          const sy = (1.22 - stretch * 0.45).toFixed(3);
-          indicator.style.transform = `translate3d(${(pos * 100).toFixed(2)}%, 0, 0) scale(${sx}, ${sy})`;
+        const renderLensFrame = () => {
+          pendingRaf = false;
+          if (!dragging) return;
+          const stretch = Math.min(Math.abs(targetVx) * 0.008, 0.16);
+          const sx = (1.12 + stretch).toFixed(3);
+          const sy = (1.24 - stretch * 0.45).toFixed(3);
+          indicator.style.transform = `translate3d(${(targetPos * 100).toFixed(2)}%, 0, 0) scale(${sx}, ${sy})`;
         };
 
-        const setHoverTab = (idx, liveSwitch) => {
+        const setHoverTab = (idx) => {
+          if (idx === hoveredIndex) return;
           hoveredIndex = idx;
           buttons.forEach((b, i) => b.classList.toggle('is-scrub-hover', i === idx));
-          const targetTab = tabIds[idx];
-          if (liveSwitch && targetTab && targetTab !== activeTabId && typeof window.switchTab === 'function') {
-            window.switchTab(targetTab);
-          }
         };
 
         nav.addEventListener('pointerdown', (ev) => {
@@ -3516,61 +3519,60 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           pointerId = ev.pointerId;
           startX = lastX = ev.clientX;
           lastTime = performance.now();
-          moved = false;
 
+          cacheTrackMetrics();
           nav.classList.remove('is-scroll-compact');
           nav.classList.add('is-scrubbing');
           try { nav.setPointerCapture(ev.pointerId); } catch (_) {}
 
-          const { left, slotW } = getTrackMetrics();
-          const rawPos = (ev.clientX - left) / slotW - 0.5;
-          const clamped = Math.max(0, Math.min(buttons.length - 1, rawPos));
-          const idx = Math.max(0, Math.min(buttons.length - 1, Math.floor((ev.clientX - left) / slotW)));
-          applyLens(clamped, 0);
-          setHoverTab(idx, false);
+          const rawPos = (ev.clientX - trackLeft) / slotW - 0.5;
+          targetPos = Math.max(0, Math.min(buttons.length - 1, rawPos));
+          targetVx = 0;
+          hoveredIndex = -1;
+          const idx = Math.max(0, Math.min(buttons.length - 1, Math.floor((ev.clientX - trackLeft) / slotW)));
+          setHoverTab(idx);
+          renderLensFrame();
         });
 
         nav.addEventListener('pointermove', (ev) => {
           if (!dragging || ev.pointerId !== pointerId) return;
           const now = performance.now();
-          const dt = Math.max(8, now - lastTime);
-          const vx = (ev.clientX - lastX) / dt * 16;
+          const dt = Math.max(6, now - lastTime);
+          targetVx = (ev.clientX - lastX) / dt * 16;
           lastX = ev.clientX;
           lastTime = now;
 
-          if (Math.abs(ev.clientX - startX) > 5) moved = true;
-
-          const { left, slotW } = getTrackMetrics();
-          const rawPos = (ev.clientX - left) / slotW - 0.5;
-          // Rubber-band resistance past first/last tab
-          let pos = rawPos;
-          if (rawPos < 0) pos = rawPos * 0.22;
-          else if (rawPos > buttons.length - 1) pos = (buttons.length - 1) + (rawPos - (buttons.length - 1)) * 0.22;
-
-          applyLens(pos, vx);
+          const rawPos = (ev.clientX - trackLeft) / slotW - 0.5;
+          if (rawPos < 0) targetPos = rawPos * 0.22;
+          else if (rawPos > buttons.length - 1) targetPos = (buttons.length - 1) + (rawPos - (buttons.length - 1)) * 0.22;
+          else targetPos = rawPos;
 
           const idx = Math.max(0, Math.min(buttons.length - 1, Math.round(rawPos)));
-          if (idx !== hoveredIndex) {
-            setHoverTab(idx, true);
+          setHoverTab(idx);
+
+          if (!pendingRaf) {
+            pendingRaf = true;
+            requestAnimationFrame(renderLensFrame);
           }
         });
 
         const finishScrub = (ev) => {
           if (!dragging || (ev && ev.pointerId !== undefined && ev.pointerId !== pointerId)) return;
           dragging = false;
+          pendingRaf = false;
           try { if (pointerId !== null) nav.releasePointerCapture(pointerId); } catch (_) {}
           pointerId = null;
 
-          const finalIdx = hoveredIndex;
+          const finalIdx = Math.max(0, hoveredIndex);
           const targetTab = tabIds[finalIdx];
 
           nav.classList.remove('is-scrubbing');
           buttons.forEach(b => b.classList.remove('is-scrub-hover'));
+          indicator.style.transform = `translate3d(${finalIdx * 100}%, 0, 0)`;
 
           if (targetTab && targetTab !== activeTabId && typeof window.switchTab === 'function') {
             window.switchTab(targetTab);
           }
-          indicator.style.transform = `translate3d(${finalIdx * 100}%, 0, 0)`;
           suppressClickUntil = performance.now() + 320;
         };
 
