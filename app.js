@@ -8819,13 +8819,15 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     if (ebState.syncing) return;
     ebState.syncing = true;
     const icon = document.getElementById('eb-inline-sync-icon');
+    const topIcon = document.getElementById('sync-icon');
     if (icon) icon.classList.add('animate-spin');
+    if (topIcon) topIcon.classList.add('animate-spin');
     try {
       const data = await callBankApi({
         action: 'sync_balances',
         ledger_bank_key: ledgerBankKey || undefined
       });
-      await syncAllFromCloud(false);
+      await origSyncAllForEB.call(window, false);
       await window.refreshEnableBankingStatus();
 
       // If the user has that bank's quick-balance modal open, update its input field immediately
@@ -8838,22 +8840,30 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       }
 
       const updatedKeys = Object.keys(data.updated_bancos || {});
-      const errCount = (data.errors || []).length;
+      const errList = Array.isArray(data.errors) ? data.errors : [];
       const autoApplied = Array.isArray(data.reconciled?.applied) ? data.reconciled.applied : [];
-      if (errCount > 0) {
-        const errMsg = data.errors[0]?.error || 'Permiso caducado o error del banco';
-        showToast(ledgerBankKey || 'Aviso bancario', errMsg, false);
+      if (errList.length > 0) {
+        const failedNames = Array.from(new Set(errList.map((e) => e.ledger_bank_key || e.aspsp_name).filter(Boolean))).join(', ');
+        showToast(
+          ledgerBankKey || `${updatedKeys.length} bancos al día`,
+          `Con aviso: ${failedNames || errList[0]?.error}`,
+          false
+        );
       } else if (autoApplied.length > 0) {
         const banksTxt = autoApplied.map((a) => a.bank).join(', ');
         showToast('Bancos + Airtm al día', `Conciliado automáticamente: ${autoApplied.length} op (${banksTxt}).`, true);
       } else if (updatedKeys.length > 0) {
-        showToast(ledgerBankKey || 'Saldos actualizados', `${updatedKeys.join(', ')} al día.`, true);
+        const msg = ledgerBankKey
+          ? `${ledgerBankKey} actualizado.`
+          : `${updatedKeys.length} bancos actualizados en vivo.`;
+        showToast('Saldos actualizados', msg, true);
       }
     } catch (err) {
       showToast('Error al sincronizar', err.message || 'Error desconocido', false);
     } finally {
       ebState.syncing = false;
       if (icon) icon.classList.remove('animate-spin');
+      if (topIcon) topIcon.classList.remove('animate-spin');
     }
   };
 
@@ -8919,17 +8929,14 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     };
   }
 
-  // Also sync connected banks when user manually clicks the top Sync button
+  // When user manually taps the top Refresh button, sync ALL connected banks in parallel in 1 tap
   const origSyncAllForEB = window.syncAllFromCloud;
   if (typeof origSyncAllForEB === 'function') {
     window.syncAllFromCloud = async function wrappedSyncAllForEB(manualTrigger = false) {
       const res = await origSyncAllForEB.apply(this, arguments);
       applyEnableBankingRings();
       if (manualTrigger && !ebState.syncing) {
-        const hasConnected = (ebState.sessions || []).some((s) => s.status === 'AUTHORIZED');
-        if (hasConnected) {
-          window.syncEnableBankingBalances().catch(() => {});
-        }
+        await window.syncEnableBankingBalances();
       }
       return res;
     };
