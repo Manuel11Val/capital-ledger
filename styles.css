@@ -3948,37 +3948,40 @@ html body dialog.v252-dialog .v252-close svg {
   flex-shrink: 0;
 }
 
-/* --- Minimal Native iOS Pull-to-Refresh Spinner --- */
+/* --- Locked-Page Minimal iOS Pull-to-Refresh Spinner --- */
+html, body {
+  overscroll-behavior-y: none;
+}
 .ios-ptr-spinner {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 60px);
+  top: calc(env(safe-area-inset-top, 0px) + 58px);
   left: 50%;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 9999px;
-  transform: translate3d(-50%, -20px, 0) scale(0.8);
+  transform: translate3d(-50%, -26px, 0) scale(0.78);
   opacity: 0;
   pointer-events: none;
-  z-index: 45;
+  z-index: 39;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: #8E8E93;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: saturate(180%) blur(16px);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.16);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, color 0.18s ease;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.05);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, color 0.18s ease;
 }
 .dark .ios-ptr-spinner {
   color: #AEAEB2;
-  background: rgba(34, 34, 38, 0.88);
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.5);
+  background: rgba(34, 34, 38, 0.94);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.6);
 }
 .ios-ptr-spinner.is-dragging {
-  transition: none;
+  transition: color 0.18s ease;
 }
 .ios-ptr-spinner.is-ready {
   color: #007AFF;
@@ -3986,7 +3989,59 @@ html body dialog.v252-dialog .v252-close svg {
 .ios-ptr-spinner.is-refreshing {
   opacity: 1;
   color: #007AFF;
-  transform: translate3d(-50%, 6px, 0) scale(1);
+  transform: translate3d(-50%, 10px, 0) scale(1);
+}
+.ios-ptr-spinner.is-done {
+  opacity: 1;
+  color: #34C759;
+  transform: translate3d(-50%, 10px, 0) scale(1.04);
+}
+.ios-ptr-svg {
+  width: 20px;
+  height: 20px;
+  transform: rotate(-90deg);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.ios-ptr-track {
+  stroke: currentColor;
+  opacity: 0.16;
+}
+.ios-ptr-arc {
+  stroke: currentColor;
+  stroke-dasharray: 53.4;
+  stroke-dashoffset: 53.4;
+  transition: stroke-dashoffset 0.06s linear;
+}
+.ios-ptr-spinner.is-refreshing .ios-ptr-svg {
+  animation: ptrSvgRotate 0.85s linear infinite;
+}
+.ios-ptr-spinner.is-refreshing .ios-ptr-arc {
+  stroke-dashoffset: 18;
+  animation: ptrArcPulse 1.2s ease-in-out infinite;
+}
+.ios-ptr-check {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ios-ptr-spinner.is-done .ios-ptr-svg {
+  opacity: 0;
+  transform: scale(0.7);
+}
+.ios-ptr-spinner.is-done .ios-ptr-check {
+  opacity: 1;
+  transform: scale(1);
+}
+@keyframes ptrSvgRotate {
+  from { transform: rotate(-90deg); }
+  to { transform: rotate(270deg); }
+}
+@keyframes ptrArcPulse {
+  0%, 100% { stroke-dashoffset: 38; }
+  50% { stroke-dashoffset: 14; }
 }
 
 /* --- Apple Music-style Tab Transitions & Icon Pop --- */

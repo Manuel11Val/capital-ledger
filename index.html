@@ -114,9 +114,15 @@
 
   <div id="app-shell" class="flex flex-col">
 
-    <!-- Minimal Native iOS Pull-to-Refresh Spinner (Supabase Cloud only) -->
+    <!-- Minimal Native iOS Pull-to-Refresh Spinner (page stays locked, only spinner drops) -->
     <div id="ios-ptr-pill" class="ios-ptr-spinner" aria-hidden="true">
-      <i data-lucide="refresh-cw" id="ios-ptr-icon" class="w-4 h-4"></i>
+      <svg class="ios-ptr-svg" viewBox="0 0 24 24" fill="none">
+        <circle class="ios-ptr-track" cx="12" cy="12" r="8.5" stroke-width="2.2"></circle>
+        <circle id="ios-ptr-arc" class="ios-ptr-arc" cx="12" cy="12" r="8.5" stroke-width="2.2" stroke-linecap="round"></circle>
+      </svg>
+      <svg class="ios-ptr-check" viewBox="0 0 24 24" fill="none">
+        <path d="M6.5 12.5L10.2 16.2L17.5 8.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
     </div>
 
     <!-- Apple Top Navigation Bar -->

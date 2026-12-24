@@ -9022,62 +9022,95 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     };
   }
 
-  // Minimal native iOS Pull-to-Refresh (Supabase cloud only — zero bank API calls)
+  // Locked-page iOS Pull-to-Refresh (page stays fixed, only circular SVG spinner drops & animates; Supabase cloud only)
   __onLedgerDOMReady(() => {
     const spinner = document.getElementById('ios-ptr-pill');
-    const icon = document.getElementById('ios-ptr-icon');
-    if (!spinner || !icon) return;
+    const arc = document.getElementById('ios-ptr-arc');
+    const svg = spinner ? spinner.querySelector('.ios-ptr-svg') : null;
+    if (!spinner || !arc || !svg) return;
 
+    const CIRC = 53.4;
     const THRESHOLD = 54;
     let startY = 0;
     let startX = 0;
     let pulling = false;
+    let lockedDrag = false;
     let pullDist = 0;
     let refreshing = false;
 
     const canPull = (target) => {
       if (refreshing) return false;
-      if ((window.scrollY || document.documentElement.scrollTop || 0) > 1) return false;
+      if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) return false;
       if (document.body.classList.contains('any-modal-open') || document.body.classList.contains('dialog-modal-open')) return false;
       if (document.documentElement.classList.contains('auth-gate-pending')) return false;
       if (target && target.closest && target.closest('.table-scroll, [role="dialog"], dialog, input, textarea, select')) return false;
       return true;
     };
 
+    const resetVisuals = () => {
+      spinner.classList.remove('is-dragging', 'is-ready', 'is-refreshing', 'is-done');
+      spinner.style.opacity = '';
+      spinner.style.transform = '';
+      svg.style.transform = '';
+      arc.style.strokeDashoffset = String(CIRC);
+    };
+
     window.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) return;
-      if (!canPull(e.target)) { pulling = false; return; }
+      if (!canPull(e.target)) { pulling = false; lockedDrag = false; return; }
       startY = e.touches[0].clientY;
       startX = e.touches[0].clientX;
       pulling = true;
+      lockedDrag = false;
       pullDist = 0;
     }, { passive: true });
 
     window.addEventListener('touchmove', (e) => {
       if (!pulling || refreshing || e.touches.length !== 1) return;
-      const dy = e.touches[0].clientY - startY;
-      const dx = Math.abs(e.touches[0].clientX - startX);
-      if (dy <= 6 || dx > dy) {
-        if (pullDist > 0) {
-          pullDist = 0;
-          spinner.classList.remove('is-dragging', 'is-ready');
-          spinner.style.opacity = '';
-          spinner.style.transform = '';
-        }
+      if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) {
+        pulling = false;
+        lockedDrag = false;
+        resetVisuals();
         return;
       }
-      pullDist = Math.min(84, dy * 0.42);
-      const progress = Math.min(1, pullDist / THRESHOLD);
-      spinner.classList.add('is-dragging');
-      spinner.classList.toggle('is-ready', pullDist >= THRESHOLD);
-      spinner.style.opacity = String(Math.min(1, progress * 1.1));
-      spinner.style.transform = `translate3d(-50%, ${Math.round(-18 + pullDist * 0.44)}px, 0) scale(${(0.8 + progress * 0.2).toFixed(3)})`;
-      icon.style.transform = `rotate(${Math.round(progress * 240)}deg)`;
-    }, { passive: true });
 
-    window.addEventListener('touchend', async () => {
+      const dy = e.touches[0].clientY - startY;
+      const dx = Math.abs(e.touches[0].clientX - startX);
+
+      if (!lockedDrag) {
+        if (dy < 8) return;
+        if (dx > dy) { pulling = false; return; }
+        lockedDrag = true;
+      }
+
+      if (dy <= 0) {
+        pullDist = 0;
+        resetVisuals();
+        return;
+      }
+
+      // Prevent the entire page from bouncing/sliding down; only the spinner drops
+      if (e.cancelable) e.preventDefault();
+
+      // Smooth logarithmic resistance curve
+      pullDist = Math.min(72, dy * 0.44);
+      const progress = Math.min(1, pullDist / THRESHOLD);
+      const isReady = pullDist >= THRESHOLD;
+      const dropY = Math.round(-22 + pullDist * 0.56);
+      const scale = isReady ? 1.06 : (0.78 + progress * 0.22);
+
+      spinner.classList.add('is-dragging');
+      spinner.classList.toggle('is-ready', isReady);
+      spinner.style.opacity = String(Math.min(1, progress * 1.25));
+      spinner.style.transform = `translate3d(-50%, ${dropY}px, 0) scale(${scale.toFixed(3)})`;
+      svg.style.transform = `rotate(${Math.round(-90 + progress * 220)}deg)`;
+      arc.style.strokeDashoffset = String((CIRC * (1 - progress * 0.82)).toFixed(2));
+    }, { passive: false });
+
+    const endTouch = async () => {
       if (!pulling) return;
       pulling = false;
+      lockedDrag = false;
       spinner.classList.remove('is-dragging');
 
       if (pullDist >= THRESHOLD && !refreshing) {
@@ -9085,27 +9118,27 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         pullDist = 0;
         spinner.style.opacity = '';
         spinner.style.transform = '';
+        svg.style.transform = '';
+        arc.style.strokeDashoffset = '';
         spinner.classList.remove('is-ready');
         spinner.classList.add('is-refreshing');
-        icon.style.transform = '';
-        icon.classList.add('animate-spin');
         try {
           await window.syncAllFromCloud(false);
-        } catch (_) {} finally {
-          setTimeout(() => {
-            spinner.classList.remove('is-refreshing');
-            icon.classList.remove('animate-spin');
-            refreshing = false;
-          }, 260);
-        }
+        } catch (_) {}
+        spinner.classList.remove('is-refreshing');
+        spinner.classList.add('is-done');
+        setTimeout(() => {
+          resetVisuals();
+          refreshing = false;
+        }, 380);
       } else {
         pullDist = 0;
-        spinner.classList.remove('is-ready');
-        spinner.style.opacity = '';
-        spinner.style.transform = '';
-        icon.style.transform = '';
+        resetVisuals();
       }
-    }, { passive: true });
+    };
+
+    window.addEventListener('touchend', endTouch, { passive: true });
+    window.addEventListener('touchcancel', endTouch, { passive: true });
   });
 
   __onLedgerDOMReady(() => {
