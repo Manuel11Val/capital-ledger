@@ -8868,21 +8868,27 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
   };
 
   window.reconcileAirtmWithBanks = async function reconcileAirtmWithBanks(silent = true) {
-    try {
-      const data = await callBankApi({ action: 'reconcile_airtm' });
-      const applied = Array.isArray(data?.reconciled?.applied) ? data.reconciled.applied : [];
-      if (applied.length > 0) {
-        await syncAllFromCloud(false);
-        const banksTxt = applied.map((a) => a.bank).join(', ');
-        showToast('Airtm conciliado', `${applied.length} operación(es) aplicadas automáticamente (${banksTxt}).`, true);
-      } else if (!silent) {
-        showToast('Airtm', 'No había operaciones pendientes para conciliar automáticamente.', true);
+    if (ebState.reconcilingPromise) return ebState.reconcilingPromise;
+    ebState.reconcilingPromise = (async () => {
+      try {
+        const data = await callBankApi({ action: 'reconcile_airtm' });
+        const applied = Array.isArray(data?.reconciled?.applied) ? data.reconciled.applied : [];
+        if (applied.length > 0) {
+          await (origSyncAllForEB ? origSyncAllForEB.call(window, false) : syncAllFromCloud(false));
+          const banksTxt = applied.map((a) => a.bank).join(', ');
+          showToast('Airtm conciliado', `${applied.length} operación(es) aplicadas automáticamente (${banksTxt}).`, true);
+        } else if (!silent) {
+          showToast('Airtm', 'No había operaciones pendientes para conciliar automáticamente.', true);
+        }
+        return data;
+      } catch (err) {
+        if (!silent) showToast('Error al conciliar', err.message || 'Error desconocido', false);
+        return null;
+      } finally {
+        ebState.reconcilingPromise = null;
       }
-      return data;
-    } catch (err) {
-      if (!silent) showToast('Error al conciliar', err.message || 'Error desconocido', false);
-      return null;
-    }
+    })();
+    return ebState.reconcilingPromise;
   };
 
   window.toggleEnableBankingAccount = async function toggleEnableBankingAccount(accountUid, includeInBalance) {
@@ -8951,18 +8957,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     }
     applyEnableBankingRings();
 
-    // Load status once Supabase session is ready, and auto-reconcile any pending AirTM emails
+    // Load bank connection status once Supabase session is ready (reconcile is triggered once by Smart Inbox refresh)
     if (supabaseClient?.auth) {
       supabaseClient.auth.getSession().then(async ({ data }) => {
         if (!data?.session) return;
         await window.refreshEnableBankingStatus();
-        const { count: pendCount } = await supabaseClient
-          .from('ledger_airtm_inbox')
-          .select('transaction_id', { count: 'exact', head: true })
-          .eq('status', 'pending');
-        if (pendCount && pendCount > 0) {
-          window.reconcileAirtmWithBanks(true).catch(() => {});
-        }
       }).catch(() => {});
     }
 
