@@ -4925,10 +4925,10 @@ html.dark body::before {
     opacity: 0.78 !important;
   }
 
-  /* Slimmer bottom navigation bar (both themes, -8px height, lifted cleanly above iOS home bar) */
+  /* Slimmer bottom navigation bar (both themes, -8px height, sweet-spot 18px from bottom) */
   html body .ios-bottom-tabbar,
   html.ios-standalone body .ios-bottom-tabbar {
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: 18px !important;
     padding: 3px !important;
     border-radius: 30px !important;
   }
