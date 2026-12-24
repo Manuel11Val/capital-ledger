@@ -4111,7 +4111,7 @@ html, body {
   }
 }
 
-/* --- Flat Edge-to-Edge Mobile Hero + Liquid Glass Tiles (Apple iOS 26 Style) --- */
+/* --- Flat Edge-to-Edge Mobile Hero + Liquid Glass Tiles & Vaults (Apple iOS 26 Style) --- */
 @media (max-width: 679px) {
   html body #app-shell > main {
     padding-top: 6px !important;
@@ -4132,8 +4132,14 @@ html, body {
     padding: 0 0 4px !important;
   }
 
+  /* Kill legacy card glow pseudo-elements that bleed awkwardly in dark mode */
+  html body #app-shell #hero-capital-card::before,
+  html body #app-shell #hero-capital-card::after,
+  html.dark body #app-shell #hero-capital-card::before,
+  html.dark body #app-shell #hero-capital-card::after,
   html body #app-shell #hero-capital-card #airtm-halo {
     display: none !important;
+    content: none !important;
   }
 
   /* Pull top kicker & camera icon closer to header */
@@ -4143,6 +4149,32 @@ html, body {
 
   html body #app-shell #hero-capital-card #snapshot-action-wrap {
     top: -6px !important;
+  }
+
+  /* Borderless camera icon in BOTH light & dark mode (beats legacy html.dark rules) */
+  html body #app-shell #hero-capital-card #btn-snapshot-trigger,
+  html body #app-shell #hero-capital-card #btn-snapshot-trigger:hover,
+  html body #app-shell #hero-capital-card #btn-snapshot-trigger:active,
+  html.dark body #app-shell #hero-capital-card #btn-snapshot-trigger,
+  html.dark body #app-shell #hero-capital-card #btn-snapshot-trigger:hover,
+  html.dark body #app-shell #hero-capital-card #btn-snapshot-trigger:active {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    opacity: 1 !important;
+  }
+
+  html:not(.dark) body #app-shell #hero-capital-card #btn-snapshot-trigger {
+    color: #007AFF !important;
+  }
+
+  html.dark body #app-shell #hero-capital-card #btn-snapshot-trigger {
+    color: #0A84FF !important;
   }
 
   html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .flex.flex-wrap.items-baseline {
@@ -4169,11 +4201,24 @@ html, body {
   }
 
   html.dark body #app-shell #hero-capital-card .hero-sparkline-backdrop {
-    opacity: 0.68 !important;
+    opacity: 0.62 !important;
   }
 
   html body #app-shell #hero-capital-card.is-privacy-active .hero-sparkline-backdrop {
     opacity: 0.94 !important;
+  }
+
+  /* Dark mode hero pills & allocation track polish */
+  html.dark body #app-shell #hero-capital-card #capital-evolution-pill {
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+  }
+
+  html.dark body #app-shell #hero-capital-card .wealth-allocation-bar {
+    background: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35) !important;
   }
 
   /* Seamless allocation bar (no divider line on flat canvas) */
@@ -4203,12 +4248,12 @@ html, body {
 
   html.dark body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile,
   html.dark body #app-shell #hero-capital-card #hero-profit-tile {
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.035) 100%) !important;
+    background: linear-gradient(155deg, rgba(36, 46, 64, 0.56) 0%, rgba(18, 24, 36, 0.42) 100%) !important;
     backdrop-filter: blur(18px) saturate(165%) !important;
     -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border: 1px solid rgba(255, 255, 255, 0.13) !important;
     border-radius: 18px !important;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.22) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.30) !important;
     padding: 9px 10px !important;
   }
 
@@ -4236,6 +4281,25 @@ html, body {
     text-align: right !important;
     margin-top: 0 !important;
     font-size: 17px !important;
+  }
+
+  /* Unified Liquid Glass on Smart Movements trigger & Vault Capsules */
+  html:not(.dark) body #app-shell #view-airtm .v252-trigger,
+  html:not(.dark) body #app-shell #view-airtm #bank-cards-grid .vault-bank-card.vault-capsule-card {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.36) 100%) !important;
+    backdrop-filter: blur(18px) saturate(185%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(185%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.78) !important;
+    box-shadow: 0 4px 16px rgba(26, 42, 70, 0.05), 0 1px 2px rgba(26, 42, 70, 0.03), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(120, 140, 172, 0.12) !important;
+  }
+
+  html.dark body #app-shell #view-airtm .v252-trigger,
+  html.dark body #app-shell #view-airtm #bank-cards-grid .vault-bank-card.vault-capsule-card {
+    background: linear-gradient(155deg, rgba(36, 46, 64, 0.56) 0%, rgba(18, 24, 36, 0.42) 100%) !important;
+    backdrop-filter: blur(18px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.13) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.30) !important;
   }
 }
 
