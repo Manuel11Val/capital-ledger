@@ -3604,11 +3604,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         }
 
         if (nav && !nav.classList.contains('is-scrubbing')) {
-          if (y <= 24) {
+          if (y <= 20) {
             nav.classList.remove('is-scroll-compact');
-          } else if (dy > 6 && y > 48) {
+          } else if (dy > 3 && y > 36) {
             nav.classList.add('is-scroll-compact');
-          } else if (dy < -6) {
+          } else if (dy < -3) {
             nav.classList.remove('is-scroll-compact');
           }
         }
