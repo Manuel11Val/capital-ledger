@@ -3459,22 +3459,169 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const indicator = nav?.querySelector('.ios-bottom-tab-indicator');
       const active = document.getElementById(`tab-mobile-${tabId}`);
       if (!nav || !indicator || !active) return;
+      if (nav.classList.contains('is-scrubbing')) return;
 
       const buttons = Array.from(nav.querySelectorAll('.ios-bottom-tab'));
       const index = Math.max(0, buttons.indexOf(active));
       indicator.style.transform = `translate3d(${index * 100}%, 0, 0)`;
     }
 
-    // Respuesta táctil inmediata en el primer frame al tocar la barra inferior (elimina el retardo touchend -> click)
-    document.addEventListener('pointerdown', (ev) => {
-      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-      const tabBtn = ev.target.closest('.ios-bottom-tab[id^="tab-mobile-"]');
-      if (!tabBtn) return;
-      const targetTab = tabBtn.id.replace('tab-mobile-', '');
-      if (targetTab && targetTab !== activeTabId && typeof window.switchTab === 'function') {
-        window.switchTab(targetTab);
+    // iOS 26 Liquid Glass Draggable Bottom Bar + Scroll-Reactive Floating Header Bubbles
+    (function initLiquidGlassNavigation() {
+      const nav = document.querySelector('.ios-bottom-tabbar');
+      const indicator = nav?.querySelector('.ios-bottom-tab-indicator');
+      const buttons = nav ? Array.from(nav.querySelectorAll('.ios-bottom-tab[id^="tab-mobile-"]')) : [];
+      const tabIds = buttons.map(b => b.id.replace('tab-mobile-', ''));
+
+      if (nav && indicator && buttons.length === 3) {
+        let dragging = false;
+        let pointerId = null;
+        let startX = 0;
+        let lastX = 0;
+        let lastTime = 0;
+        let moved = false;
+        let hoveredIndex = 0;
+        let suppressClickUntil = 0;
+
+        const getTrackMetrics = () => {
+          const inner = nav.querySelector(':scope > .flex') || nav;
+          const rect = inner.getBoundingClientRect();
+          const pad = 4;
+          const usable = Math.max(1, rect.width - pad * 2);
+          const slotW = usable / buttons.length;
+          return { left: rect.left + pad, slotW };
+        };
+
+        const applyLens = (pos, vx) => {
+          const stretch = Math.min(Math.abs(vx) * 0.007, 0.14);
+          const sx = (1.10 + stretch).toFixed(3);
+          const sy = (1.22 - stretch * 0.45).toFixed(3);
+          indicator.style.transform = `translate3d(${(pos * 100).toFixed(2)}%, 0, 0) scale(${sx}, ${sy})`;
+        };
+
+        const setHoverTab = (idx, liveSwitch) => {
+          hoveredIndex = idx;
+          buttons.forEach((b, i) => b.classList.toggle('is-scrub-hover', i === idx));
+          const targetTab = tabIds[idx];
+          if (liveSwitch && targetTab && targetTab !== activeTabId && typeof window.switchTab === 'function') {
+            window.switchTab(targetTab);
+          }
+        };
+
+        nav.addEventListener('pointerdown', (ev) => {
+          if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+          if (!ev.target.closest('.ios-bottom-tab')) return;
+
+          dragging = true;
+          pointerId = ev.pointerId;
+          startX = lastX = ev.clientX;
+          lastTime = performance.now();
+          moved = false;
+
+          nav.classList.remove('is-scroll-compact');
+          nav.classList.add('is-scrubbing');
+          try { nav.setPointerCapture(ev.pointerId); } catch (_) {}
+
+          const { left, slotW } = getTrackMetrics();
+          const rawPos = (ev.clientX - left) / slotW - 0.5;
+          const clamped = Math.max(0, Math.min(buttons.length - 1, rawPos));
+          const idx = Math.max(0, Math.min(buttons.length - 1, Math.floor((ev.clientX - left) / slotW)));
+          applyLens(clamped, 0);
+          setHoverTab(idx, false);
+        });
+
+        nav.addEventListener('pointermove', (ev) => {
+          if (!dragging || ev.pointerId !== pointerId) return;
+          const now = performance.now();
+          const dt = Math.max(8, now - lastTime);
+          const vx = (ev.clientX - lastX) / dt * 16;
+          lastX = ev.clientX;
+          lastTime = now;
+
+          if (Math.abs(ev.clientX - startX) > 5) moved = true;
+
+          const { left, slotW } = getTrackMetrics();
+          const rawPos = (ev.clientX - left) / slotW - 0.5;
+          // Rubber-band resistance past first/last tab
+          let pos = rawPos;
+          if (rawPos < 0) pos = rawPos * 0.22;
+          else if (rawPos > buttons.length - 1) pos = (buttons.length - 1) + (rawPos - (buttons.length - 1)) * 0.22;
+
+          applyLens(pos, vx);
+
+          const idx = Math.max(0, Math.min(buttons.length - 1, Math.round(rawPos)));
+          if (idx !== hoveredIndex) {
+            setHoverTab(idx, true);
+          }
+        });
+
+        const finishScrub = (ev) => {
+          if (!dragging || (ev && ev.pointerId !== undefined && ev.pointerId !== pointerId)) return;
+          dragging = false;
+          try { if (pointerId !== null) nav.releasePointerCapture(pointerId); } catch (_) {}
+          pointerId = null;
+
+          const finalIdx = hoveredIndex;
+          const targetTab = tabIds[finalIdx];
+
+          nav.classList.remove('is-scrubbing');
+          buttons.forEach(b => b.classList.remove('is-scrub-hover'));
+
+          if (targetTab && targetTab !== activeTabId && typeof window.switchTab === 'function') {
+            window.switchTab(targetTab);
+          }
+          indicator.style.transform = `translate3d(${finalIdx * 100}%, 0, 0)`;
+          suppressClickUntil = performance.now() + 320;
+        };
+
+        nav.addEventListener('pointerup', finishScrub);
+        nav.addEventListener('pointercancel', finishScrub);
+        nav.addEventListener('click', (ev) => {
+          if (performance.now() < suppressClickUntil) {
+            ev.preventDefault();
+            ev.stopPropagation();
+          }
+        }, true);
       }
-    }, { passive: true });
+
+      // Scroll-reactive floating Liquid Glass header bubbles + subtle bottom bar compaction
+      const header = document.querySelector('#app-shell header.apple-glass');
+      let lastScrollY = window.scrollY || 0;
+      let scrollRaf = false;
+
+      const onScrollFrame = () => {
+        scrollRaf = false;
+        if (window.innerWidth > 679) {
+          header?.classList.remove('header-floating-bubbles');
+          nav?.classList.remove('is-scroll-compact');
+          return;
+        }
+        const y = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+        const dy = y - lastScrollY;
+
+        if (header) {
+          header.classList.toggle('header-floating-bubbles', y > 14);
+        }
+
+        if (nav && !nav.classList.contains('is-scrubbing')) {
+          if (y <= 24) {
+            nav.classList.remove('is-scroll-compact');
+          } else if (dy > 6 && y > 48) {
+            nav.classList.add('is-scroll-compact');
+          } else if (dy < -6) {
+            nav.classList.remove('is-scroll-compact');
+          }
+        }
+        lastScrollY = y;
+      };
+
+      window.addEventListener('scroll', () => {
+        if (!scrollRaf) {
+          scrollRaf = true;
+          requestAnimationFrame(onScrollFrame);
+        }
+      }, { passive: true });
+    })();
 
     window.addEventListener('resize', () => {
       const active = document.querySelector('.ios-bottom-tab.active');
