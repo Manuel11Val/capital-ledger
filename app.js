@@ -9055,7 +9055,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       arc.style.strokeDashoffset = String(CIRC);
     };
 
-    window.addEventListener('touchstart', (e) => {
+    document.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) return;
       if (!canPull(e.target)) { pulling = false; lockedDrag = false; return; }
       startY = e.touches[0].clientY;
@@ -9065,7 +9065,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       pullDist = 0;
     }, { passive: true });
 
-    window.addEventListener('touchmove', (e) => {
+    document.addEventListener('touchmove', (e) => {
       if (!pulling || refreshing || e.touches.length !== 1) return;
       if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) {
         pulling = false;
@@ -9077,9 +9077,17 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const dy = e.touches[0].clientY - startY;
       const dx = Math.abs(e.touches[0].clientX - startX);
 
+      // On iOS Safari we MUST call preventDefault() on the very first downward touchmove
+      // before Safari commits the gesture to native rubber-band overscroll.
       if (!lockedDrag) {
-        if (dy < 8) return;
-        if (dx > dy) { pulling = false; return; }
+        if (dy <= 0) {
+          pulling = false;
+          return;
+        }
+        if (dx > dy + 2) {
+          pulling = false;
+          return;
+        }
         lockedDrag = true;
       }
 
@@ -9089,11 +9097,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         return;
       }
 
-      // Prevent the entire page from bouncing/sliding down; only the spinner drops
       if (e.cancelable) e.preventDefault();
 
-      // Smooth logarithmic resistance curve
-      pullDist = Math.min(72, dy * 0.44);
+      // Smooth resistance curve; only show spinner once pulled past 6px
+      const effectiveDy = Math.max(0, dy - 4);
+      pullDist = Math.min(72, effectiveDy * 0.44);
       const progress = Math.min(1, pullDist / THRESHOLD);
       const isReady = pullDist >= THRESHOLD;
       const dropY = Math.round(-22 + pullDist * 0.56);
@@ -9137,8 +9145,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       }
     };
 
-    window.addEventListener('touchend', endTouch, { passive: true });
-    window.addEventListener('touchcancel', endTouch, { passive: true });
+    document.addEventListener('touchend', endTouch, { passive: true });
+    document.addEventListener('touchcancel', endTouch, { passive: true });
   });
 
   __onLedgerDOMReady(() => {

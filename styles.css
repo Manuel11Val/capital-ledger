@@ -4044,6 +4044,27 @@ html, body {
   50% { stroke-dashoffset: 14; }
 }
 
+/* --- Clean Borderless Camera Icon for Snapshot Button on Mobile --- */
+@media (max-width: 679px) {
+  html body #hero-capital-card #btn-snapshot-trigger {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    ring: 0 !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    color: #007AFF !important;
+  }
+  html.dark body #hero-capital-card #btn-snapshot-trigger {
+    color: #0A84FF !important;
+  }
+  html body #hero-capital-card #btn-snapshot-trigger svg,
+  html body #hero-capital-card #btn-snapshot-trigger [data-lucide="camera"] {
+    width: 19px !important;
+    height: 19px !important;
+  }
+}
+
 /* --- Apple Music-style Tab Transitions & Icon Pop --- */
 .ios-bottom-tab-indicator {
   transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1), width 0.36s cubic-bezier(0.32, 0.72, 0, 1) !important;
