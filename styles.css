@@ -3888,8 +3888,9 @@ html body dialog.v252-dialog .v252-close svg {
 /* --- Cupertino Brand Popover Menu --- */
 .brand-dropdown-menu {
   position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
   width: 248px;
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.92);
@@ -3898,8 +3899,16 @@ html body dialog.v252-dialog .v252-close svg {
   border: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.22), 0 4px 12px rgba(0, 0, 0, 0.06);
   z-index: 60;
-  transform-origin: top left;
+  transform-origin: top center;
   animation: brandPopoverIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (min-width: 680px) {
+  .brand-dropdown-menu {
+    left: 44px;
+    transform: none;
+    transform-origin: top left;
+    animation: brandPopoverInLeft 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }
 .dark .brand-dropdown-menu {
   background: rgba(28, 28, 30, 0.92);
@@ -3907,6 +3916,10 @@ html body dialog.v252-dialog .v252-close svg {
   box-shadow: 0 24px 56px -12px rgba(0, 0, 0, 0.65);
 }
 @keyframes brandPopoverIn {
+  from { opacity: 0; transform: translate3d(-50%, -6px, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
+}
+@keyframes brandPopoverInLeft {
   from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
@@ -3935,58 +3948,45 @@ html body dialog.v252-dialog .v252-close svg {
   flex-shrink: 0;
 }
 
-/* --- iOS Pull-to-Refresh Pill --- */
-.ios-ptr-pill {
+/* --- Minimal Native iOS Pull-to-Refresh Spinner --- */
+.ios-ptr-spinner {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 64px);
+  top: calc(env(safe-area-inset-top, 0px) + 60px);
   left: 50%;
-  transform: translate3d(-50%, -28px, 0) scale(0.92);
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  transform: translate3d(-50%, -20px, 0) scale(0.8);
   opacity: 0;
   pointer-events: none;
   z-index: 45;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 14px 7px 10px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: #1C1C1E;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: saturate(180%) blur(18px);
-  -webkit-backdrop-filter: saturate(180%) blur(18px);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.18);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  justify-content: center;
+  color: #8E8E93;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.16);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, color 0.18s ease;
 }
-.dark .ios-ptr-pill {
-  color: #F5F5F7;
-  background: rgba(34, 34, 38, 0.92);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.55);
+.dark .ios-ptr-spinner {
+  color: #AEAEB2;
+  background: rgba(34, 34, 38, 0.88);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.5);
 }
-.ios-ptr-pill.is-dragging {
+.ios-ptr-spinner.is-dragging {
   transition: none;
 }
-.ios-ptr-pill.is-ready .ios-ptr-icon-wrap {
-  background: rgba(52, 199, 89, 0.16);
-  color: #34C759;
-}
-.ios-ptr-pill.is-refreshing {
-  opacity: 1;
-  transform: translate3d(-50%, 6px, 0) scale(1);
-}
-.ios-ptr-icon-wrap {
-  width: 22px;
-  height: 22px;
-  border-radius: 9999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 122, 255, 0.14);
+.ios-ptr-spinner.is-ready {
   color: #007AFF;
-  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.ios-ptr-spinner.is-refreshing {
+  opacity: 1;
+  color: #007AFF;
+  transform: translate3d(-50%, 6px, 0) scale(1);
 }
 
 /* --- Apple Music-style Tab Transitions & Icon Pop --- */

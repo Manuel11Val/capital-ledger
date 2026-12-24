@@ -8955,48 +8955,41 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     };
   }
 
-  // When user manually taps the top Refresh button or Pull-to-Refresh, sync ALL connected banks in parallel (60s cooldown on Enable Banking)
-  const EB_SYNC_COOLDOWN_MS = 60 * 1000;
-  let lastAllBanksSyncAt = 0;
+  // Keep Supabase cloud refresh separate from Enable Banking sync (never waste bank API calls on cloud pull-to-refresh)
   const origSyncAllForEB = window.syncAllFromCloud;
   if (typeof origSyncAllForEB === 'function') {
     window.syncAllFromCloud = async function wrappedSyncAllForEB(manualTrigger = false) {
       const res = await origSyncAllForEB.apply(this, arguments);
       applyEnableBankingRings();
-      if (manualTrigger && !ebState.syncing) {
-        const now = Date.now();
-        if (now - lastAllBanksSyncAt >= EB_SYNC_COOLDOWN_MS) {
-          lastAllBanksSyncAt = now;
-          await window.syncEnableBankingBalances();
-        } else {
-          showToast('Nube actualizada', 'Saldos bancarios ya sincronizados hace menos de 1 min.', true);
-        }
-      }
       return res;
     };
   }
 
-  /* --- Brand Popover Menu + iOS Pull-to-Refresh --- */
+  /* --- Brand Popover Menu + Minimal iOS Pull-to-Refresh (Supabase only) --- */
   window.closeBrandMenu = function closeBrandMenu() {
     const menu = document.getElementById('brand-dropdown-menu');
-    const btn = document.getElementById('brand-menu-trigger');
-    const chev = document.getElementById('brand-menu-chevron');
     if (menu) menu.classList.add('hidden');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-    if (chev) chev.style.transform = '';
+    document.querySelectorAll('#brand-menu-trigger, #brand-menu-trigger-desktop').forEach((b) => {
+      b.setAttribute('aria-expanded', 'false');
+    });
+    document.querySelectorAll('.brand-menu-chevron').forEach((c) => {
+      c.style.transform = '';
+    });
   };
 
   window.toggleBrandMenu = function toggleBrandMenu(ev) {
     if (ev) ev.stopPropagation();
     const menu = document.getElementById('brand-dropdown-menu');
-    const btn = document.getElementById('brand-menu-trigger');
-    const chev = document.getElementById('brand-menu-chevron');
     if (!menu) return;
     const isHidden = menu.classList.contains('hidden');
     if (isHidden) {
       menu.classList.remove('hidden');
-      if (btn) btn.setAttribute('aria-expanded', 'true');
-      if (chev) chev.style.transform = 'rotate(180deg)';
+      document.querySelectorAll('#brand-menu-trigger, #brand-menu-trigger-desktop').forEach((b) => {
+        b.setAttribute('aria-expanded', 'true');
+      });
+      document.querySelectorAll('.brand-menu-chevron').forEach((c) => {
+        c.style.transform = 'rotate(180deg)';
+      });
       refreshIcons(menu);
     } else {
       window.closeBrandMenu();
@@ -9005,9 +8998,9 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
   document.addEventListener('click', (e) => {
     const menu = document.getElementById('brand-dropdown-menu');
-    const btn = document.getElementById('brand-menu-trigger');
     if (!menu || menu.classList.contains('hidden')) return;
-    if (!menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
+    const clickedTrigger = e.target && e.target.closest && e.target.closest('#brand-menu-trigger, #brand-menu-trigger-desktop');
+    if (!menu.contains(e.target) && !clickedTrigger) {
       window.closeBrandMenu();
     }
   });
@@ -9016,28 +9009,26 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     if (e.key === 'Escape') window.closeBrandMenu();
   });
 
-  // Keep brand live dot in sync with cloud status
+  // Keep brand live dots in sync with cloud status
   const origSetCloudStatus = window.setCloudStatus;
   if (typeof origSetCloudStatus === 'function') {
     window.setCloudStatus = function wrappedSetCloudStatus(isOnline, text) {
       const r = origSetCloudStatus.apply(this, arguments);
-      const dot = document.getElementById('brand-live-dot');
-      if (dot) {
+      document.querySelectorAll('.brand-live-dot').forEach((dot) => {
         dot.classList.toggle('bg-apple-green', !!isOnline);
         dot.classList.toggle('bg-apple-orange', !isOnline);
-      }
+      });
       return r;
     };
   }
 
-  // Smooth iOS Pull-to-Refresh gesture (activates only at scrollY === 0 outside modals)
+  // Minimal native iOS Pull-to-Refresh (Supabase cloud only — zero bank API calls)
   __onLedgerDOMReady(() => {
-    const pill = document.getElementById('ios-ptr-pill');
-    const label = document.getElementById('ios-ptr-label');
+    const spinner = document.getElementById('ios-ptr-pill');
     const icon = document.getElementById('ios-ptr-icon');
-    if (!pill || !label || !icon) return;
+    if (!spinner || !icon) return;
 
-    const THRESHOLD = 58;
+    const THRESHOLD = 54;
     let startY = 0;
     let startX = 0;
     let pulling = false;
@@ -9069,52 +9060,49 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       if (dy <= 6 || dx > dy) {
         if (pullDist > 0) {
           pullDist = 0;
-          pill.classList.remove('is-dragging', 'is-ready');
-          pill.style.opacity = '';
-          pill.style.transform = '';
+          spinner.classList.remove('is-dragging', 'is-ready');
+          spinner.style.opacity = '';
+          spinner.style.transform = '';
         }
         return;
       }
-      pullDist = Math.min(92, dy * 0.45);
+      pullDist = Math.min(84, dy * 0.42);
       const progress = Math.min(1, pullDist / THRESHOLD);
-      pill.classList.add('is-dragging');
-      pill.classList.toggle('is-ready', pullDist >= THRESHOLD);
-      pill.style.opacity = String(Math.min(1, progress * 1.15));
-      pill.style.transform = `translate3d(-50%, ${Math.round(-22 + pullDist * 0.48)}px, 0) scale(${(0.92 + progress * 0.08).toFixed(3)})`;
-      icon.style.transform = `rotate(${Math.round(progress * 180)}deg)`;
-      label.textContent = pullDist >= THRESHOLD ? 'Suelta para sincronizar' : 'Desliza para actualizar';
+      spinner.classList.add('is-dragging');
+      spinner.classList.toggle('is-ready', pullDist >= THRESHOLD);
+      spinner.style.opacity = String(Math.min(1, progress * 1.1));
+      spinner.style.transform = `translate3d(-50%, ${Math.round(-18 + pullDist * 0.44)}px, 0) scale(${(0.8 + progress * 0.2).toFixed(3)})`;
+      icon.style.transform = `rotate(${Math.round(progress * 240)}deg)`;
     }, { passive: true });
 
     window.addEventListener('touchend', async () => {
       if (!pulling) return;
       pulling = false;
-      pill.classList.remove('is-dragging');
+      spinner.classList.remove('is-dragging');
 
       if (pullDist >= THRESHOLD && !refreshing) {
         refreshing = true;
         pullDist = 0;
-        pill.style.opacity = '';
-        pill.style.transform = '';
-        pill.classList.remove('is-ready');
-        pill.classList.add('is-refreshing');
+        spinner.style.opacity = '';
+        spinner.style.transform = '';
+        spinner.classList.remove('is-ready');
+        spinner.classList.add('is-refreshing');
         icon.style.transform = '';
         icon.classList.add('animate-spin');
-        label.textContent = 'Sincronizando...';
         try {
-          await window.syncAllFromCloud(true);
+          await window.syncAllFromCloud(false);
         } catch (_) {} finally {
           setTimeout(() => {
-            pill.classList.remove('is-refreshing');
+            spinner.classList.remove('is-refreshing');
             icon.classList.remove('animate-spin');
-            label.textContent = 'Desliza para actualizar';
             refreshing = false;
-          }, 320);
+          }, 260);
         }
       } else {
         pullDist = 0;
-        pill.classList.remove('is-ready');
-        pill.style.opacity = '';
-        pill.style.transform = '';
+        spinner.classList.remove('is-ready');
+        spinner.style.opacity = '';
+        spinner.style.transform = '';
         icon.style.transform = '';
       }
     }, { passive: true });
