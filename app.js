@@ -627,28 +627,54 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     async function ledgerAuthGate(onReady) {
       const gate = document.createElement('div');
       gate.id = 'ledger-auth-gate';
-      gate.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px';
       document.body.append(gate);
-      const field = 'width:100%;padding:12px;border-radius:12px;border:1px solid #3a3a3c;background:#1c1c1e;color:#fff;font-size:16px';
-      const primary = 'width:100%;padding:12px;border-radius:12px;background:#007aff;color:#fff;font-weight:700';
-      const screen = (html) => { gate.innerHTML = '<form style="width:100%;max-width:320px;display:grid;gap:12px;text-align:center"><h2 style="font-size:20px;font-weight:800">Capital Ledger</h2>' + html + '<p data-msg style="color:#ff453a;font-size:13px"></p></form>'; return gate.firstChild; };
+
+      const layersSvg = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>';
+      const faceIdSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H5a2 2 0 0 0-2 2v2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M17 21h2a2 2 0 0 0 2-2v-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M9 9v1"/><path d="M15 9v1"/><path d="M12 9v4h-1"/><path d="M9.5 15.5a3.5 3.5 0 0 0 5 0"/></svg>';
+
+      const screen = (subtitle, actionsHtml) => {
+        gate.innerHTML =
+          '<form class="auth-gate-shell">' +
+            '<div class="auth-gate-hero">' +
+              '<div class="auth-gate-emblem-wrap">' +
+                '<div class="auth-gate-emblem-glow"></div>' +
+                '<div class="auth-gate-emblem">' + layersSvg + '<span class="auth-gate-emblem-dot"></span></div>' +
+              '</div>' +
+              '<h2 class="auth-gate-title">Capital &amp; Ledger</h2>' +
+              '<p class="auth-gate-subtitle">' + subtitle + '</p>' +
+            '</div>' +
+            '<div class="auth-gate-actions">' +
+              actionsHtml +
+              '<p data-msg class="auth-gate-msg"></p>' +
+            '</div>' +
+          '</form>';
+        return gate.firstChild;
+      };
       const say = (t) => { const m = gate.querySelector('[data-msg]'); if (m) m.textContent = t; };
       const enter = () => {
-        gate.remove();
         document.documentElement.classList.remove('auth-gate-pending');
+        gate.classList.add('is-unlocking');
         onReady();
+        setTimeout(() => { gate.remove(); }, 290);
       };
 
-      if (!supabaseClient) { screen('<p>No se pudo conectar. Revisa tu conexión y recarga.</p>'); return; }
+      if (!supabaseClient) {
+        screen('Sin conexión con el servidor', '<button type="button" onclick="location.reload()" class="auth-gate-primary">Reintentar</button>');
+        return;
+      }
 
       const { data } = await supabaseClient.auth.getSession();
       if (!data.session) {
-        const form = screen('<input name="email" type="email" placeholder="Correo de acceso" autocomplete="username" required style="' + field + '"><input name="password" type="password" placeholder="Contraseña" autocomplete="current-password" required style="' + field + '"><button style="' + primary + '">Entrar</button>');
+        const form = screen(
+          'Accede a tu patrimonio privado',
+          '<input name="email" type="email" placeholder="Correo de acceso" autocomplete="username" required class="auth-gate-input">' +
+          '<input name="password" type="password" placeholder="Contraseña" autocomplete="current-password" required class="auth-gate-input">' +
+          '<button class="auth-gate-primary">Entrar</button>'
+        );
         form.onsubmit = async (e) => {
           e.preventDefault();
           const { error } = await supabaseClient.auth.signInWithPassword({ email: form.email.value, password: form.password.value });
           if (error) { say('No se pudo iniciar sesión. Revisa el correo y la contraseña.'); return; }
-          // Recarga para que todos los módulos arranquen con la sesión iniciada.
           location.reload();
         };
         return;
@@ -662,13 +688,18 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
       const random = () => crypto.getRandomValues(new Uint8Array(32));
       if (saved) {
-        const form = screen('<button style="' + primary + '">Desbloquear con Face ID</button><button type="button" data-out style="color:#8e8e93">Usar contraseña</button>');
+        const form = screen(
+          'Patrimonio protegido · Face ID',
+          '<button class="auth-gate-primary">' + faceIdSvg + '<span>Desbloquear con Face ID</span></button>' +
+          '<button type="button" data-out class="auth-gate-secondary">Usar contraseña</button>'
+        );
         const unlock = async () => {
+          say('');
           try {
             const id = Uint8Array.from(atob(saved), c => c.charCodeAt(0));
             await navigator.credentials.get({ publicKey: { challenge: random(), allowCredentials: [{ type: 'public-key', id }], userVerification: 'required' } });
             enter();
-          } catch (_) { say('Face ID cancelado. Vuelve a intentarlo.'); }
+          } catch (_) { say('Face ID cancelado. Toca para volver a intentarlo.'); }
         };
         form.onsubmit = (e) => { e.preventDefault(); unlock(); };
         form.querySelector('[data-out]').onclick = async () => {
@@ -680,7 +711,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         return;
       }
 
-      const form = screen('<p style="font-size:14px">¿Abrir la app con Face ID en este dispositivo?</p><button style="' + primary + '">Activar Face ID</button><button type="button" data-skip style="color:#8e8e93">Ahora no</button>');
+      const form = screen(
+        'Desbloquea tu patrimonio en un instante con biometría',
+        '<button class="auth-gate-primary">' + faceIdSvg + '<span>Activar Face ID</span></button>' +
+        '<button type="button" data-skip class="auth-gate-secondary">Ahora no</button>'
+      );
       form.onsubmit = async (e) => {
         e.preventDefault();
         try {
