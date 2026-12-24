@@ -4114,7 +4114,9 @@ html, body {
 /* --- Flat Edge-to-Edge Mobile Hero (Apple Stocks / Copilot Style) --- */
 @media (max-width: 679px) {
   html body #app-shell #hero-capital-card,
-  html.dark body #app-shell #hero-capital-card {
+  html body #app-shell #hero-capital-card.apple-card,
+  html.dark body #app-shell #hero-capital-card,
+  html.dark body #app-shell #hero-capital-card.apple-card {
     background: transparent !important;
     background-image: none !important;
     border: none !important;
@@ -4139,7 +4141,7 @@ html, body {
     width: calc(100vw + 10px) !important;
     max-width: none !important;
     height: 136px !important;
-    opacity: 0.56 !important;
+    opacity: 0.58 !important;
     z-index: 1 !important;
     pointer-events: none !important;
     overflow: visible !important;
@@ -4148,11 +4150,11 @@ html, body {
   }
 
   html.dark body #app-shell #hero-capital-card .hero-sparkline-backdrop {
-    opacity: 0.68 !important;
+    opacity: 0.70 !important;
   }
 
   html body #app-shell #hero-capital-card.is-privacy-active .hero-sparkline-backdrop {
-    opacity: 0.92 !important;
+    opacity: 0.94 !important;
   }
 
   /* Subtle hairline above allocation bar */
@@ -4167,29 +4169,21 @@ html, body {
   }
 
   /* Crisp floating metric tiles on flat canvas */
-  html:not(.dark) body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile:not(#hero-profit-tile) {
-    background: rgba(255, 255, 255, 0.78) !important;
-    border: 1px solid rgba(120, 140, 172, 0.16) !important;
-    box-shadow: 0 2px 8px rgba(26, 42, 70, 0.035), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
-  }
-
-  html.dark body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile:not(#hero-profit-tile) {
-    background: rgba(24, 30, 41, 0.74) !important;
-    border: 1px solid rgba(255, 255, 255, 0.09) !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
-  }
-
+  html:not(.dark) body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile,
   html:not(.dark) body #app-shell #hero-capital-card #hero-profit-tile {
-    background: rgba(52, 199, 89, 0.09) !important;
-    border: 1px solid rgba(52, 199, 89, 0.22) !important;
-    box-shadow: 0 2px 8px rgba(52, 199, 89, 0.06) !important;
-    border-radius: 16px !important;
+    background: rgba(255, 255, 255, 0.82) !important;
+    border: 1px solid rgba(120, 140, 172, 0.16) !important;
+    box-shadow: 0 2px 8px rgba(26, 42, 70, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
   }
 
+  html.dark body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile,
   html.dark body #app-shell #hero-capital-card #hero-profit-tile {
-    background: rgba(48, 209, 88, 0.11) !important;
-    border: 1px solid rgba(48, 209, 88, 0.24) !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2) !important;
+    background: rgba(24, 30, 41, 0.78) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  }
+
+  html body #app-shell #hero-capital-card #hero-profit-tile {
     border-radius: 16px !important;
   }
 }
