@@ -4867,22 +4867,88 @@ body:not(.liquidity-modal-open):not(.bank-editor-open):not(.expense-editor-open)
 }
 
 /* =========================================================
-   DARK MODE ONLY: SUBTLE PURPLE + EMERALD AURORA & REFINED LIQUID GLASS
+   DARK MODE ONLY: TRUE iOS-SAFE PURPLE + EMERALD AURORA & REFINED LIQUID GLASS
    (Light mode intentionally untouched)
    ========================================================= */
+html.dark {
+  background-color: #06080E !important;
+  background-image: none !important;
+}
+
 html.dark body {
-  background-color: #070910 !important;
-  background-image:
-    radial-gradient(ellipse 72% 44% at 12% 4%, rgba(139, 92, 246, 0.22) 0%, rgba(124, 58, 237, 0.06) 44%, transparent 72%),
-    radial-gradient(ellipse 68% 42% at 90% 24%, rgba(16, 185, 129, 0.16) 0%, rgba(48, 209, 88, 0.04) 45%, transparent 72%),
-    radial-gradient(ellipse 75% 48% at 22% 76%, rgba(124, 58, 237, 0.15) 0%, transparent 66%),
-    radial-gradient(ellipse 65% 40% at 86% 92%, rgba(16, 185, 129, 0.12) 0%, transparent 64%),
-    linear-gradient(180deg, #070910 0%, #0A0D16 52%, #06080E 100%) !important;
-  background-attachment: fixed !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+html.dark body #app-shell {
+  position: relative !important;
+  z-index: 1 !important;
+  background: transparent !important;
+}
+
+/* Fixed GPU layer for iOS Safari (avoids broken background-attachment:fixed on iOS) */
+html.dark body::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background:
+    radial-gradient(ellipse 85% 48% at 10% 8%, rgba(147, 51, 234, 0.28) 0%, rgba(109, 40, 217, 0.09) 46%, transparent 74%),
+    radial-gradient(ellipse 78% 46% at 92% 28%, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.06) 46%, transparent 74%),
+    radial-gradient(ellipse 82% 50% at 16% 74%, rgba(139, 92, 246, 0.20) 0%, transparent 68%),
+    radial-gradient(ellipse 72% 44% at 88% 92%, rgba(48, 209, 88, 0.16) 0%, transparent 66%),
+    linear-gradient(180deg, #06080E 0%, #090C14 50%, #05070C 100%) !important;
 }
 
 @media (max-width: 679px) {
-  /* Refined frosted obsidian Liquid Glass in dark mode — lets purple/green aurora refract through cleanly */
+  /* More protagonism for the big total figure & edge-to-edge sparkline on mobile */
+  html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .flex.flex-wrap.items-baseline {
+    padding-top: 14px !important;
+    padding-bottom: 12px !important;
+    min-height: 112px !important;
+    gap: 10px !important;
+  }
+
+  html body #app-shell #hero-capital-card #stat-airtm-capital-total {
+    font-size: clamp(56px, 15.5vw, 68px) !important;
+    letter-spacing: -0.04em !important;
+  }
+
+  html body #app-shell #hero-capital-card .hero-sparkline-backdrop {
+    top: 22px !important;
+    height: 156px !important;
+    opacity: 0.68 !important;
+  }
+
+  html.dark body #app-shell #hero-capital-card .hero-sparkline-backdrop {
+    opacity: 0.78 !important;
+  }
+
+  /* Slimmer bottom navigation bar (both themes, -8px height) */
+  html body .ios-bottom-tabbar,
+  html.ios-standalone body .ios-bottom-tabbar {
+    padding: 3px !important;
+    border-radius: 30px !important;
+  }
+
+  html body .ios-bottom-tabbar > .flex {
+    min-height: 46px !important;
+    padding: 3px !important;
+  }
+
+  html body .ios-bottom-tab {
+    min-height: 46px !important;
+    border-radius: 24px !important;
+  }
+
+  html body #app-shell .ios-bottom-tab-indicator {
+    top: 3px !important;
+    bottom: 3px !important;
+    border-radius: 24px !important;
+  }
+
+  /* Whisper-soft smoked dark Liquid Glass (eliminates harsh white outlines in dark mode) */
   html.dark body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile,
   html.dark body #app-shell #hero-capital-card #hero-profit-tile,
   html.dark body #app-shell #view-airtm .v252-trigger,
@@ -4891,28 +4957,57 @@ html.dark body {
   html.dark body #app-shell #view-personal #personal-hero-card :is(.grid.grid-cols-3 > div, #personal-projection-banner),
   html.dark body #app-shell #view-personal #personal-workspace :is(#personal-category-insights, #personal-credit-card, #personal-fixed-card, #personal-expenses-card),
   html.dark body #app-shell #view-prestamos .apple-card {
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.105) 0%, rgba(255, 255, 255, 0.032) 56%, rgba(167, 139, 250, 0.055) 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.17) !important;
-    backdrop-filter: blur(22px) saturate(200%) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(200%) !important;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.44), inset 0 1px 0.5px rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(16, 185, 129, 0.10) !important;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.068) 0%, rgba(255, 255, 255, 0.022) 62%, rgba(139, 92, 246, 0.032) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.075) !important;
+    backdrop-filter: blur(22px) saturate(185%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.11), inset 0 -1px 0 rgba(0, 0, 0, 0.28) !important;
   }
 
+  /* Dark-mode optimized slim bottom tabbar & glass lens */
   html.dark body .ios-bottom-tabbar,
   html.dark.ios-standalone body .ios-bottom-tabbar {
-    background: linear-gradient(160deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.04) 52%, rgba(139, 92, 246, 0.09) 100%) !important;
-    border: 1.25px solid rgba(255, 255, 255, 0.24) !important;
-    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58), inset 0 1.5px 1px rgba(255, 255, 255, 0.34), inset 0 -1px 2px rgba(16, 185, 129, 0.14) !important;
+    background: linear-gradient(160deg, rgba(22, 26, 38, 0.72) 0%, rgba(12, 15, 24, 0.64) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 0 rgba(0, 0, 0, 0.40) !important;
+    backdrop-filter: blur(26px) saturate(190%) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
   }
 
+  html.dark body #app-shell .ios-bottom-tab {
+    color: rgba(235, 240, 250, 0.46) !important;
+  }
+
+  html.dark body #app-shell .ios-bottom-tab.active,
+  html.dark body #app-shell .ios-bottom-tab.is-scrub-hover {
+    color: #FFFFFF !important;
+  }
+
+  html.dark body #app-shell .ios-bottom-tab-indicator {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  }
+
+  html.dark body #app-shell .ios-bottom-tab-indicator::before {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 100%) !important;
+  }
+
+  html.dark body #app-shell .ios-bottom-tabbar.is-scrubbing .ios-bottom-tab-indicator {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 55%, rgba(139, 92, 246, 0.16) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.54), inset 0 1.5px 1px rgba(255, 255, 255, 0.34), inset 0 -1px 3px rgba(16, 185, 129, 0.18) !important;
+  }
+
+  /* Dark floating header bubbles — softer border */
   html.dark body #app-shell header.apple-glass.header-floating-bubbles button[onclick="syncEnableBankingBalances()"],
   html.dark body #app-shell header.apple-glass.header-floating-bubbles button[onclick="toggleDarkMode()"],
   html.dark body #app-shell header.apple-glass.header-floating-bubbles #brand-menu-trigger {
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 60%, rgba(139, 92, 246, 0.08) 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.22) !important;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0.5px rgba(255, 255, 255, 0.30) !important;
-    backdrop-filter: blur(22px) saturate(200%) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(200%) !important;
+    background: linear-gradient(155deg, rgba(24, 28, 40, 0.72) 0%, rgba(14, 17, 26, 0.62) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
+    backdrop-filter: blur(22px) saturate(190%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
   }
 }
 
