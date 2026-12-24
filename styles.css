@@ -4616,10 +4616,34 @@ html, body {
    iOS 26 LIQUID GLASS INTERACTIVE NAV & FLOATING HEADER BUBBLES
    ========================================================= */
 @media (max-width: 679px) {
-  /* Bottom Liquid Glass Pill + Drag Scrubbing + Scroll Compaction */
-  html body .ios-bottom-tabbar {
+  /* Pin header fixed on mobile (including iOS PWA standalone) so floating bubbles NEVER scroll away */
+  html body > #app-shell > header.apple-glass,
+  html.ios-standalone body > #app-shell > header.apple-glass,
+  html.ios-standalone body > #app-shell > header.sticky {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    z-index: 50 !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    transition: background 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease, backdrop-filter 0.28s ease !important;
+  }
+
+  /* Offset main content below the fixed mobile header (56px bar + 6px breathing room + safe area) */
+  html body #app-shell > main {
+    padding-top: calc(62px + env(safe-area-inset-top, 0px)) !important;
+  }
+
+  /* Bottom Liquid Glass Pill + Drag Scrubbing + Scroll Compaction (preserving -50% horizontal centering!) */
+  html body .ios-bottom-tabbar,
+  html.ios-standalone body .ios-bottom-tabbar {
     overflow: visible !important;
     touch-action: none !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translate3d(-50%, 0, 0) !important;
+    -webkit-transform: translate3d(-50%, 0, 0) !important;
     background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.46) 100%) !important;
     border: 1px solid rgba(255, 255, 255, 0.84) !important;
     box-shadow: 0 14px 36px rgba(15, 25, 42, 0.14), 0 2px 8px rgba(15, 25, 42, 0.06), inset 0 1.5px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(120, 140, 172, 0.14) !important;
@@ -4629,7 +4653,8 @@ html, body {
     transform-origin: center bottom !important;
   }
 
-  html.dark body .ios-bottom-tabbar {
+  html.dark body .ios-bottom-tabbar,
+  html.dark.ios-standalone body .ios-bottom-tabbar {
     background: linear-gradient(155deg, rgba(34, 42, 58, 0.68) 0%, rgba(16, 21, 32, 0.56) 100%) !important;
     border: 1px solid rgba(255, 255, 255, 0.15) !important;
     box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.35) !important;
@@ -4643,15 +4668,19 @@ html, body {
     touch-action: none !important;
   }
 
-  /* Subtle scroll-down compaction (like Instagram iOS 26) */
-  html body .ios-bottom-tabbar.is-scroll-compact:not(.is-scrubbing) {
-    transform: translate3d(0, 5px, 0) scale(0.92) !important;
+  /* Subtle scroll-down compaction — centered with translate3d(-50%, ...) */
+  html body .ios-bottom-tabbar.is-scroll-compact:not(.is-scrubbing),
+  html.ios-standalone body .ios-bottom-tabbar.is-scroll-compact:not(.is-scrubbing) {
+    transform: translate3d(-50%, 5px, 0) scale(0.90) !important;
+    -webkit-transform: translate3d(-50%, 5px, 0) scale(0.90) !important;
     opacity: 0.92 !important;
   }
 
-  /* Slight bar lift when finger scrubs across it */
-  html body .ios-bottom-tabbar.is-scrubbing {
-    transform: translate3d(0, -2px, 0) scale(1.015) !important;
+  /* Slight bar lift when finger scrubs across it — centered with translate3d(-50%, ...) */
+  html body .ios-bottom-tabbar.is-scrubbing,
+  html.ios-standalone body .ios-bottom-tabbar.is-scrubbing {
+    transform: translate3d(-50%, -2px, 0) scale(1.015) !important;
+    -webkit-transform: translate3d(-50%, -2px, 0) scale(1.015) !important;
   }
 
   /* Resting indicator pill with spring bounce */
