@@ -5431,6 +5431,27 @@ html body #app-shell #view-prestamos #loans-ledger-card.is-collapsed #loans-ledg
   }
 }
 
+/* Mobile & Tablet Master-Detail for Deudores: tapping a person opens Dossier cleanly at the top */
+@media (max-width: 1023px) {
+  html body #app-shell #view-prestamos:not(.mobile-dossier-open) #debtor-dossier-card {
+    display: none !important;
+  }
+  html body #app-shell #view-prestamos.mobile-dossier-open #debtors-directory-card,
+  html body #app-shell #view-prestamos.mobile-dossier-open #liquidity-compact-card,
+  html body #app-shell #view-prestamos.mobile-dossier-open #loans-ledger-card {
+    display: none !important;
+  }
+  html body #app-shell #view-prestamos.mobile-dossier-open #debtor-dossier-card {
+    display: block !important;
+    animation: dossierFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes dossierFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+
 
 
 
