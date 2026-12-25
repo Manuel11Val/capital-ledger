@@ -599,10 +599,7 @@ body.expense-editor-open { overflow: hidden !important; }
 #modal-category-budgets .budget-editor-input-label { letter-spacing: .08em!important; }
 #modal-category-budgets [data-budget-save] { padding: 0 20px!important; border-radius: 14px!important; font-size: 13px!important; }
 #modal-category-budgets .budget-editor-warning { line-height: 1.45!important; }
-.fixed-bill-guidance { margin-top: 9px; padding: 10px 12px; border-radius: 12px; background: rgba(10,132,255,.075); color: #777780; font-size: 11px; line-height: 1.5; }
-.fixed-bill-guidance strong { color: #0879e8; }
-.dark .fixed-bill-guidance { background: rgba(100,210,255,.09); color: #b4b4bc; }
-.dark .fixed-bill-guidance strong { color: #64d2ff; }
+.personal-fixed-card.is-collapsed #personal-fixed-expenses-list { display: none; }
 @media(max-width:620px) {
   #modal-category-budgets { padding: 8px!important; align-items: flex-end!important; }
   #modal-category-budgets>.apple-card { max-height: 94dvh!important; padding: 18px 14px calc(14px + env(safe-area-inset-bottom,0px))!important; border-radius: 25px 25px 18px 18px!important; width: 100%!important; }
