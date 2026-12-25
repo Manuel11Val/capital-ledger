@@ -98,7 +98,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261224m">
+  <link rel="stylesheet" href="styles.css?v=20261225a">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -107,7 +107,7 @@
   <script>
     document.documentElement.classList.add('auth-gate-pending');
   </script>
-  <script src="app.js?v=20261224h" defer></script>
+  <script src="app.js?v=20261225b" defer></script>
 </head>
 
 <body class="h-full bg-apple-gray-100 dark:bg-apple-gray-900 text-apple-gray-800 dark:text-apple-gray-100 font-sans select-none selection:bg-apple-blue selection:text-white transition-colors duration-300">
@@ -679,20 +679,39 @@
 <!-- Injected via JavaScript with Apple Checklist UI -->
 </div>
 </div></aside><div class="apple-card rounded-3xl p-4 sm:p-6 shadow-ios-card" id="personal-expenses-card"><div class="pf-section-rail-label" id="pf-expenses-label"><span>MOVIMIENTOS</span><small>Registro de gastos</small></div>
-<div class="flex items-center justify-between gap-2 mb-3 sm:mb-4">
+<div class="flex items-center justify-between gap-2 mb-3">
 <div class="min-w-0">
 <div class="flex items-center gap-1.5 sm:gap-2">
 <h3 class="text-xs sm:text-base font-bold text-apple-gray-900 dark:text-white truncate">Gastos Personales</h3>
 <span class="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-green/10 text-apple-green shrink-0">
-                  En vivo
+                  Auto tarjeta
                 </span>
 </div>
 
 </div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button type="button" id="btn-sync-card-expenses" class="ios-tap px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-semibold bg-apple-gray-100/80 dark:bg-apple-gray-800/70 text-apple-gray-700 dark:text-apple-gray-200 hover:bg-apple-blue/10 hover:text-apple-blue border border-apple-gray-200/60 dark:border-apple-gray-700/60 flex items-center justify-center gap-1.5 transition shrink-0 whitespace-nowrap" onclick="syncCardExpensesNow()" title="Importar compras recientes con tarjeta">
+<i id="sync-card-expenses-icon" class="w-3.5 h-3.5" data-lucide="credit-card"></i>
+<span class="hidden xs:inline">Tarjetas</span>
+</button>
 <button class="ios-tap px-3.5 sm:px-4 py-2 sm:py-2.5 bg-apple-blue text-white rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-semibold shadow-ios-sm flex items-center justify-center gap-1.5 sm:gap-2 hover:bg-blue-600 transition shrink-0 whitespace-nowrap" onclick="openModal('modal-add-expense')">
 <i class="w-3.5 h-3.5 sm:w-4 sm:h-4" data-lucide="plus"></i>
-<span>Registrar Gasto</span>
+<span>Registrar</span>
 </button>
+</div>
+</div>
+<!-- Barra rápida de filtros y búsqueda para Gastos Personales -->
+<div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-3 pb-2.5 border-b border-apple-gray-200/40 dark:border-apple-gray-700/40">
+<div id="personal-expense-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+<button type="button" data-exp-filter="all" onclick="setPersonalExpenseFilter('all')" class="personal-filter-pill is-active">Todos</button>
+<button type="button" data-exp-filter="card" onclick="setPersonalExpenseFilter('card')" class="personal-filter-pill"><i data-lucide="credit-card" class="w-3 h-3"></i>Tarjeta</button>
+<button type="button" data-exp-filter="split" onclick="setPersonalExpenseFilter('split')" class="personal-filter-pill">÷2 Compartidos</button>
+<button type="button" data-exp-filter="manual" onclick="setPersonalExpenseFilter('manual')" class="personal-filter-pill">Manuales</button>
+</div>
+<div class="relative flex-1 sm:max-w-[200px] sm:ml-auto">
+<i data-lucide="search" class="w-3.5 h-3.5 text-apple-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+<input type="search" id="personal-expense-search" oninput="setPersonalExpenseSearch(this.value)" placeholder="Buscar comercio o banco..." autocomplete="off" class="w-full pl-8 pr-3 py-1.5 rounded-xl text-[11px] font-medium bg-apple-gray-100/70 dark:bg-apple-gray-800/60 border border-apple-gray-200/60 dark:border-apple-gray-700/60 text-apple-gray-900 dark:text-white placeholder-apple-gray-400 focus:outline-none focus:border-apple-blue/60 transition">
+</div>
 </div>
 <div class="divide-y divide-apple-gray-200/40 dark:divide-apple-gray-700/40" id="personal-expenses-list">
 <!-- Rendered via JS -->
@@ -1190,12 +1209,13 @@
 
       <form id="form-expense" onsubmit="handleSaveExpense(event)" class="space-y-3">
         <input type="hidden" name="editId" value="">
+        <input type="hidden" name="originalAmount" id="expense-original-amount-input" value="">
         <input type="hidden" name="category" id="expense-category-input" value="">
         <input type="hidden" name="date" id="input-expense-date" value="">
 
         <!-- MARCO INTERIOR DEL BOCETO: MONTO ARRIBA + (CONCEPTO | TARJETA) ABAJO -->
         <div class="expense-wireframe-inner-card space-y-2.5">
-          <!-- MONTO -->
+          <!-- MONTO + DIVISIÓN RÁPIDA TIPO REVOLUT -->
           <div>
             <div class="flex items-center justify-between mb-1 px-0.5">
               <label for="expense-amount-input" class="block text-[10px] font-extrabold uppercase tracking-wider text-apple-gray-400">Monto (€)</label>
@@ -1204,6 +1224,14 @@
             <div class="expense-wireframe-field px-3.5 py-2.5 flex items-baseline gap-1.5">
               <input type="text" id="expense-amount-input" required name="amount" placeholder="0.00" autocomplete="off" inputmode="decimal"
                      class="w-full bg-transparent text-2xl font-extrabold font-mono text-apple-gray-900 dark:text-white placeholder-apple-gray-400/60 focus:outline-none">
+            </div>
+            <div class="flex items-center justify-between gap-1.5 mt-1.5 px-0.5">
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="applyExpenseSplitFactor(0.5)" class="expense-split-chip ios-tap" title="Aplicar la mitad (50%) del importe original">÷ 2 (50%)</button>
+                <button type="button" onclick="applyExpenseSplitFactor(1/3)" class="expense-split-chip ios-tap" title="Dividir entre 3 personas">÷ 3</button>
+                <button type="button" id="expense-split-reset-btn" onclick="applyExpenseSplitFactor(1)" class="expense-split-chip is-reset ios-tap hidden" title="Restaurar importe original 100%">100%</button>
+              </div>
+              <span id="expense-original-amount-hint" class="hidden text-[10px] font-mono text-apple-gray-400 truncate"></span>
             </div>
           </div>
 
