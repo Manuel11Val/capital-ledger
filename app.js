@@ -2662,15 +2662,15 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     }
 
     function toggleFixedExpensesCollapse(forceState = null) {
+      const cardEl = document.getElementById('personal-fixed-card');
       const listEl = document.getElementById('personal-fixed-expenses-list');
       const btn = document.getElementById('btn-toggle-fixed-card');
-      const chev = document.getElementById('fixed-collapse-chevron');
       if (!listEl) return;
-      const isCurrentlyCollapsed = listEl.classList.contains('hidden');
+      const isCurrentlyCollapsed = cardEl ? cardEl.classList.contains('is-collapsed') : listEl.classList.contains('hidden');
       const nextCollapsed = typeof forceState === 'boolean' ? forceState : !isCurrentlyCollapsed;
+      if (cardEl) cardEl.classList.toggle('is-collapsed', nextCollapsed);
       listEl.classList.toggle('hidden', nextCollapsed);
       if (btn) btn.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
-      if (chev) chev.style.transform = nextCollapsed ? 'rotate(-90deg)' : '';
       try { localStorage.setItem('CAPITAL_LEDGER_FIXED_COLLAPSED', nextCollapsed ? '1' : '0'); } catch (_) {}
     }
 

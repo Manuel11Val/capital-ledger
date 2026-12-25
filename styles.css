@@ -5143,8 +5143,8 @@ html.dark .personal-expense-card-badge {
 
 /* ============================================================================
  * Personal — Ultra-Compact Zero-Wasted-Space Layout (Desktop & Mobile)
- * Uses full specificity so it cleanly overrides earlier #personal-left-stack
- * and #personal-workspace rules without clipping or dead columns.
+ * Uses full specificity (including #personal-workspace) so it cleanly beats
+ * earlier ring-size & #personal-left-stack rules without clipping or overlap.
  * ============================================================================ */
 html body #app-shell #view-personal .pf-section-rail-label,
 html body #app-shell #view-personal #personal-category-insights .personal-studio-eyebrow,
@@ -5152,8 +5152,13 @@ html body #app-shell #view-personal #personal-category-insights .personal-budget
   display: none !important;
 }
 
+html body #app-shell #view-personal #personal-fixed-card.is-collapsed #personal-fixed-expenses-list,
 html body #app-shell #view-personal #personal-fixed-expenses-list.hidden {
   display: none !important;
+}
+
+html body #app-shell #view-personal #personal-fixed-card.is-collapsed #fixed-collapse-chevron {
+  transform: rotate(-90deg) !important;
 }
 
 html body #app-shell #view-personal #personal-category-insights .personal-studio-top {
@@ -5167,10 +5172,31 @@ html body #app-shell #view-personal #personal-category-insights #personal-catego
   margin-top: 1px !important;
 }
 
-@media (min-width: 680px) {
+/* Tablet (680px–959px): clean single column so nothing ever gets squeezed */
+@media (min-width: 680px) and (max-width: 959px) {
   html body #app-shell #view-personal #personal-workspace {
     display: grid !important;
-    grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.9fr) !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas:
+      'hero'
+      'left'
+      'rail' !important;
+    gap: 12px !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card .personal-ring-shell {
+    width: 154px !important;
+    height: 154px !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #personal-disp-eur {
+    font-size: 20px !important;
+  }
+}
+
+/* Desktop (>= 960px): full-width Hero + clean 2-column workspace */
+@media (min-width: 960px) {
+  html body #app-shell #view-personal #personal-workspace {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.48fr) minmax(300px, 0.92fr) !important;
     grid-template-areas:
       'hero hero'
       'left rail' !important;
@@ -5179,7 +5205,7 @@ html body #app-shell #view-personal #personal-category-insights #personal-catego
     align-items: start !important;
   }
 
-  html body #app-shell #view-personal #personal-hero-card {
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card {
     grid-area: hero !important;
     grid-column: 1 / -1 !important;
     width: 100% !important;
@@ -5187,30 +5213,31 @@ html body #app-shell #view-personal #personal-category-insights #personal-catego
     padding: 18px 22px !important;
   }
 
-  html body #app-shell #view-personal #personal-hero-card > .flex {
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card > .flex {
     display: grid !important;
-    grid-template-columns: 188px minmax(0, 1fr) !important;
+    grid-template-columns: 204px minmax(0, 1fr) !important;
     gap: 24px !important;
     align-items: center !important;
   }
 
-  html body #app-shell #view-personal #personal-hero-card .personal-ring-shell {
-    width: 162px !important;
-    height: 162px !important;
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card .personal-ring-shell {
+    width: 172px !important;
+    height: 172px !important;
   }
 
-  html body #app-shell #view-personal #personal-hero-card #personal-disp-eur {
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #personal-disp-eur {
     font-size: 21px !important;
+    line-height: 1.12 !important;
   }
 
-  html body #app-shell #view-personal #personal-hero-card > .flex > .flex-1.w-full {
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card > .flex > .flex-1.w-full {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-    gap: 10px 12px !important;
+    gap: 10px 14px !important;
     align-items: center !important;
   }
 
-  html body #app-shell #view-personal #personal-left-stack {
+  html body #app-shell #view-personal #personal-workspace #personal-left-stack {
     grid-area: left !important;
     display: flex !important;
     flex-direction: column !important;
@@ -5218,19 +5245,19 @@ html body #app-shell #view-personal #personal-category-insights #personal-catego
     min-width: 0 !important;
   }
 
-  html body #app-shell #view-personal #personal-left-stack > #personal-expenses-card {
+  html body #app-shell #view-personal #personal-workspace #personal-left-stack > #personal-expenses-card {
     order: 1 !important;
     grid-area: auto !important;
     width: 100% !important;
   }
 
-  html body #app-shell #view-personal #personal-left-stack > #personal-category-insights {
+  html body #app-shell #view-personal #personal-workspace #personal-left-stack > #personal-category-insights {
     order: 2 !important;
     grid-area: auto !important;
     width: 100% !important;
   }
 
-  html body #app-shell #view-personal #personal-rail {
+  html body #app-shell #view-personal #personal-workspace #personal-rail {
     grid-area: rail !important;
     display: flex !important;
     flex-direction: column !important;
@@ -5238,12 +5265,12 @@ html body #app-shell #view-personal #personal-category-insights #personal-catego
     min-width: 0 !important;
   }
 
-  html body #app-shell #view-personal #personal-expenses-card,
-  html body #app-shell #view-personal #personal-category-insights,
-  html body #app-shell #view-personal #personal-fixed-card {
+  html body #app-shell #view-personal #personal-workspace #personal-expenses-card,
+  html body #app-shell #view-personal #personal-workspace #personal-category-insights,
+  html body #app-shell #view-personal #personal-workspace #personal-fixed-card {
     padding: 15px !important;
   }
-  html body #app-shell #view-personal #personal-credit-card {
+  html body #app-shell #view-personal #personal-workspace #personal-credit-card {
     padding: 13px 15px !important;
   }
 }
@@ -5276,39 +5303,40 @@ html.dark .personal-day-group-head {
     display: flex !important;
     flex-direction: column !important;
     gap: 10px !important;
+    padding-bottom: 64px !important;
   }
   html body #app-shell #view-personal #personal-left-stack,
   html body #app-shell #view-personal #personal-workspace > #personal-rail {
     display: contents !important;
   }
-  html body #app-shell #view-personal #personal-hero-card {
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card {
     order: 0 !important;
     width: 100% !important;
     padding: 13px !important;
   }
-  html body #app-shell #view-personal #personal-left-stack > #personal-expenses-card,
-  html body #app-shell #view-personal #personal-expenses-card {
+  html body #app-shell #view-personal #personal-workspace #personal-left-stack > #personal-expenses-card,
+  html body #app-shell #view-personal #personal-workspace #personal-expenses-card {
     order: 1 !important;
     width: 100% !important;
     padding: 13px !important;
   }
-  html body #app-shell #view-personal #personal-fixed-card {
+  html body #app-shell #view-personal #personal-workspace #personal-fixed-card {
     order: 2 !important;
     width: 100% !important;
     padding: 12px 13px !important;
   }
-  html body #app-shell #view-personal #personal-left-stack > #personal-category-insights,
-  html body #app-shell #view-personal #personal-category-insights {
+  html body #app-shell #view-personal #personal-workspace #personal-left-stack > #personal-category-insights,
+  html body #app-shell #view-personal #personal-workspace #personal-category-insights {
     order: 3 !important;
     width: 100% !important;
     padding: 13px !important;
   }
-  html body #app-shell #view-personal #personal-credit-card {
+  html body #app-shell #view-personal #personal-workspace #personal-credit-card {
     order: 4 !important;
     width: 100% !important;
     padding: 12px 13px !important;
   }
-  html body #app-shell #view-personal #personal-expenses-list {
+  html body #app-shell #view-personal #personal-workspace #personal-expenses-list {
     max-height: none !important;
   }
 }
