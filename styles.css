@@ -5401,6 +5401,16 @@ html.dark #split-status-paid-btn.is-active {
   border-color: rgba(48, 209, 88, 0.45);
 }
 
+/* Silky iOS spring curve & GPU promotion for bottom navigation indicator */
+html body #app-shell .ios-bottom-tab-indicator {
+  will-change: transform;
+  transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease !important;
+}
+html body #app-shell .ios-bottom-tabbar.is-scrubbing .ios-bottom-tab-indicator {
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease !important;
+}
+
+
 
 
 
