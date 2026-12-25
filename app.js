@@ -3285,6 +3285,25 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       return `${loans.length}:${h}|${fxPart}|${filterPart}|${bPart}|${__hashFixedFast()}`;
     }
 
+    let activeDebtorsSearchQuery = '';
+
+    function setDebtorsSearchQuery(q) {
+      activeDebtorsSearchQuery = String(q || '').trim().toLowerCase();
+      renderDebtorsDirectory();
+    }
+
+    function toggleLoansLedgerCollapse(forceState = null) {
+      const card = document.getElementById('loans-ledger-card');
+      const scroll = document.getElementById('loans-table-scroll');
+      const btn = document.getElementById('btn-toggle-loans-ledger');
+      if (!scroll) return;
+      const isCurrentlyCollapsed = card ? card.classList.contains('is-collapsed') : scroll.classList.contains('hidden');
+      const nextCollapsed = typeof forceState === 'boolean' ? forceState : !isCurrentlyCollapsed;
+      if (card) card.classList.toggle('is-collapsed', nextCollapsed);
+      scroll.classList.toggle('hidden', nextCollapsed);
+      if (btn) btn.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
+    }
+
     function renderLoansModule() {
       const sig = __computeLoansModuleSig();
       const dirList = document.getElementById('debtors-directory-list');
@@ -3294,6 +3313,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       __lastLoansRenderSig = sig;
       renderDebtorsDirectory();
       renderLoansTable();
+      const ledgerBadge = document.getElementById('loans-ledger-count-badge');
+      if (ledgerBadge) ledgerBadge.textContent = String((state.loans || []).length);
       renderLiquidityAdvisor();
       refreshIcons(document.getElementById('view-prestamos'));
     }
@@ -3501,8 +3522,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         history: { list: completedList, title: 'Saldadas', color: 'text-apple-gray-500' }
       };
       const currentView = viewMap[activeDebtorsDirectoryView] || viewMap.active;
+      const filteredList = activeDebtorsSearchQuery
+        ? currentView.list.filter(c => String(c.name || '').toLowerCase().includes(activeDebtorsSearchQuery))
+        : currentView.list;
       setText('debtors-current-list-title', currentView.title);
-      setText('debtors-current-list-count', String(currentView.list.length));
+      setText('debtors-current-list-count', String(filteredList.length));
       const listTitle = document.getElementById('debtors-current-list-title');
       if (listTitle) listTitle.className = `text-[9px] font-bold uppercase tracking-wider ${currentView.color}`;
 
@@ -3555,10 +3579,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           ? 'Sin deudas saldadas.'
           : 'No hay personas que te deban.';
 
-      if (!currentView.list.length) {
-        container.innerHTML = `<p class="text-[10px] text-apple-gray-400 py-4 text-center">${emptyMessage(activeDebtorsDirectoryView === 'active' ? 'receivable' : activeDebtorsDirectoryView)}</p>`;
+      if (!filteredList.length) {
+        container.innerHTML = `<p class="text-[10px] text-apple-gray-400 py-4 text-center">${activeDebtorsSearchQuery ? 'Sin coincidencias para esa búsqueda.' : emptyMessage(activeDebtorsDirectoryView === 'active' ? 'receivable' : activeDebtorsDirectoryView)}</p>`;
       } else {
-        currentView.list.forEach(c => container.appendChild(renderPerson(c, activeDebtorsDirectoryView === 'active' ? 'receivable' : activeDebtorsDirectoryView)));
+        filteredList.forEach(c => container.appendChild(renderPerson(c, activeDebtorsDirectoryView === 'active' ? 'receivable' : activeDebtorsDirectoryView)));
       }
 
       refreshIcons(container);
@@ -3569,6 +3593,12 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       activeContactLoanSide = ['receivable','payable'].includes(side) ? side : 'ALL';
       activeLoanCycleFilter = episodeId || null;
       renderLoansModule();
+      if (personName && personName !== 'ALL' && window.innerWidth < 1024) {
+        const dossier = document.getElementById('debtor-dossier-card');
+        if (dossier) {
+          requestAnimationFrame(() => dossier.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        }
+      }
     }
 
     function renderLoansTable() {

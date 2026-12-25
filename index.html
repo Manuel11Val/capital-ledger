@@ -98,7 +98,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261225i">
+  <link rel="stylesheet" href="styles.css?v=20261225j">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -107,7 +107,7 @@
   <script>
     document.documentElement.classList.add('auth-gate-pending');
   </script>
-  <script src="app.js?v=20261225i" defer></script>
+  <script src="app.js?v=20261225j" defer></script>
 </head>
 
 <body class="h-full bg-apple-gray-100 dark:bg-apple-gray-900 text-apple-gray-800 dark:text-apple-gray-100 font-sans select-none selection:bg-apple-blue selection:text-white transition-colors duration-300">
@@ -770,9 +770,15 @@ Historial
               </div>
             </div>
 
-            <div class="mb-1.5 flex items-center justify-between px-1">
-              <span id="debtors-current-list-title" class="text-[9px] font-bold uppercase tracking-wider text-apple-blue">Deudores</span>
-              <span id="debtors-current-list-count" class="text-[9px] text-apple-gray-400">0</span>
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-apple-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="search" id="debtors-search-input" oninput="setDebtorsSearchQuery(this.value)" placeholder="Buscar persona..." autocomplete="off" class="w-full pl-8 pr-3 py-1.5 rounded-xl text-[11px] font-medium bg-apple-gray-100/70 dark:bg-apple-gray-800/60 border border-apple-gray-200/60 dark:border-apple-gray-700/60 text-apple-gray-900 dark:text-white placeholder-apple-gray-400 focus:outline-none focus:border-apple-blue/60 transition">
+              </div>
+              <div class="flex items-center gap-1 shrink-0 px-1">
+                <span id="debtors-current-list-title" class="text-[9px] font-bold uppercase tracking-wider text-apple-blue">Deudores</span>
+                <span id="debtors-current-list-count" class="text-[9px] font-mono text-apple-gray-400">0</span>
+              </div>
             </div>
             <div id="debtors-directory-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
             <div id="debtors-history-count" class="hidden">0</div>
@@ -780,7 +786,7 @@ Historial
           </div>
 
           <!-- Dossier / Individual Account Sheet -->
-          <div class="lg:col-span-2 apple-card min-w-0 rounded-3xl p-4 sm:p-6 shadow-ios-card">
+          <div id="debtor-dossier-card" class="lg:col-span-2 apple-card min-w-0 rounded-3xl p-4 sm:p-5 shadow-ios-card">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
               <div>
                 <span class="text-[10px] uppercase font-bold text-apple-blue">Estado de Cuenta Individual</span>
@@ -851,20 +857,22 @@ Historial
 
         </div>
 
-        <!-- Complete Loans Table -->
-        <div class="apple-card rounded-3xl p-4 sm:p-6 shadow-ios-card">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div>
-              <h3 class="text-sm sm:text-base font-bold text-apple-gray-900 dark:text-white">Libro de Operaciones de Préstamos</h3>
-
-            </div>
-            <button onclick="openLoanModal()" class="ios-tap px-3.5 py-1.5 rounded-xl bg-apple-blue text-white text-xs font-semibold flex items-center gap-1.5 shadow-ios-sm self-start">
+        <!-- Complete Loans Table (Collapsible by default for compact focus) -->
+        <div id="loans-ledger-card" class="apple-card rounded-3xl p-3.5 sm:p-5 shadow-ios-card is-collapsed">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="toggleLoansLedgerCollapse()" id="btn-toggle-loans-ledger" aria-expanded="false" class="flex items-center gap-2 min-w-0 text-left flex-1">
+              <i data-lucide="book-open" class="w-4 h-4 text-apple-blue shrink-0"></i>
+              <span class="text-xs sm:text-sm font-bold text-apple-gray-900 dark:text-white truncate">Libro de Operaciones</span>
+              <span id="loans-ledger-count-badge" class="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-apple-gray-100 dark:bg-apple-gray-800 text-apple-gray-500 shrink-0">0</span>
+              <i id="loans-ledger-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 text-apple-gray-400 transition-transform duration-200 ml-auto shrink-0"></i>
+            </button>
+            <button onclick="openLoanModal()" class="ios-tap px-3 py-1.5 rounded-xl bg-apple-blue text-white text-[11px] font-semibold flex items-center gap-1 shadow-ios-sm shrink-0 whitespace-nowrap">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Registrar Flujo</span>
+              <span>Flujo</span>
             </button>
           </div>
 
-          <div id="loans-table-scroll" class="overflow-x-auto rounded-2xl border border-apple-gray-200/50 dark:border-apple-gray-700/50" tabindex="0" role="region" aria-label="Libro de préstamos, desplazable horizontal y verticalmente">
+          <div id="loans-table-scroll" class="hidden mt-3 overflow-x-auto rounded-2xl border border-apple-gray-200/50 dark:border-apple-gray-700/50" tabindex="0" role="region" aria-label="Libro de préstamos, desplazable horizontal y verticalmente">
             <table class="w-full text-left text-xs whitespace-nowrap">
               <thead class="bg-apple-gray-100/70 dark:bg-apple-gray-800/70 text-apple-gray-400 uppercase font-semibold text-[10px]">
                 <tr>

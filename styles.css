@@ -5410,6 +5410,28 @@ html body #app-shell .ios-bottom-tabbar.is-scrubbing .ios-bottom-tab-indicator {
   transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease !important;
 }
 
+/* ============================================================================
+ * Deudores / Préstamos — Compact Zero-Waste Layout & Collapsible Ledger
+ * ============================================================================ */
+html body #app-shell #view-prestamos #loans-ledger-card.is-collapsed #loans-table-scroll {
+  display: none !important;
+}
+html body #app-shell #view-prestamos #loans-ledger-card.is-collapsed #loans-ledger-chevron {
+  transform: rotate(-90deg) !important;
+}
+@media (max-width: 679px) {
+  html body #app-shell #view-prestamos {
+    gap: 10px !important;
+    padding-bottom: 84px !important;
+  }
+  html body #app-shell #view-prestamos #debtors-directory-card,
+  html body #app-shell #view-prestamos #debtor-dossier-card,
+  html body #app-shell #view-prestamos #loans-ledger-card {
+    padding: 13px !important;
+  }
+}
+
+
 
 
 
