@@ -3588,15 +3588,22 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       refreshIcons(container);
     }
 
+    function closeMobileDebtorDossier() {
+      const view = document.getElementById('view-prestamos');
+      if (view) view.classList.remove('mobile-dossier-open');
+    }
+
     function filterLoanByPerson(personName, side = 'ALL', episodeId = null) {
       activeContactLoanFilter = personName || 'ALL';
       activeContactLoanSide = ['receivable','payable'].includes(side) ? side : 'ALL';
       activeLoanCycleFilter = episodeId || null;
       renderLoansModule();
-      if (personName && personName !== 'ALL' && window.innerWidth < 1024) {
-        const dossier = document.getElementById('debtor-dossier-card');
-        if (dossier) {
-          requestAnimationFrame(() => dossier.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      const view = document.getElementById('view-prestamos');
+      if (view && window.innerWidth < 1024) {
+        const showDossier = !!(personName && personName !== 'ALL');
+        view.classList.toggle('mobile-dossier-open', showDossier);
+        if (showDossier) {
+          requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
         }
       }
     }
