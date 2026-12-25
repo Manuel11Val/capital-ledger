@@ -98,7 +98,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261225e">
+  <link rel="stylesheet" href="styles.css?v=20261225f">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -107,7 +107,7 @@
   <script>
     document.documentElement.classList.add('auth-gate-pending');
   </script>
-  <script src="app.js?v=20261225e" defer></script>
+  <script src="app.js?v=20261225f" defer></script>
 </head>
 
 <body class="h-full bg-apple-gray-100 dark:bg-apple-gray-900 text-apple-gray-800 dark:text-apple-gray-100 font-sans select-none selection:bg-apple-blue selection:text-white transition-colors duration-300">
@@ -938,8 +938,12 @@ Historial
 
         <div class="p-3 rounded-2xl bg-apple-gray-100/60 dark:bg-apple-gray-800/40 text-center">
           <p id="pay-fixed-concept" class="text-xs text-apple-gray-500 font-medium">Alquiler</p>
-          <p id="pay-fixed-amount" class="text-2xl font-black font-mono text-apple-gray-900 dark:text-white mt-0.5">€250.00</p>
-          <p class="text-[10px] text-apple-gray-400 mt-1">Este gasto se marcará como liquidado para este ciclo</p>
+          <p id="pay-fixed-amount" class="hidden text-2xl font-black font-mono text-apple-gray-900 dark:text-white mt-0.5">€250.00</p>
+          <div class="mt-1.5 flex items-center justify-center gap-1">
+            <span class="text-lg font-black font-mono text-apple-gray-400">€</span>
+            <input type="number" step="0.01" min="0.01" required id="pay-fixed-amount-input" class="w-32 text-center text-2xl font-black font-mono bg-transparent border-b border-apple-gray-300/70 dark:border-apple-gray-600/70 text-apple-gray-900 dark:text-white focus:outline-none focus:border-apple-blue" inputmode="decimal">
+          </div>
+          <p class="text-[10px] text-apple-gray-400 mt-1.5">Puedes ajustar el importe exacto de la factura de este ciclo</p>
         </div>
 
         <div>
@@ -1351,6 +1355,19 @@ Historial
           <div>
             <label class="block text-xs font-medium text-apple-gray-500 mb-1">Subcategoría</label>
             <select id="fixed-expense-subcategory" name="subcategory" class="w-full px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700"><option value="">Opcional</option></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-apple-gray-500 mb-1">Frecuencia</label>
+            <select id="fixed-expense-frequency" name="frequency" onchange="toggleFixedAnchorVisibility()" class="w-full px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
+              <option value="monthly">Cada mes</option>
+              <option value="bimonthly">Cada 2 meses</option>
+            </select>
+          </div>
+          <div id="fixed-anchor-cycle-wrap" class="hidden">
+            <label class="block text-xs font-medium text-apple-gray-500 mb-1">Mes de cobro (ref.)</label>
+            <input type="month" id="fixed-expense-anchor-cycle" name="anchorCycle" class="w-full px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
           </div>
         </div>
         <div>

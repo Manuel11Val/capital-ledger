@@ -1948,6 +1948,16 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
     window.__getPersonalPerfCache = __personalPerfCache;
 
+    function isFixedExpenseDueInCycle(f, cycleKey) {
+      if (!f || f.frequency !== 'bimonthly') return true;
+      const anchor = /^\d{4}-\d{2}$/.test(String(f.anchorCycle || '')) ? String(f.anchorCycle) : '2026-12';
+      const target = /^\d{4}-\d{2}$/.test(String(cycleKey || '')) ? String(cycleKey) : anchor;
+      const [ay, am] = anchor.split('-').map(Number);
+      const [ty, tm] = target.split('-').map(Number);
+      const diffMonths = (ty - ay) * 12 + (tm - am);
+      return Math.abs(diffMonths) % 2 === 0;
+    }
+
     function calculatePersonalCycle(targetCycleKey = null) {
       const now = new Date();
       const startDay = state.cycleStartDay || 15;
@@ -2005,6 +2015,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         const f = fixedList[i];
         const paymentInfo = cycState[f.id] || cycState[String(f.id)] || null;
         const isPaid = !!(paymentInfo && paymentInfo.paid);
+        const isDue = isFixedExpenseDueInCycle(f, activeKey);
+        if (!isDue && !isPaid) continue;
         const linkedPaidExpense = paymentInfo?.expenseId ? __getExpenseByIdFast(paymentInfo.expenseId) : null;
         const cycleAmount = isPaid
           ? Math.max(0, Number(paymentInfo.paidAmount ?? linkedPaidExpense?.amount ?? f.amount) || 0)
@@ -2251,17 +2263,29 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       }
       __personalPerfCache.domFixedSig = fixedDomSig;
 
-      if (badge) badge.textContent = `${items.length} fijos`;
+      if (badge) {
+        const dueItems = items.filter(f => isFixedExpenseDueInCycle(f, activeKey) || !!(cycState[f.id]?.paid || cycState[String(f.id)]?.paid));
+        badge.textContent = `${dueItems.length} este ciclo`;
+      }
 
       if (items.length === 0) {
         list.innerHTML = `<p class="col-span-full py-4 text-center text-xs text-apple-gray-400">Sin gastos fijos registrados</p>`;
         return;
       }
 
+      const sortedItems = [...items].sort((a, b) => {
+        const aDue = isFixedExpenseDueInCycle(a, activeKey) || !!(cycState[a.id]?.paid || cycState[String(a.id)]?.paid);
+        const bDue = isFixedExpenseDueInCycle(b, activeKey) || !!(cycState[b.id]?.paid || cycState[String(b.id)]?.paid);
+        return (aDue === bDue) ? 0 : (aDue ? -1 : 1);
+      });
+
       const frag = document.createDocumentFragment();
-      items.forEach(f => {
+      sortedItems.forEach(f => {
         const paymentInfo = cycState[f.id] || cycState[String(f.id)];
         const isPaid = !!(paymentInfo && paymentInfo.paid);
+        const isDue = isFixedExpenseDueInCycle(f, activeKey);
+        const isOffCycle = !isDue && !isPaid;
+        const isBimonthly = f.frequency === 'bimonthly';
         const linkedPaidExpense = paymentInfo?.expenseId ? __getExpenseByIdFast(paymentInfo.expenseId) : null;
         const cycleAmount = isPaid ? Math.max(0, Number(paymentInfo.paidAmount ?? linkedPaidExpense?.amount ?? f.amount) || 0) : Number(f.amount || 0);
         const paidTemplateAmount = Number(paymentInfo?.paidRecurringAmount ?? paymentInfo?.paidAmount ?? f.amount) || 0;
@@ -2282,14 +2306,21 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         const displaySubcategory = isPaid && paymentInfo?.paidSubcategory ? paymentInfo.paidSubcategory : fixedCatInfo.subcategory;
 
         const card = document.createElement('div');
-        card.className = `p-2.5 sm:p-3.5 rounded-2xl apple-card shadow-ios-sm border flex sm:flex-col items-center sm:items-stretch justify-between gap-2.5 ${isPaid ? 'border-apple-green/30 bg-apple-green/5 dark:bg-apple-green/5' : 'border-apple-gray-200/50 dark:border-apple-gray-700/50 hover:border-apple-blue/40'}`;
+        card.className = `p-2.5 sm:p-3.5 rounded-2xl apple-card shadow-ios-sm border flex sm:flex-col items-center sm:items-stretch justify-between gap-2.5 ${isPaid ? 'border-apple-green/30 bg-apple-green/5 dark:bg-apple-green/5' : (isOffCycle ? 'opacity-55 border-apple-gray-200/40 dark:border-apple-gray-700/40' : 'border-apple-gray-200/50 dark:border-apple-gray-700/50 hover:border-apple-blue/40')}`;
 
         const checkHtml = isPaid
           ? `<button onclick="openUnpayFixedModal(${f.id})" class="ios-tap w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-apple-green text-white flex items-center justify-center shadow-ios-sm shrink-0" title="Gasto pagado. Pulsa para desmarcar.">
                <i data-lucide="check" class="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]"></i>
              </button>`
-          : `<button onclick="openPayFixedModal(${f.id})" class="ios-tap w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-apple-gray-400/80 hover:border-apple-blue hover:bg-apple-blue/10 flex items-center justify-center shrink-0 transition" title="Toca para confirmar pago y debitar del banco">
-             </button>`;
+          : (isOffCycle
+              ? `<span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-dashed border-apple-gray-400/50 text-apple-gray-400 flex items-center justify-center shrink-0 text-[9px] font-bold" title="Bimestral: no toca en este ciclo">2M</span>`
+              : `<button onclick="openPayFixedModal(${f.id})" class="ios-tap w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-apple-gray-400/80 hover:border-apple-blue hover:bg-apple-blue/10 flex items-center justify-center shrink-0 transition" title="Toca para confirmar pago">
+                 </button>`);
+
+        const freqTag = isBimonthly ? ' · Cada 2 meses' : '';
+        const subtitleLine = isPaid
+          ? `Pagado (${escapeHTML(paymentInfo.bank || f.bank)})${recurringDetailsChanged ? ` · Próximo: ${escapeHTML(f.concept)} · ${formatEUR(f.amount)}` : ''}`
+          : (isOffCycle ? `No toca este ciclo · Día ${f.chargeDay} • ${escapeHTML(f.bank)}` : `Día ${f.chargeDay} • ${escapeHTML(f.bank)}${freqTag}`);
 
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2 flex-1 min-w-0">
@@ -2298,7 +2329,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
               <div class="truncate">
                 <span class="text-xs font-bold text-apple-gray-900 dark:text-white block truncate ${isPaid ? 'line-through text-apple-gray-400' : ''}">${escapeHTML(displayConcept)}</span>
                 <span class="text-[9px] sm:text-[10px] text-apple-gray-400 block mt-0.5 ${isPaid && recurringDetailsChanged ? 'whitespace-normal' : 'truncate'}">
-                  ${isPaid ? `Pagado (${escapeHTML(paymentInfo.bank || f.bank)})${recurringDetailsChanged ? ` · Próximo: ${escapeHTML(f.concept)} · ${formatEUR(f.amount)}` : ''}` : `Día ${f.chargeDay} • ${escapeHTML(f.bank)}`}
+                  ${subtitleLine}
                 </span>
                 ${(displayCategory) ? `<span class="fixed-category-label">${escapeHTML(displayCategory)}${displaySubcategory ? ' › ' + escapeHTML(displaySubcategory) : ''}${isPaid && recurringDetailsChanged && fixedCatInfo.category && fixedCatInfo.category !== displayCategory ? ` · Próximo: ${escapeHTML(fixedCatInfo.category)}` : ''}</span>` : '<span class="fixed-category-label" style="background:rgba(120,120,128,.08);color:#8b8b93">Sin categoría</span>'}
               </div>
@@ -2306,10 +2337,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           </div>
 
           <div class="sm:mt-3 sm:pt-2.5 sm:border-t border-apple-gray-200/40 dark:border-apple-gray-700/40 flex items-center gap-2 sm:justify-between shrink-0">
-            <span class="hidden sm:inline text-[10px] font-semibold uppercase tracking-wider ${isPaid ? 'text-apple-green' : 'text-apple-orange'}">
-              ${isPaid ? 'Liquidado' : 'Por Pagar'}
+            <span class="hidden sm:inline text-[10px] font-semibold uppercase tracking-wider ${isPaid ? 'text-apple-green' : (isOffCycle ? 'text-apple-gray-400' : 'text-apple-orange')}">
+              ${isPaid ? 'Liquidado' : (isOffCycle ? 'Próximo ciclo' : 'Por Pagar')}
             </span>
-            <span class="font-mono font-bold text-xs sm:text-sm whitespace-nowrap ${isPaid ? 'text-apple-gray-400 line-through' : 'text-apple-gray-900 dark:text-white'}">
+            <span class="font-mono font-bold text-xs sm:text-sm whitespace-nowrap ${isPaid ? 'text-apple-gray-400 line-through' : (isOffCycle ? 'text-apple-gray-400' : 'text-apple-gray-900 dark:text-white')}">
               ${formatEUR(cycleAmount)}
             </span>
             <button data-fixed-edit-id="${escapeHTML(f.id)}" onclick="editFixedExpense(${f.id})" class="ios-tap text-apple-blue hover:bg-apple-blue/10 rounded-lg p-1.5 shrink-0 transition" title="${isPaid ? 'Editar los siguientes cargos; el pago del ciclo actual se conserva' : 'Editar gasto fijo'}" aria-label="Editar ${escapeHTML(f.concept)}">
@@ -2333,6 +2364,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       document.getElementById('pay-fixed-id').value = f.id;
       document.getElementById('pay-fixed-concept').innerText = f.concept;
       document.getElementById('pay-fixed-amount').innerText = formatEUR(f.amount);
+      const amtInput = document.getElementById('pay-fixed-amount-input');
+      if (amtInput) amtInput.value = Number(f.amount || 0).toFixed(2);
       document.getElementById('pay-fixed-date').value = getLocalDateISO(new Date());
 
       const selBank = document.getElementById('pay-fixed-bank-select');
@@ -2369,7 +2402,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
       const cyc = calculatePersonalCycle();
       const activeKey = cyc.activeKey;
-      const amount = Number(f.amount || 0);
+      const amtInputVal = Number(document.getElementById('pay-fixed-amount-input')?.value);
+      const amount = (Number.isFinite(amtInputVal) && amtInputVal > 0) ? Math.round(amtInputVal * 100) / 100 : Number(f.amount || 0);
       const fixedExpenseId = `g_fixed_${activeKey}_${fixedId}`;
 
       if (!state.fixedExpensesCycleState) state.fixedExpensesCycleState = {};
@@ -5446,6 +5480,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       form.elements.namedItem('amount').value = Number(f.amount || 0).toFixed(2);
       form.elements.namedItem('chargeDay').value = String(f.chargeDay || 1);
       form.elements.namedItem('bank').value = f.bank || 'N26';
+      const freqSel = document.getElementById('fixed-expense-frequency');
+      if (freqSel) freqSel.value = f.frequency === 'bimonthly' ? 'bimonthly' : 'monthly';
+      const anchorInput = document.getElementById('fixed-expense-anchor-cycle');
+      if (anchorInput) anchorInput.value = /^\d{4}-\d{2}$/.test(String(f.anchorCycle || '')) ? f.anchorCycle : cyc.activeKey;
+      toggleFixedAnchorVisibility();
       const catInfo = getFixedExpenseCategoryInfo(f);
       form.elements.namedItem('category').value = f.category || catInfo.category || '';
       updateFixedExpenseSubcategories();
@@ -5465,16 +5504,30 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       setTimeout(() => form.elements.namedItem('concept')?.focus({preventScroll:true}), 120);
     }
 
+    function toggleFixedAnchorVisibility() {
+      const freq = document.getElementById('fixed-expense-frequency')?.value || 'monthly';
+      const wrap = document.getElementById('fixed-anchor-cycle-wrap');
+      const anchorInput = document.getElementById('fixed-expense-anchor-cycle');
+      if (wrap) wrap.classList.toggle('hidden', freq !== 'bimonthly');
+      if (freq === 'bimonthly' && anchorInput && !anchorInput.value) {
+        const cyc = calculatePersonalCycle();
+        anchorInput.value = cyc.activeKey || new Date().toISOString().slice(0, 7);
+      }
+    }
+
     function resetFixedExpenseFormMode() {
       const form = document.getElementById('form-fixed-expense');
       if (!form) return;
       form.elements.namedItem('editId').value = '';
       form.dataset.editPaidThisCycle = '0';
+      const freqSel = document.getElementById('fixed-expense-frequency');
+      if (freqSel) freqSel.value = 'monthly';
+      toggleFixedAnchorVisibility();
       const title = document.getElementById('fixed-expense-modal-title');
       const subtitle = document.getElementById('fixed-expense-modal-subtitle');
       const submit = form.querySelector('button[type="submit"]');
       if (title) title.textContent = 'Nuevo Gasto Fijo';
-      if (subtitle) subtitle.textContent = 'Compromiso mensual recurrente';
+      if (subtitle) subtitle.textContent = 'Compromiso recurrente';
       if (submit) submit.textContent = 'Guardar Fijo';
     }
 
@@ -5496,6 +5549,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         showToast('No se encontró el gasto fijo', 'No se guardaron cambios. Actualiza la lista e inténtalo de nuevo.', false);
         return;
       }
+      const frequency = form.elements.namedItem('frequency')?.value === 'bimonthly' ? 'bimonthly' : 'monthly';
+      const anchorCycleRaw = String(form.elements.namedItem('anchorCycle')?.value || '').trim();
       const obj = {
         id: editId ? existing.id : Date.now(),
         concept,
@@ -5503,7 +5558,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         chargeDay: Math.trunc(chargeDay),
         bank: form.elements.namedItem('bank')?.value || 'N26',
         category: form.elements.namedItem('category')?.value || '',
-        subcategory: form.elements.namedItem('subcategory')?.value || ''
+        subcategory: form.elements.namedItem('subcategory')?.value || '',
+        frequency,
+        anchorCycle: frequency === 'bimonthly'
+          ? (/^\d{4}-\d{2}$/.test(anchorCycleRaw) ? anchorCycleRaw : (calculatePersonalCycle().activeKey || new Date().toISOString().slice(0, 7)))
+          : ''
       };
       const previous = existing ? { ...existing } : null;
       const paidChangesApplyForward = editId && form.dataset.editPaidThisCycle === '1';
