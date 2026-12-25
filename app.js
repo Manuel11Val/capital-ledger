@@ -454,6 +454,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
             debitAmount: parseFloat(g.monto_debitado) || (g.descontar_cuenta ? (parseFloat(g.monto) || 0) : 0),
             source: g.source || 'manual',
             merchantName: g.merchant_name || null,
+            splitMeta: (g.split_meta && typeof g.split_meta === 'object') ? g.split_meta : null,
             bankTxId: g.bank_tx_id || null,
             bankTxFingerprint: g.bank_tx_fingerprint || null
           }));
@@ -2571,30 +2572,194 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       return Number.isFinite(orig) && orig > 0 && amt > 0 && Math.abs(orig - amt) >= 0.01 && amt < orig;
     }
 
-    async function quickToggleHalfExpense(id) {
+    let __splitModalState = { mode: 'percent', paidByOther: false };
+
+    function setSplitExpenseMode(mode) {
+      __splitModalState.mode = mode === 'amount' ? 'amount' : 'percent';
+      document.getElementById('split-mode-percent-btn')?.classList.toggle('is-active', __splitModalState.mode === 'percent');
+      document.getElementById('split-mode-amount-btn')?.classList.toggle('is-active', __splitModalState.mode === 'amount');
+      const wrap = document.getElementById('split-percent-wrap');
+      if (wrap) wrap.classList.toggle('hidden', __splitModalState.mode === 'amount');
+    }
+
+    function setSplitPaidStatus(paid) {
+      __splitModalState.paidByOther = !!paid;
+      document.getElementById('split-status-debt-btn')?.classList.toggle('is-active', !__splitModalState.paidByOther);
+      document.getElementById('split-status-paid-btn')?.classList.toggle('is-active', __splitModalState.paidByOther);
+    }
+
+    function __syncSplitLabels(total, myShare) {
+      const otherShare = Math.max(0, Math.round((total - myShare) * 100) / 100);
+      const myPct = total > 0 ? Math.round((myShare / total) * 100) : 100;
+      const otherPct = Math.max(0, 100 - myPct);
+      const myPctEl = document.getElementById('split-my-pct-label');
+      const otherPctEl = document.getElementById('split-other-pct-label');
+      const slider = document.getElementById('split-percent-slider');
+      if (myPctEl) myPctEl.textContent = `${myPct}%`;
+      if (otherPctEl) otherPctEl.textContent = `${otherPct}%`;
+      if (slider) slider.value = String(Math.min(100, Math.max(1, myPct)));
+      const personSec = document.getElementById('split-person-section');
+      if (personSec) personSec.classList.toggle('hidden', otherShare < 0.01);
+    }
+
+    function setSplitPresetPercent(pct) {
+      const total = Number(document.getElementById('split-expense-total')?.value || 0);
+      if (!Number.isFinite(total) || total <= 0) return;
+      const myShare = pct >= 99.9 ? total : Math.round((total * (pct / 100)) * 100) / 100;
+      const otherShare = Math.max(0, Math.round((total - myShare) * 100) / 100);
+      const myIn = document.getElementById('split-my-amount-input');
+      const otherIn = document.getElementById('split-other-amount-input');
+      if (myIn) myIn.value = myShare.toFixed(2);
+      if (otherIn) otherIn.value = otherShare.toFixed(2);
+      __syncSplitLabels(total, myShare);
+    }
+
+    function onSplitSliderInput(val) {
+      setSplitPresetPercent(Number(val));
+    }
+
+    function onSplitMyAmountInput(val) {
+      const total = Number(document.getElementById('split-expense-total')?.value || 0);
+      const myShare = Math.min(total, Math.max(0.01, Number(val) || 0));
+      const otherShare = Math.max(0, Math.round((total - myShare) * 100) / 100);
+      const otherIn = document.getElementById('split-other-amount-input');
+      if (otherIn) otherIn.value = otherShare.toFixed(2);
+      __syncSplitLabels(total, myShare);
+    }
+
+    function onSplitOtherAmountInput(val) {
+      const total = Number(document.getElementById('split-expense-total')?.value || 0);
+      const otherShare = Math.min(Math.max(0, total - 0.01), Math.max(0, Number(val) || 0));
+      const myShare = Math.max(0.01, Math.round((total - otherShare) * 100) / 100);
+      const myIn = document.getElementById('split-my-amount-input');
+      if (myIn) myIn.value = myShare.toFixed(2);
+      __syncSplitLabels(total, myShare);
+    }
+
+    function quickToggleHalfExpense(id) {
       const exp = (state.personalExpenses || []).find(item => String(item.id) === String(id));
       if (!exp) return;
-      const currentAmt = Number(exp.amount || 0);
-      const baseOriginal = Number(exp.originalAmount || 0) > 0 ? Number(exp.originalAmount) : currentAmt;
-      if (!Number.isFinite(baseOriginal) || baseOriginal <= 0) return;
 
-      const currentlySplit = isExpenseSplit(exp);
-      const nextAmt = currentlySplit
-        ? Math.round(baseOriginal * 100) / 100
-        : Math.round((baseOriginal / 2) * 100) / 100;
-      if (nextAmt <= 0) return;
+      const total = Number(exp.originalAmount || 0) > 0 ? Number(exp.originalAmount) : Number(exp.amount || 0);
+      const meta = exp.splitMeta || {};
+      const isAlreadySplit = isExpenseSplit(exp);
+      const initialMyShare = isAlreadySplit ? Number(exp.amount) : Math.round((total / 2) * 100) / 100;
+      const initialOtherShare = Math.max(0, Math.round((total - initialMyShare) * 100) / 100);
 
-      const nextDebit = exp.autoDebit ? nextAmt : 0;
-      const oldDebit = exp.autoDebit ? Math.max(0, Number(exp.debitAmount || currentAmt || 0)) : 0;
+      document.getElementById('split-expense-id').value = String(exp.id);
+      document.getElementById('split-expense-total').value = total.toFixed(2);
+
+      const parsed = parseExpenseConcept(exp.concept);
+      const titleName = parsed.description || exp.merchantName || exp.concept || 'Gasto';
+      const subEl = document.getElementById('split-modal-subtitle');
+      if (subEl) subEl.textContent = `${titleName} · Total ${formatEUR(total)}`;
+
+      const myIn = document.getElementById('split-my-amount-input');
+      const otherIn = document.getElementById('split-other-amount-input');
+      if (myIn) myIn.value = initialMyShare.toFixed(2);
+      if (otherIn) otherIn.value = initialOtherShare.toFixed(2);
+
+      const personIn = document.getElementById('split-person-input');
+      if (personIn) personIn.value = meta.person || '';
+
+      const dl = document.getElementById('split-person-datalist');
+      if (dl) {
+        const people = Array.from(new Set((state.loans || []).map(l => String(l.person || '').trim()).filter(Boolean))).sort();
+        dl.innerHTML = people.map(p => `<option value="${escapeHTML(p)}"></option>`).join('');
+      }
+
+      setSplitExpenseMode(meta.mode || 'percent');
+      setSplitPaidStatus(!!meta.paidByOther);
+      __syncSplitLabels(total, initialMyShare);
+      openModal('modal-split-expense');
+      refreshIcons(document.getElementById('modal-split-expense'));
+    }
+
+    async function handleConfirmSplitExpense(e) {
+      e.preventDefault();
+      const expId = String(document.getElementById('split-expense-id')?.value || '').trim();
+      const total = Number(document.getElementById('split-expense-total')?.value || 0);
+      const exp = (state.personalExpenses || []).find(item => String(item.id) === expId);
+      if (!exp || !Number.isFinite(total) || total <= 0) return;
+
+      const myShare = Math.round(Math.min(total, Math.max(0.01, Number(document.getElementById('split-my-amount-input')?.value || total))) * 100) / 100;
+      const otherShare = Math.max(0, Math.round((total - myShare) * 100) / 100);
+      const person = String(document.getElementById('split-person-input')?.value || '').trim();
+      const paidByOther = __splitModalState.paidByOther;
+
+      if (otherShare >= 0.01 && !paidByOther && !person) {
+        showToast('¿Quién te debe su parte?', 'Escribe el nombre de la persona para agregarla a Deudores (o marca "Ya me pagó").', false);
+        document.getElementById('split-person-input')?.focus();
+        return;
+      }
+
+      const btn = document.getElementById('btn-save-split-expense');
+      if (btn) { btn.disabled = true; btn.classList.add('opacity-70'); }
 
       try {
+        const oldLoanId = exp.splitMeta?.loanId ? String(exp.splitMeta.loanId) : null;
+        let nextLoanId = null;
+        const parsed = parseExpenseConcept(exp.concept);
+        const label = parsed.description || exp.merchantName || exp.concept || 'Gasto compartido';
+
+        // Sync debtor record in public.prestamos
+        if (otherShare >= 0.01 && !paidByOther && person) {
+          const loanId = oldLoanId || ('p_split_' + Date.now());
+          const loanRow = {
+            id: loanId,
+            fecha: String(exp.date || exp.fecha || getLocalDateISO(new Date())).slice(0, 10),
+            persona: person,
+            asunto: `Gasto compartido: ${label}`,
+            categoria: 'Le presté',
+            moneda: 'EUR',
+            monto: otherShare
+          };
+          if (supabaseClient) {
+            const { error: loanErr } = oldLoanId
+              ? await supabaseClient.from('prestamos').update(loanRow).eq('id', oldLoanId)
+              : await supabaseClient.from('prestamos').insert(loanRow);
+            if (loanErr) throw loanErr;
+          }
+          if (!Array.isArray(state.loans)) state.loans = [];
+          const mappedLoan = {
+            id: loanId, date: loanRow.fecha, person: loanRow.persona,
+            notes: loanRow.asunto, type: 'YO_PRESTE', currency: 'EUR', amount: otherShare, lockedRate: 1
+          };
+          state.loans = oldLoanId
+            ? state.loans.map(l => String(l.id) === oldLoanId ? mappedLoan : l)
+            : [mappedLoan, ...state.loans];
+          nextLoanId = loanId;
+        } else if (oldLoanId) {
+          // If restored to 100% or marked "Ya me pagó", remove the pending auto-created loan
+          if (supabaseClient) {
+            await supabaseClient.from('prestamos').delete().eq('id', oldLoanId);
+          }
+          state.loans = (state.loans || []).filter(l => String(l.id) !== oldLoanId);
+        }
+
+        const nextSplitMeta = otherShare >= 0.01
+          ? {
+              mode: __splitModalState.mode,
+              person,
+              myShare,
+              otherShare,
+              myPercent: Math.round((myShare / total) * 100),
+              paidByOther,
+              loanId: nextLoanId
+            }
+          : null;
+
+        const nextDebit = exp.autoDebit ? myShare : 0;
+        const oldDebit = exp.autoDebit ? Math.max(0, Number(exp.debitAmount || exp.amount || 0)) : 0;
+
         if (supabaseClient) {
           const { error } = await supabaseClient
             .from('gastos')
             .update({
-              monto: nextAmt,
-              original_amount: baseOriginal,
-              monto_debitado: nextDebit
+              monto: myShare,
+              original_amount: total,
+              monto_debitado: nextDebit,
+              split_meta: nextSplitMeta
             })
             .eq('id', exp.id);
           if (error) throw error;
@@ -2608,27 +2773,31 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           }
         }
 
-        exp.amount = nextAmt;
-        exp.originalAmount = baseOriginal;
+        exp.amount = myShare;
+        exp.originalAmount = total;
         exp.debitAmount = nextDebit;
+        exp.splitMeta = nextSplitMeta;
+
         __personalPerfCache.domExpensesSig = '';
         __personalPerfCache.domHeroSig = '';
         renderPersonalModule();
+        if (typeof renderLoansModule === 'function') renderLoansModule();
+        closeModal('modal-split-expense');
 
-        showToast(
-          currentlySplit ? 'Importe restaurado (100%)' : 'Gasto dividido a la mitad (50%)',
-          currentlySplit
-            ? `Vuelve a ${formatEUR(nextAmt)}.`
-            : `Ahora cuenta ${formatEUR(nextAmt)} (de ${formatEUR(baseOriginal)}).`,
-          true
-        );
+        if (otherShare < 0.01) {
+          showToast('Importe restaurado (100%)', `Vuelve a contar ${formatEUR(myShare)}.`, true);
+        } else if (paidByOther) {
+          showToast('Gasto dividido', `Tu parte: ${formatEUR(myShare)} (${person ? person + ' ya pagó' : 'pagado'}).`, true);
+        } else {
+          showToast('Dividido + Deudor añadido', `Tu parte: ${formatEUR(myShare)} · ${person} te debe ${formatEUR(otherShare)}.`, true);
+        }
 
-        setTimeout(() => {
-          refreshProfitAfterExpenseChange().catch(() => {});
-        }, 60);
+        setTimeout(() => { refreshProfitAfterExpenseChange().catch(() => {}); }, 60);
       } catch (err) {
-        console.error('Error dividiendo gasto:', err);
-        showToast('No se pudo dividir', err?.message || 'Inténtalo de nuevo.', false);
+        console.error('Error aplicando división:', err);
+        showToast('Error al dividir', err?.message || 'No se pudo guardar.', false);
+      } finally {
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-70'); }
       }
     }
 
@@ -2648,8 +2817,9 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const splitActive = isExpenseSplit(exp);
       const origAmt = Number(exp.originalAmount || 0);
       const isHalf = splitActive && Math.abs((origAmt / 2) - Number(exp.amount || 0)) <= 0.02;
+      const splitPerson = exp.splitMeta?.person ? String(exp.splitMeta.person) : '';
       const splitCaption = splitActive
-        ? (isHalf ? `50% de ${formatEUR(origAmt)}` : `de ${formatEUR(origAmt)}`)
+        ? `${isHalf ? '50%' : Math.round((Number(exp.amount || 0) / Math.max(0.01, origAmt)) * 100) + '%'} de ${formatEUR(origAmt)}${splitPerson ? ' · ' + splitPerson : ''}`
         : '';
 
       item.innerHTML = `

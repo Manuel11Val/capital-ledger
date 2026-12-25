@@ -98,7 +98,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261225g">
+  <link rel="stylesheet" href="styles.css?v=20261225h">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -107,7 +107,7 @@
   <script>
     document.documentElement.classList.add('auth-gate-pending');
   </script>
-  <script src="app.js?v=20261225f" defer></script>
+  <script src="app.js?v=20261225h" defer></script>
 </head>
 
 <body class="h-full bg-apple-gray-100 dark:bg-apple-gray-900 text-apple-gray-800 dark:text-apple-gray-100 font-sans select-none selection:bg-apple-blue selection:text-white transition-colors duration-300">
@@ -1167,6 +1167,88 @@ Historial
           <button id="bank-editor-save-button" type="submit" class="bank-editor-save ios-tap">
             <span id="bank-editor-save-icon"><i data-lucide="check" class="w-4 h-4"></i></span>
             <span id="bank-editor-save-label">Guardar cambios</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DIVIDIR GASTO ESTILO REVOLUT -->
+  <div id="modal-split-expense" onclick="if(event.target === this) closeModal('modal-split-expense')" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/55 backdrop-blur-md hidden transition-opacity" role="dialog" aria-modal="true" aria-labelledby="split-modal-title">
+    <div class="apple-card rounded-[28px] w-full max-w-sm p-4 sm:p-5 shadow-ios-sheet">
+      <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50">
+        <div class="min-w-0">
+          <h3 id="split-modal-title" class="text-base font-bold text-apple-gray-900 dark:text-white leading-tight truncate">Dividir gasto</h3>
+          <p id="split-modal-subtitle" class="text-[11px] text-apple-gray-400 truncate mt-0.5">Comercio · Total 0,00 €</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-split-expense')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white transition" aria-label="Cerrar">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="form-split-expense" onsubmit="handleConfirmSplitExpense(event)" class="space-y-3">
+        <input type="hidden" id="split-expense-id" value="">
+        <input type="hidden" id="split-expense-total" value="0">
+
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-apple-gray-100/80 dark:bg-apple-gray-800/70 border border-apple-gray-200/50 dark:border-apple-gray-700/50">
+          <button type="button" id="split-mode-percent-btn" onclick="setSplitExpenseMode('percent')" class="split-mode-tab is-active">Porcentaje (%)</button>
+          <button type="button" id="split-mode-amount-btn" onclick="setSplitExpenseMode('amount')" class="split-mode-tab">Monto exacto (€)</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="setSplitPresetPercent(50)" class="expense-split-chip ios-tap">50 / 50</button>
+          <button type="button" onclick="setSplitPresetPercent(33.33)" class="expense-split-chip ios-tap">1/3 (33%)</button>
+          <button type="button" onclick="setSplitPresetPercent(70)" class="expense-split-chip ios-tap">70 / 30</button>
+          <button type="button" onclick="setSplitPresetPercent(100)" class="expense-split-chip is-reset ios-tap ml-auto">100% Solo yo</button>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-apple-gray-100/60 dark:bg-apple-gray-800/40 border border-apple-gray-200/50 dark:border-apple-gray-700/50 space-y-2.5">
+          <div id="split-percent-wrap">
+            <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+              <span class="text-apple-gray-600 dark:text-apple-gray-300">Tu parte: <span id="split-my-pct-label" class="text-apple-blue font-mono">50%</span></span>
+              <span class="text-apple-gray-400">Otra persona: <span id="split-other-pct-label" class="font-mono">50%</span></span>
+            </div>
+            <input type="range" id="split-percent-slider" min="1" max="100" step="1" value="50" oninput="onSplitSliderInput(this.value)" class="w-full accent-[#007AFF] cursor-pointer">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="split-my-amount-input" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-1">Tu gasto (€)</label>
+              <input type="number" step="0.01" min="0.01" id="split-my-amount-input" oninput="onSplitMyAmountInput(this.value)" class="w-full px-2.5 py-2 rounded-xl text-sm font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-gray-900 dark:text-white focus:outline-none focus:border-apple-blue" inputmode="decimal">
+            </div>
+            <div>
+              <label for="split-other-amount-input" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-1">Su parte (€)</label>
+              <input type="number" step="0.01" min="0" id="split-other-amount-input" oninput="onSplitOtherAmountInput(this.value)" class="w-full px-2.5 py-2 rounded-xl text-sm font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-orange focus:outline-none focus:border-apple-blue" inputmode="decimal">
+            </div>
+          </div>
+        </div>
+
+        <div id="split-person-section" class="space-y-2.5">
+          <div>
+            <label for="split-person-input" class="block text-[10px] font-extrabold uppercase tracking-wider text-apple-gray-400 mb-1 px-0.5">¿Con quién lo compartiste?</label>
+            <input type="text" id="split-person-input" list="split-person-datalist" placeholder="Ej: Onel, Laura, Luis..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-apple-gray-100/80 dark:bg-apple-gray-800/70 border border-apple-gray-200/60 dark:border-apple-gray-700/60 text-apple-gray-900 dark:text-white focus:outline-none focus:border-apple-blue">
+            <datalist id="split-person-datalist"></datalist>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" id="split-status-debt-btn" onclick="setSplitPaidStatus(false)" class="split-status-pill is-active">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              <span>Agregar a Deudores</span>
+            </button>
+            <button type="button" id="split-status-paid-btn" onclick="setSplitPaidStatus(true)" class="split-status-pill">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+              <span>Ya me pagó</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="ux-modal-actions pt-2.5 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-split-expense')" class="ux-modal-cancel px-4 py-2 rounded-xl text-xs font-semibold text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white transition">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-save-split-expense" class="ux-modal-primary ios-tap px-5 py-2.5 rounded-2xl text-xs font-bold bg-apple-blue hover:bg-blue-600 text-white shadow-ios-sm flex items-center gap-1.5 transition">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Aplicar división</span>
           </button>
         </div>
       </form>
