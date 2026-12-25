@@ -5451,6 +5451,58 @@ html body #app-shell #view-prestamos #loans-ledger-card.is-collapsed #loans-ledg
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ============================================================================
+ * Header Divider Soft Fade & Hero Total Vertical Breathing Room
+ * ============================================================================ */
+html body #app-shell header.apple-glass {
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+}
+html body #app-shell header.apple-glass::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(120, 140, 170, 0.14) 22%, rgba(120, 140, 170, 0.14) 78%, transparent 100%);
+  transition: opacity 0.26s ease;
+}
+html.dark body #app-shell header.apple-glass::after {
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.055) 22%, rgba(255, 255, 255, 0.055) 78%, transparent 100%);
+}
+html body #app-shell header.apple-glass.header-floating-bubbles::after {
+  opacity: 0;
+}
+
+@media (max-width: 679px) {
+  html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .flex.flex-wrap.items-baseline {
+    padding-top: 20px !important;
+    padding-bottom: 24px !important;
+    min-height: 126px !important;
+  }
+  html body #app-shell #hero-capital-card .hero-sparkline-backdrop {
+    top: 44px !important;
+    height: 148px !important;
+  }
+  html body #app-shell #hero-capital-card > .relative.z-10.mt-5.sm\:mt-6,
+  html body #app-shell #hero-capital-card #hero-metrics-grid {
+    margin-top: 12px !important;
+  }
+}
+
+@media (min-width: 680px) {
+  html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .flex.flex-wrap.items-baseline {
+    padding-top: 16px !important;
+    padding-bottom: 18px !important;
+  }
+  html body #app-shell #hero-capital-card #hero-metrics-grid {
+    margin-top: 14px !important;
+  }
+}
+
+
 
 
 
