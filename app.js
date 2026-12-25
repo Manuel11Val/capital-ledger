@@ -447,10 +447,14 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
             id: g.id,
             date: g.fecha,
             amount: parseFloat(g.monto) || 0,
+            originalAmount: (g.original_amount !== null && g.original_amount !== undefined) ? (parseFloat(g.original_amount) || 0) : null,
             concept: g.concepto || 'Gasto',
             bank: g.banco || 'N26',
             autoDebit: !!g.descontar_cuenta,
-            debitAmount: parseFloat(g.monto_debitado) || (g.descontar_cuenta ? (parseFloat(g.monto) || 0) : 0)
+            debitAmount: parseFloat(g.monto_debitado) || (g.descontar_cuenta ? (parseFloat(g.monto) || 0) : 0),
+            source: g.source || 'manual',
+            bankTxId: g.bank_tx_id || null,
+            bankTxFingerprint: g.bank_tx_fingerprint || null
           }));
         }
 
@@ -1890,7 +1894,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         const e = list[i];
         const amt = Number(e?.amount || 0);
         sum += amt;
-        const s = `${e?.id}|${e?.date || e?.fecha || ''}|${amt}|${e?.concept || ''}|${e?.bank || ''}`;
+        const s = `${e?.id}|${e?.date || e?.fecha || ''}|${amt}|${e?.originalAmount ?? ''}|${e?.source || ''}|${e?.concept || ''}|${e?.bank || ''}`;
         for (let j = 0; j < s.length; j++) {
           h ^= s.charCodeAt(j);
           h = Math.imul(h, 16777619) >>> 0;
@@ -2508,15 +2512,107 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       return res;
     }
 
+    let personalExpenseFilter = 'all';
+    let personalExpenseSearch = '';
+
+    function setPersonalExpenseFilter(filterKey) {
+      personalExpenseFilter = ['all', 'card', 'split', 'manual'].includes(filterKey) ? filterKey : 'all';
+      document.querySelectorAll('#personal-expense-filter-pills [data-exp-filter]').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.expFilter === personalExpenseFilter);
+      });
+      __personalPerfCache.domExpensesSig = '';
+      renderPersonalExpensesList();
+    }
+
+    function setPersonalExpenseSearch(query) {
+      personalExpenseSearch = String(query || '').trim().toLowerCase();
+      __personalPerfCache.domExpensesSig = '';
+      renderPersonalExpensesList();
+    }
+
+    function isExpenseSplit(exp) {
+      const orig = Number(exp?.originalAmount || 0);
+      const amt = Number(exp?.amount || 0);
+      return Number.isFinite(orig) && orig > 0 && amt > 0 && Math.abs(orig - amt) >= 0.01 && amt < orig;
+    }
+
+    async function quickToggleHalfExpense(id) {
+      const exp = (state.personalExpenses || []).find(item => String(item.id) === String(id));
+      if (!exp) return;
+      const currentAmt = Number(exp.amount || 0);
+      const baseOriginal = Number(exp.originalAmount || 0) > 0 ? Number(exp.originalAmount) : currentAmt;
+      if (!Number.isFinite(baseOriginal) || baseOriginal <= 0) return;
+
+      const currentlySplit = isExpenseSplit(exp);
+      const nextAmt = currentlySplit
+        ? Math.round(baseOriginal * 100) / 100
+        : Math.round((baseOriginal / 2) * 100) / 100;
+      if (nextAmt <= 0) return;
+
+      const nextDebit = exp.autoDebit ? nextAmt : 0;
+      const oldDebit = exp.autoDebit ? Math.max(0, Number(exp.debitAmount || currentAmt || 0)) : 0;
+
+      try {
+        if (supabaseClient) {
+          const { error } = await supabaseClient
+            .from('gastos')
+            .update({
+              monto: nextAmt,
+              original_amount: baseOriginal,
+              monto_debitado: nextDebit
+            })
+            .eq('id', exp.id);
+          if (error) throw error;
+        }
+
+        if (exp.autoDebit && exp.bank && state.bancos?.[exp.bank] !== undefined) {
+          const delta = oldDebit - nextDebit;
+          if (Math.abs(delta) > 0.0001) {
+            state.bancos[exp.bank] = Number((Number(state.bancos[exp.bank] || 0) + delta).toFixed(2));
+            await saveGlobalConfigToCloud();
+          }
+        }
+
+        exp.amount = nextAmt;
+        exp.originalAmount = baseOriginal;
+        exp.debitAmount = nextDebit;
+        __personalPerfCache.domExpensesSig = '';
+        __personalPerfCache.domHeroSig = '';
+        renderPersonalModule();
+
+        showToast(
+          currentlySplit ? 'Importe restaurado (100%)' : 'Gasto dividido a la mitad (50%)',
+          currentlySplit
+            ? `Vuelve a ${formatEUR(nextAmt)}.`
+            : `Ahora cuenta ${formatEUR(nextAmt)} (de ${formatEUR(baseOriginal)}).`,
+          true
+        );
+
+        setTimeout(() => {
+          refreshProfitAfterExpenseChange().catch(() => {});
+        }, 60);
+      } catch (err) {
+        console.error('Error dividiendo gasto:', err);
+        showToast('No se pudo dividir', err?.message || 'Inténtalo de nuevo.', false);
+      }
+    }
+
     function __buildPersonalExpenseNode(exp) {
       const item = document.createElement('div');
-      item.className = 'personal-expense-item py-2.5 sm:py-3 flex items-center justify-between gap-3 group hover:bg-apple-gray-50/50 dark:hover:bg-apple-gray-800/20 px-2 rounded-2xl transition';
+      item.className = 'personal-expense-item py-2.5 sm:py-3 flex items-center justify-between gap-2.5 sm:gap-3 group hover:bg-apple-gray-50/50 dark:hover:bg-apple-gray-800/20 px-2 rounded-2xl transition';
       const vis = getExpenseVisualStyle(exp.concept);
       const parsed = parseExpenseConcept(exp.concept);
       const shownConcept = parsed.description || (parsed.category ? parsed.category : (exp.concept || 'Gasto'));
       const catInfo = getExpenseCategoryInfo(exp.concept, exp);
       const hasCategory = catInfo.category && catInfo.category !== 'Sin categoría';
       const categoryText = hasCategory ? `${catInfo.category}${catInfo.subcategory && catInfo.subcategory !== 'Sin subcategoría' ? ' · ' + catInfo.subcategory : ''}` : 'Asignar categoría';
+      const isCardAuto = exp.source === 'bank_card';
+      const splitActive = isExpenseSplit(exp);
+      const origAmt = Number(exp.originalAmount || 0);
+      const isHalf = splitActive && Math.abs((origAmt / 2) - Number(exp.amount || 0)) <= 0.02;
+      const splitCaption = splitActive
+        ? (isHalf ? `50% de ${formatEUR(origAmt)}` : `de ${formatEUR(origAmt)}`)
+        : '';
 
       item.innerHTML = `
         <div class="flex items-center gap-3 min-w-0 flex-1">
@@ -2529,14 +2625,21 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
               <span class="text-[10px] text-apple-gray-400 font-mono">${escapeHTML(formatExpenseDateTime(exp.date || exp.fecha))}</span>
               <span class="text-[10px] text-apple-gray-300">•</span>
               <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-apple-blue/10 text-apple-blue">${escapeHTML(exp.bank || 'N26')}</span>
+              ${isCardAuto ? `<span class="personal-expense-card-badge" title="Importado automáticamente de compra con tarjeta"><i data-lucide="credit-card" class="w-2.5 h-2.5"></i>Tarjeta</span>` : ''}
               <span class="personal-expense-category ${hasCategory ? '' : 'is-uncategorized'}" title="${escapeHTML(categoryText)}">${hasCategory ? escapeHTML(categoryText) : '<i data-lucide="tag" class="w-2.5 h-2.5"></i> Asignar categoría'}</span>
             </div>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <span class="text-xs font-mono font-bold text-apple-red whitespace-nowrap">-${formatEUR(exp.amount)}</span>
-          <button type="button" data-expense-edit-id="${escapeHTML(String(exp.id))}" class="personal-expense-edit opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-2 rounded-xl text-apple-blue hover:bg-apple-blue/10 transition" aria-label="Editar gasto: ${escapeHTML(shownConcept)}" title="Editar gasto y categoría">
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div class="text-right mr-0.5">
+            <span class="block text-xs font-mono font-bold text-apple-red whitespace-nowrap">-${formatEUR(exp.amount)}</span>
+            ${splitCaption ? `<span class="block text-[9.5px] font-mono text-apple-gray-400 whitespace-nowrap">${escapeHTML(splitCaption)}</span>` : ''}
+          </div>
+          <button type="button" data-expense-split-id="${escapeHTML(String(exp.id))}" class="personal-expense-split-btn ios-tap ${splitActive ? 'is-split' : ''}" aria-label="${splitActive ? 'Restaurar importe original' : 'Dividir gasto a la mitad'}" title="${splitActive ? 'Restaurar al 100% (' + formatEUR(origAmt) + ')' : 'Dividir a la mitad (50%) estilo Revolut'}">
+            ${splitActive ? '100%' : '÷2'}
+          </button>
+          <button type="button" data-expense-edit-id="${escapeHTML(String(exp.id))}" class="personal-expense-edit opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-2 rounded-xl text-apple-blue hover:bg-apple-blue/10 transition" aria-label="Editar gasto: ${escapeHTML(shownConcept)}" title="Editar monto exacto y categoría">
             <i data-lucide="pencil-line" class="w-3.5 h-3.5"></i>
           </button>
           <button type="button" data-expense-delete-id="${escapeHTML(String(exp.id))}" class="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-2 rounded-xl text-apple-gray-400 hover:text-apple-red hover:bg-apple-red/10 transition" aria-label="Eliminar gasto: ${escapeHTML(shownConcept)}" title="Eliminar gasto">
@@ -2554,6 +2657,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       if (!list.dataset.delegatedBound) {
         list.dataset.delegatedBound = '1';
         list.addEventListener('click', (ev) => {
+          const splitBtn = ev.target.closest('[data-expense-split-id]');
+          if (splitBtn) { quickToggleHalfExpense(splitBtn.dataset.expenseSplitId); return; }
           const editBtn = ev.target.closest('[data-expense-edit-id]');
           if (editBtn) { editExpense(editBtn.dataset.expenseEditId); return; }
           const delBtn = ev.target.closest('[data-expense-delete-id]');
@@ -2561,8 +2666,19 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         });
       }
 
-      const expenses = Array.isArray(state.personalExpenses) ? state.personalExpenses : [];
-      const listSig = `${__hashExpensesFast(expenses)}|${__hashFixedFast()}`;
+      const allExpenses = Array.isArray(state.personalExpenses) ? state.personalExpenses : [];
+      const expenses = allExpenses.filter((exp) => {
+        if (personalExpenseFilter === 'card' && exp.source !== 'bank_card') return false;
+        if (personalExpenseFilter === 'manual' && exp.source === 'bank_card') return false;
+        if (personalExpenseFilter === 'split' && !isExpenseSplit(exp)) return false;
+        if (personalExpenseSearch) {
+          const hay = `${exp.concept || ''} ${exp.bank || ''} ${exp.date || ''}`.toLowerCase();
+          if (!hay.includes(personalExpenseSearch)) return false;
+        }
+        return true;
+      });
+
+      const listSig = `${personalExpenseFilter}|${personalExpenseSearch}|${__hashExpensesFast(expenses)}|${__hashFixedFast()}`;
       if (__personalPerfCache.domExpensesSig === listSig && (list.childElementCount > 0 || !expenses.length)) {
         return;
       }
@@ -2574,7 +2690,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       }
 
       if (!expenses.length) {
-        list.innerHTML = `<p class="py-6 text-center text-xs text-apple-gray-400">Sin gastos registrados en la nube</p>`;
+        const emptyMsg = allExpenses.length > 0
+          ? 'No hay gastos que coincidan con ese filtro'
+          : 'Sin gastos registrados en la nube';
+        list.innerHTML = `<p class="py-6 text-center text-xs text-apple-gray-400">${escapeHTML(emptyMsg)}</p>`;
         return;
       }
 
@@ -3958,6 +4077,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           }
         }
         updateExpenseAutoDebitUI();
+        if (typeof updateExpenseSplitHintUI === 'function') updateExpenseSplitHintUI();
         refreshIcons(m);
       }
 
@@ -4143,8 +4263,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           if (submitLabel) submitLabel.textContent = 'Guardar gasto';
           const autoDebit = document.getElementById('expense-autodebit');
           if (autoDebit) autoDebit.checked = false;
+          const origInput = document.getElementById('expense-original-amount-input');
+          if (origInput) origInput.value = '';
           clearExpenseCategorySelection();
           updateExpenseAutoDebitUI();
+          if (typeof updateExpenseSplitHintUI === 'function') updateExpenseSplitHintUI();
         }
         if (m) {
           m.style.removeProperty('--expense-visual-height');
@@ -4933,6 +5056,50 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     document.getElementById('expense-bank-select')?.addEventListener('change', updateExpenseAutoDebitUI);
     document.querySelector('#form-expense [name="amount"]')?.addEventListener('input', updateExpenseAutoDebitUI);
 
+    function updateExpenseSplitHintUI() {
+      const amountInput = document.getElementById('expense-amount-input');
+      const origInput = document.getElementById('expense-original-amount-input');
+      const hintEl = document.getElementById('expense-original-amount-hint');
+      const resetBtn = document.getElementById('expense-split-reset-btn');
+      if (!amountInput || !origInput) return;
+
+      const origVal = parseLocaleNumber(origInput.value);
+      const curVal = parseLocaleNumber(amountInput.value);
+      const hasSplit = Number.isFinite(origVal) && origVal > 0 && Number.isFinite(curVal) && Math.abs(origVal - curVal) >= 0.01;
+      if (hintEl) {
+        hintEl.textContent = hasSplit ? `Original: ${formatEUR(origVal)}` : '';
+        hintEl.classList.toggle('hidden', !hasSplit);
+      }
+      if (resetBtn) {
+        resetBtn.classList.toggle('hidden', !hasSplit);
+      }
+    }
+
+    function applyExpenseSplitFactor(factor) {
+      const amountInput = document.getElementById('expense-amount-input');
+      const origInput = document.getElementById('expense-original-amount-input');
+      if (!amountInput || !origInput) return;
+
+      let baseOriginal = parseLocaleNumber(origInput.value);
+      const currentVal = parseLocaleNumber(amountInput.value);
+      if (!Number.isFinite(baseOriginal) || baseOriginal <= 0) {
+        if (!Number.isFinite(currentVal) || currentVal <= 0) {
+          showToast('Introduce un monto primero', 'Escribe el importe total antes de dividirlo.', false);
+          return;
+        }
+        baseOriginal = currentVal;
+        origInput.value = baseOriginal.toFixed(2);
+      }
+
+      const nextVal = Math.round(baseOriginal * factor * 100) / 100;
+      if (Number.isFinite(nextVal) && nextVal > 0) {
+        amountInput.value = nextVal.toFixed(2);
+        updateExpenseSplitHintUI();
+      }
+    }
+
+    document.getElementById('expense-amount-input')?.addEventListener('input', updateExpenseSplitHintUI);
+
     function editExpense(id) {
       const exp = (state.personalExpenses || []).find(item => String(item.id) === String(id));
       if (!exp) {
@@ -4948,6 +5115,9 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       openModal('modal-add-expense');
       form.elements.namedItem('editId').value = String(exp.id);
       form.elements.namedItem('amount').value = Number(exp.amount || 0).toFixed(2);
+      const baseOriginal = Number(exp.originalAmount || 0) > 0 ? Number(exp.originalAmount) : Number(exp.amount || 0);
+      const origInput = document.getElementById('expense-original-amount-input');
+      if (origInput) origInput.value = baseOriginal > 0 ? baseOriginal.toFixed(2) : '';
       form.elements.namedItem('date').value = String(exp.date || exp.fecha || getLocalDateTimeInputValue(new Date()));
       form.elements.namedItem('bank').value = exp.bank || 'N26';
       const autoDebit = document.getElementById('expense-autodebit');
@@ -4965,9 +5135,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       updateExpenseSubcategoryOptions(parsed.category || '', parsed.subcategory || '');
       const title = document.getElementById('expense-modal-title');
       const submitLabel = document.getElementById('expense-submit-label');
-      if (title) title.textContent = 'Editar gasto registrado';
+      if (title) title.textContent = exp.source === 'bank_card' ? 'Editar gasto de tarjeta' : 'Editar gasto registrado';
       if (submitLabel) submitLabel.textContent = 'Guardar cambios';
       updateExpenseAutoDebitUI();
+      updateExpenseSplitHintUI();
       requestAnimationFrame(() => document.getElementById('expense-amount-input')?.focus({preventScroll:true}));
     }
 
@@ -5009,10 +5180,15 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const shouldDebit = !!(autodebitEl && autodebitEl.checked);
       const dateVal = form.date?.value || getLocalDateTimeInputValue(new Date());
       const selectedBank = (document.getElementById('expense-bank-select')?.value || 'N26');
+      const origInputVal = parseLocaleNumber(document.getElementById('expense-original-amount-input')?.value || '');
+      const resolvedOriginalAmount = (Number.isFinite(origInputVal) && origInputVal > 0)
+        ? origInputVal
+        : (existing && Number(existing.originalAmount || 0) > 0 ? Number(existing.originalAmount) : parsedAmount);
       const expenseObj = {
         id: existing ? existing.id : ('g_' + Date.now()),
         fecha: dateVal,
         monto: parsedAmount,
+        original_amount: resolvedOriginalAmount,
         concepto: rawConcept,
         banco: selectedBank,
         descontar_cuenta: shouldDebit,
@@ -5027,7 +5203,15 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       }
 
       try {
-        const dbPayload = {fecha:expenseObj.fecha, monto:expenseObj.monto, concepto:expenseObj.concepto, banco:expenseObj.banco, descontar_cuenta:expenseObj.descontar_cuenta, monto_debitado:expenseObj.monto_debitado};
+        const dbPayload = {
+          fecha: expenseObj.fecha,
+          monto: expenseObj.monto,
+          original_amount: expenseObj.original_amount,
+          concepto: expenseObj.concepto,
+          banco: expenseObj.banco,
+          descontar_cuenta: expenseObj.descontar_cuenta,
+          monto_debitado: expenseObj.monto_debitado
+        };
         if (supabaseClient) {
           const result = existing
             ? await supabaseClient.from('gastos').update(dbPayload).eq('id', existing.id)
@@ -5050,9 +5234,17 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         });
 
         const updatedRecord = {
-          id: expenseObj.id, date: expenseObj.fecha, amount: expenseObj.monto,
-          concept: expenseObj.concepto, bank: expenseObj.banco,
-          autoDebit: !!expenseObj.descontar_cuenta, debitAmount: Number(expenseObj.monto_debitado || 0)
+          id: expenseObj.id,
+          date: expenseObj.fecha,
+          amount: expenseObj.monto,
+          originalAmount: expenseObj.original_amount,
+          concept: expenseObj.concepto,
+          bank: expenseObj.banco,
+          autoDebit: !!expenseObj.descontar_cuenta,
+          debitAmount: Number(expenseObj.monto_debitado || 0),
+          source: existing?.source || 'manual',
+          bankTxId: existing?.bankTxId || null,
+          bankTxFingerprint: existing?.bankTxFingerprint || null
         };
         if (!Array.isArray(state.personalExpenses)) state.personalExpenses = [];
         state.personalExpenses = existing
@@ -5106,6 +5298,18 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           console.error('Error eliminando gasto:', error);
           showToast('No se eliminó el gasto', error.message || 'Supabase rechazó la operación.', false);
           return;
+        }
+        // If this was an auto-imported card expense, mark its bank_transaction as dismissed so it is never re-imported
+        if (expense?.bankTxFingerprint) {
+          await supabaseClient
+            .from('bank_transactions')
+            .update({ expense_status: 'dismissed', expense_id: null })
+            .eq('expense_fingerprint', expense.bankTxFingerprint);
+        } else if (expense?.bankTxId) {
+          await supabaseClient
+            .from('bank_transactions')
+            .update({ expense_status: 'dismissed', expense_id: null })
+            .eq('id', expense.bankTxId);
         }
       }
       if (expense?.autoDebit && expense?.debitAmount > 0 && state.bancos?.[expense.bank] !== undefined) {
@@ -9046,12 +9250,19 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const updatedKeys = Object.keys(data.updated_bancos || {});
       const errList = Array.isArray(data.errors) ? data.errors : [];
       const autoApplied = Array.isArray(data.reconciled?.applied) ? data.reconciled.applied : [];
+      const importedCards = Array.isArray(data.card_expenses?.imported) ? data.card_expenses.imported : [];
       if (errList.length > 0) {
         const failedNames = Array.from(new Set(errList.map((e) => e.ledger_bank_key || e.aspsp_name).filter(Boolean))).join(', ');
         showToast(
           ledgerBankKey || `${updatedKeys.length} bancos al día`,
           `Con aviso: ${failedNames || errList[0]?.error}`,
           false
+        );
+      } else if (importedCards.length > 0) {
+        showToast(
+          'Saldos y tarjetas al día',
+          `${importedCards.length} compra(s) con tarjeta añadidas a Personal${autoApplied.length > 0 ? ` · ${autoApplied.length} Airtm` : ''}.`,
+          true
         );
       } else if (autoApplied.length > 0) {
         const banksTxt = autoApplied.map((a) => a.bank).join(', ');
@@ -9068,6 +9279,31 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       ebState.syncing = false;
       if (icon) icon.classList.remove('animate-spin');
       if (topIcon) topIcon.classList.remove('animate-spin');
+    }
+  };
+
+  window.syncCardExpensesNow = async function syncCardExpensesNow() {
+    if (ebState.syncingCards) return;
+    ebState.syncingCards = true;
+    const icon = document.getElementById('sync-card-expenses-icon');
+    const btn = document.getElementById('btn-sync-card-expenses');
+    if (icon) icon.classList.add('animate-spin');
+    if (btn) btn.disabled = true;
+    try {
+      const data = await callBankApi({ action: 'sync_card_expenses', sync_transactions: true, days_back: 14 });
+      const imported = Array.isArray(data?.card_expenses?.imported) ? data.card_expenses.imported : [];
+      if (imported.length > 0) {
+        await (origSyncAllForEB ? origSyncAllForEB.call(window, false) : syncAllFromCloud(false));
+        showToast('Compras con tarjeta importadas', `${imported.length} gasto(s) nuevo(s) añadidos a Personal.`, true);
+      } else {
+        showToast('Tarjetas al día', 'No había compras nuevas con tarjeta por importar.', true);
+      }
+    } catch (err) {
+      showToast('Error importando tarjetas', err.message || 'No se pudo sincronizar.', false);
+    } finally {
+      ebState.syncingCards = false;
+      if (icon) icon.classList.remove('animate-spin');
+      if (btn) btn.disabled = false;
     }
   };
 
