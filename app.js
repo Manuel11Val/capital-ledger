@@ -453,6 +453,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
             autoDebit: !!g.descontar_cuenta,
             debitAmount: parseFloat(g.monto_debitado) || (g.descontar_cuenta ? (parseFloat(g.monto) || 0) : 0),
             source: g.source || 'manual',
+            merchantName: g.merchant_name || null,
             bankTxId: g.bank_tx_id || null,
             bankTxFingerprint: g.bank_tx_fingerprint || null
           }));
@@ -2602,7 +2603,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       item.className = 'personal-expense-item py-2.5 sm:py-3 flex items-center justify-between gap-2.5 sm:gap-3 group hover:bg-apple-gray-50/50 dark:hover:bg-apple-gray-800/20 px-2 rounded-2xl transition';
       const vis = getExpenseVisualStyle(exp.concept);
       const parsed = parseExpenseConcept(exp.concept);
-      const shownConcept = parsed.description || (parsed.category ? parsed.category : (exp.concept || 'Gasto'));
+      const shownConcept = parsed.description || exp.merchantName || (parsed.category ? parsed.category : (exp.concept || 'Gasto'));
       const catInfo = getExpenseCategoryInfo(exp.concept, exp);
       const hasCategory = catInfo.category && catInfo.category !== 'Sin categoría';
       const categoryText = hasCategory ? `${catInfo.category}${catInfo.subcategory && catInfo.subcategory !== 'Sin subcategoría' ? ' · ' + catInfo.subcategory : ''}` : 'Asignar categoría';
@@ -5184,11 +5185,13 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const resolvedOriginalAmount = (Number.isFinite(origInputVal) && origInputVal > 0)
         ? origInputVal
         : (existing && Number(existing.originalAmount || 0) > 0 ? Number(existing.originalAmount) : parsedAmount);
+      const resolvedMerchantName = (existing?.merchantName || description || '').trim() || null;
       const expenseObj = {
         id: existing ? existing.id : ('g_' + Date.now()),
         fecha: dateVal,
         monto: parsedAmount,
         original_amount: resolvedOriginalAmount,
+        merchant_name: resolvedMerchantName,
         concepto: rawConcept,
         banco: selectedBank,
         descontar_cuenta: shouldDebit,
@@ -5207,6 +5210,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           fecha: expenseObj.fecha,
           monto: expenseObj.monto,
           original_amount: expenseObj.original_amount,
+          merchant_name: expenseObj.merchant_name,
           concepto: expenseObj.concepto,
           banco: expenseObj.banco,
           descontar_cuenta: expenseObj.descontar_cuenta,
@@ -5217,6 +5221,30 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
             ? await supabaseClient.from('gastos').update(dbPayload).eq('id', existing.id)
             : await supabaseClient.from('gastos').insert(expenseObj);
           if (result.error) throw result.error;
+
+          // Learn merchant -> category mapping so future card charges at the same merchant auto-classify
+          if (selectedCat && resolvedMerchantName && !EXPENSE_PRESET_CATEGORIES.includes(resolvedMerchantName)) {
+            const normKey = resolvedMerchantName
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .toLowerCase()
+              .replace(/[^a-z0-9\s]/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (normKey.length >= 2) {
+              supabaseClient
+                .from('app_config')
+                .select('value')
+                .eq('key', 'merchant_category_rules')
+                .maybeSingle()
+                .then(({ data: ruleRow }) => {
+                  const cur = (ruleRow?.value && typeof ruleRow.value === 'object') ? { ...ruleRow.value } : {};
+                  cur[normKey] = { category: selectedCat, subcategory: selectedSubcategory || '', label: resolvedMerchantName };
+                  return supabaseClient.from('app_config').upsert({ key: 'merchant_category_rules', value: cur });
+                })
+                .catch(() => {});
+            }
+          }
         }
 
         const oldDebit = existing && existing.autoDebit ? Math.max(0, Number(existing.debitAmount || existing.amount || 0)) : 0;
@@ -5243,6 +5271,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           autoDebit: !!expenseObj.descontar_cuenta,
           debitAmount: Number(expenseObj.monto_debitado || 0),
           source: existing?.source || 'manual',
+          merchantName: expenseObj.merchant_name,
           bankTxId: existing?.bankTxId || null,
           bankTxFingerprint: existing?.bankTxFingerprint || null
         };
