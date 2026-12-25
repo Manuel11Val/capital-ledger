@@ -98,7 +98,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261225a">
+  <link rel="stylesheet" href="styles.css?v=20261225c">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -107,7 +107,7 @@
   <script>
     document.documentElement.classList.add('auth-gate-pending');
   </script>
-  <script src="app.js?v=20261225b" defer></script>
+  <script src="app.js?v=20261225c" defer></script>
 </head>
 
 <body class="h-full bg-apple-gray-100 dark:bg-apple-gray-900 text-apple-gray-800 dark:text-apple-gray-100 font-sans select-none selection:bg-apple-blue selection:text-white transition-colors duration-300">
@@ -619,101 +619,85 @@
 <div class="space-y-2" id="personal-category-breakdown"><div class="personal-insight-empty"><p class="text-xs text-apple-gray-400">Tus categorías aparecerán aquí cuando registres gastos.</p></div></div>
 </div>
 <div aria-live="polite" class="hidden" id="personal-category-detail"></div>
-</div><aside class="personal-rail" id="personal-rail"><div class="personal-credit-card apple-card rounded-3xl p-4 sm:p-6 shadow-ios-card flex flex-col justify-between" id="personal-credit-card">
-<div>
-<div class="flex items-center justify-between mb-3 sm:mb-4">
-<div class="flex items-center gap-2.5">
-<div class="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl overflow-hidden shadow-ios-sm shrink-0 flex items-center justify-center bg-white">
-<img alt="BCP" class="bank-mini-logo-img" decoding="async" fetchpriority="low" height="36" loading="lazy" referrerpolicy="no-referrer" src="https://joseolaya.com/wp-content/uploads/2022/01/bcp-logo.png" width="36"/>
-</div>
-<div>
-<h3 class="text-xs font-bold uppercase tracking-wider text-apple-gray-900 dark:text-white">Tarjeta de Crédito</h3>
-<p class="text-[10px] text-apple-blue font-semibold">Recordatorio de Pago (0% Interés)</p>
-</div>
-</div>
-<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-orange/15 text-apple-orange whitespace-nowrap" id="bcp-days-countdown">
-                  Corte día 20
-                </span>
-</div>
-<!-- Side-by-side Soles & USD on mobile, stacked on lg desktop -->
-<div class="grid grid-cols-2 lg:grid-cols-1 gap-2 sm:gap-2.5 mt-2 sm:mt-4">
-<div class="p-2.5 sm:p-3 rounded-2xl bg-apple-gray-100/60 dark:bg-apple-gray-800/40 flex flex-col sm:flex-row sm:items-center justify-between">
-<span class="text-[10px] sm:text-xs text-apple-gray-500 font-medium">Facturación Soles</span>
-<span class="font-mono text-sm sm:text-base font-bold text-apple-gray-900 dark:text-white mt-0.5 sm:mt-0 whitespace-nowrap" id="bcp-val-pen">S/. 0.00</span>
-</div>
-<div class="p-2.5 sm:p-3 rounded-2xl bg-apple-gray-100/60 dark:bg-apple-gray-800/40 flex flex-col sm:flex-row sm:items-center justify-between">
-<span class="text-[10px] sm:text-xs text-apple-gray-500 font-medium">Facturación USD</span>
-<span class="font-mono text-sm sm:text-base font-bold text-apple-gray-900 dark:text-white mt-0.5 sm:mt-0 whitespace-nowrap" id="bcp-val-usd">$ 0.00</span>
-</div>
-</div>
-</div>
-<div class="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50 flex sm:block items-center justify-between gap-2">
-<div class="hidden sm:flex items-center justify-between text-[11px] mb-2">
-<span class="text-apple-gray-400">Pagar todo antes del día 15</span>
-<span class="text-apple-green font-bold">0% Interés</span>
-</div>
-<button class="w-full py-2 bg-apple-gray-200/80 hover:bg-apple-gray-300 dark:bg-apple-gray-800 dark:hover:bg-apple-gray-700 text-apple-gray-800 dark:text-white rounded-xl text-xs font-semibold transition" onclick="openModal('modal-bcp-edit')">
-                Actualizar Recordatorio BCP
-              </button>
-</div>
-</div><div class="personal-fixed-card apple-card rounded-3xl p-4 sm:p-6 shadow-ios-card" id="personal-fixed-card"><div class="pf-section-rail-label" id="pf-fixed-label"><span>COMPROMISOS</span><small>Pagos del ciclo</small></div>
-<div class="flex items-center justify-between gap-2 mb-3 sm:mb-4">
-<div class="min-w-0">
-<div class="flex items-center gap-1.5 sm:gap-2">
-<h3 class="text-xs sm:text-base font-bold text-apple-gray-900 dark:text-white flex items-center gap-1.5 truncate">
+</div><aside class="personal-rail" id="personal-rail"><div class="personal-fixed-card apple-card rounded-3xl p-4 sm:p-5 shadow-ios-card" id="personal-fixed-card">
+<div class="flex items-center justify-between gap-2">
+<button type="button" onclick="toggleFixedExpensesCollapse()" class="flex items-center gap-2 min-w-0 text-left group flex-1" aria-expanded="true" id="btn-toggle-fixed-card">
 <i class="w-4 h-4 text-apple-green shrink-0" data-lucide="check-circle-2"></i>
-<span class="truncate">Gastos Fijos del Ciclo</span>
-</h3>
-<span class="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-orange/10 text-apple-orange shrink-0" id="badge-fixed-count">
-                  0 fijos
-                </span>
-</div>
-
-</div>
-<button class="ios-tap px-3 sm:px-3.5 py-1.5 sm:py-2 bg-apple-gray-200/80 dark:bg-apple-gray-800 text-apple-gray-800 dark:text-white hover:bg-apple-gray-300 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition shrink-0 whitespace-nowrap" onclick="openModal('modal-add-fixed-expense')">
+<span class="text-xs sm:text-sm font-bold text-apple-gray-900 dark:text-white truncate">Gastos Fijos</span>
+<span class="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-orange/10 text-apple-orange shrink-0" id="badge-fixed-count">0 fijos</span>
+<i id="fixed-collapse-chevron" class="w-3.5 h-3.5 text-apple-gray-400 transition-transform duration-200 ml-auto shrink-0" data-lucide="chevron-down"></i>
+</button>
+<button class="ios-tap px-2.5 py-1.5 bg-apple-gray-200/80 dark:bg-apple-gray-800 text-apple-gray-800 dark:text-white hover:bg-apple-gray-300 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition shrink-0 whitespace-nowrap" onclick="openModal('modal-add-fixed-expense')" title="Añadir gasto fijo">
 <i class="w-3.5 h-3.5" data-lucide="plus"></i>
-<span>Añadir fijo</span>
+<span>Fijo</span>
 </button>
 </div>
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3" id="personal-fixed-expenses-list">
+<div class="grid grid-cols-1 gap-2 mt-2.5" id="personal-fixed-expenses-list">
 <!-- Injected via JavaScript with Apple Checklist UI -->
 </div>
-</div></aside><div class="apple-card rounded-3xl p-4 sm:p-6 shadow-ios-card" id="personal-expenses-card"><div class="pf-section-rail-label" id="pf-expenses-label"><span>MOVIMIENTOS</span><small>Registro de gastos</small></div>
-<div class="flex items-center justify-between gap-2 mb-3">
+</div><div class="personal-credit-card apple-card rounded-3xl p-3.5 sm:p-4 shadow-ios-card" id="personal-credit-card">
+<div class="flex items-center justify-between gap-2 mb-2.5">
+<div class="flex items-center gap-2 min-w-0">
+<div class="w-7 h-7 rounded-xl overflow-hidden shadow-ios-sm shrink-0 flex items-center justify-center bg-white">
+<img alt="BCP" class="bank-mini-logo-img" decoding="async" fetchpriority="low" height="28" loading="lazy" referrerpolicy="no-referrer" src="https://joseolaya.com/wp-content/uploads/2022/01/bcp-logo.png" width="28"/>
+</div>
+<div class="min-w-0">
+<h3 class="text-xs font-bold text-apple-gray-900 dark:text-white leading-tight truncate">Crédito BCP</h3>
+<span class="text-[9.5px] font-semibold text-apple-orange" id="bcp-days-countdown">Corte día 20</span>
+</div>
+</div>
+<button class="ios-tap px-2.5 py-1.5 bg-apple-gray-200/80 hover:bg-apple-gray-300 dark:bg-apple-gray-800 dark:hover:bg-apple-gray-700 text-apple-gray-800 dark:text-white rounded-xl text-[10.5px] font-semibold transition shrink-0" onclick="openModal('modal-bcp-edit')">
+  Editar
+</button>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div class="px-2.5 py-2 rounded-xl bg-apple-gray-100/60 dark:bg-apple-gray-800/40 flex items-center justify-between gap-1">
+<span class="text-[10px] text-apple-gray-500 font-medium">PEN</span>
+<span class="font-mono text-xs font-bold text-apple-gray-900 dark:text-white whitespace-nowrap" id="bcp-val-pen">S/. 0.00</span>
+</div>
+<div class="px-2.5 py-2 rounded-xl bg-apple-gray-100/60 dark:bg-apple-gray-800/40 flex items-center justify-between gap-1">
+<span class="text-[10px] text-apple-gray-500 font-medium">USD</span>
+<span class="font-mono text-xs font-bold text-apple-gray-900 dark:text-white whitespace-nowrap" id="bcp-val-usd">$ 0.00</span>
+</div>
+</div>
+</div></aside><div class="apple-card rounded-3xl p-4 sm:p-5 shadow-ios-card" id="personal-expenses-card">
+<div class="flex items-center justify-between gap-2 mb-2.5">
 <div class="min-w-0">
 <div class="flex items-center gap-1.5 sm:gap-2">
-<h3 class="text-xs sm:text-base font-bold text-apple-gray-900 dark:text-white truncate">Gastos Personales</h3>
-<span class="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-green/10 text-apple-green shrink-0">
-                  Auto tarjeta
+<h3 class="text-xs sm:text-sm font-bold text-apple-gray-900 dark:text-white truncate">Movimientos</h3>
+<span class="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-green/10 text-apple-green shrink-0" id="personal-expenses-cycle-badge">
+                  Este ciclo
                 </span>
 </div>
-
 </div>
 <div class="flex items-center gap-1.5 shrink-0">
-<button type="button" id="btn-sync-card-expenses" class="ios-tap px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-semibold bg-apple-gray-100/80 dark:bg-apple-gray-800/70 text-apple-gray-700 dark:text-apple-gray-200 hover:bg-apple-blue/10 hover:text-apple-blue border border-apple-gray-200/60 dark:border-apple-gray-700/60 flex items-center justify-center gap-1.5 transition shrink-0 whitespace-nowrap" onclick="syncCardExpensesNow()" title="Importar compras recientes con tarjeta">
+<button type="button" id="btn-toggle-expense-scope" onclick="togglePersonalExpenseScope()" class="ios-tap px-2 py-1.5 rounded-xl text-[10.5px] font-semibold bg-apple-gray-100/80 dark:bg-apple-gray-800/70 text-apple-gray-500 dark:text-apple-gray-300 hover:text-apple-blue border border-apple-gray-200/60 dark:border-apple-gray-700/60 transition whitespace-nowrap" title="Alternar entre gastos del ciclo actual o historial completo">
+Historial
+</button>
+<button type="button" id="btn-sync-card-expenses" class="ios-tap px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-apple-gray-100/80 dark:bg-apple-gray-800/70 text-apple-gray-700 dark:text-apple-gray-200 hover:bg-apple-blue/10 hover:text-apple-blue border border-apple-gray-200/60 dark:border-apple-gray-700/60 flex items-center justify-center gap-1 transition shrink-0 whitespace-nowrap" onclick="syncCardExpensesNow()" title="Importar compras recientes con tarjeta">
 <i id="sync-card-expenses-icon" class="w-3.5 h-3.5" data-lucide="credit-card"></i>
 <span class="hidden xs:inline">Tarjetas</span>
 </button>
-<button class="ios-tap px-3.5 sm:px-4 py-2 sm:py-2.5 bg-apple-blue text-white rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-semibold shadow-ios-sm flex items-center justify-center gap-1.5 sm:gap-2 hover:bg-blue-600 transition shrink-0 whitespace-nowrap" onclick="openModal('modal-add-expense')">
-<i class="w-3.5 h-3.5 sm:w-4 sm:h-4" data-lucide="plus"></i>
-<span>Registrar</span>
+<button class="ios-tap px-3 py-1.5 bg-apple-blue text-white rounded-xl text-[11px] font-semibold shadow-ios-sm flex items-center justify-center gap-1 hover:bg-blue-600 transition shrink-0 whitespace-nowrap" onclick="openModal('modal-add-expense')">
+<i class="w-3.5 h-3.5" data-lucide="plus"></i>
+<span>Gasto</span>
 </button>
 </div>
 </div>
 <!-- Barra rápida de filtros y búsqueda para Gastos Personales -->
-<div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-3 pb-2.5 border-b border-apple-gray-200/40 dark:border-apple-gray-700/40">
+<div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-2.5 pb-2 border-b border-apple-gray-200/40 dark:border-apple-gray-700/40">
 <div id="personal-expense-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
 <button type="button" data-exp-filter="all" onclick="setPersonalExpenseFilter('all')" class="personal-filter-pill is-active">Todos</button>
 <button type="button" data-exp-filter="card" onclick="setPersonalExpenseFilter('card')" class="personal-filter-pill"><i data-lucide="credit-card" class="w-3 h-3"></i>Tarjeta</button>
-<button type="button" data-exp-filter="split" onclick="setPersonalExpenseFilter('split')" class="personal-filter-pill">÷2 Compartidos</button>
+<button type="button" data-exp-filter="split" onclick="setPersonalExpenseFilter('split')" class="personal-filter-pill">÷2</button>
 <button type="button" data-exp-filter="manual" onclick="setPersonalExpenseFilter('manual')" class="personal-filter-pill">Manuales</button>
 </div>
-<div class="relative flex-1 sm:max-w-[200px] sm:ml-auto">
+<div class="relative flex-1 sm:max-w-[185px] sm:ml-auto">
 <i data-lucide="search" class="w-3.5 h-3.5 text-apple-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-<input type="search" id="personal-expense-search" oninput="setPersonalExpenseSearch(this.value)" placeholder="Buscar comercio o banco..." autocomplete="off" class="w-full pl-8 pr-3 py-1.5 rounded-xl text-[11px] font-medium bg-apple-gray-100/70 dark:bg-apple-gray-800/60 border border-apple-gray-200/60 dark:border-apple-gray-700/60 text-apple-gray-900 dark:text-white placeholder-apple-gray-400 focus:outline-none focus:border-apple-blue/60 transition">
+<input type="search" id="personal-expense-search" oninput="setPersonalExpenseSearch(this.value)" placeholder="Buscar comercio..." autocomplete="off" class="w-full pl-8 pr-3 py-1 rounded-xl text-[11px] font-medium bg-apple-gray-100/70 dark:bg-apple-gray-800/60 border border-apple-gray-200/60 dark:border-apple-gray-700/60 text-apple-gray-900 dark:text-white placeholder-apple-gray-400 focus:outline-none focus:border-apple-blue/60 transition">
 </div>
 </div>
-<div class="divide-y divide-apple-gray-200/40 dark:divide-apple-gray-700/40" id="personal-expenses-list">
+<div class="space-y-2.5" id="personal-expenses-list">
 <!-- Rendered via JS -->
 </div>
 </div></div>

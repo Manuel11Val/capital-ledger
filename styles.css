@@ -5141,6 +5141,129 @@ html.dark .personal-expense-card-badge {
   background: rgba(52, 199, 89, 0.16);
 }
 
+/* ============================================================================
+ * Personal — Ultra-Compact Zero-Wasted-Space Layout (Desktop & Mobile)
+ * ============================================================================ */
+#view-personal .pf-section-rail-label,
+#view-personal #personal-category-insights .personal-studio-eyebrow,
+#view-personal #personal-category-insights .personal-budget-summary {
+  display: none !important;
+}
+
+#view-personal #personal-category-insights .personal-studio-top {
+  margin-bottom: 10px !important;
+}
+#view-personal #personal-category-insights .personal-studio-top h3 {
+  margin-top: 0 !important;
+  font-size: 0.95rem !important;
+}
+#view-personal #personal-category-insights #personal-category-period {
+  margin-top: 1px !important;
+}
+
+#view-personal #personal-workspace {
+  grid-template-columns: minmax(0, 1.38fr) minmax(290px, 0.92fr) !important;
+  grid-template-areas:
+    'hero hero'
+    'expenses analytics'
+    'expenses rail' !important;
+  grid-template-rows: auto auto 1fr !important;
+  gap: 10px !important;
+  align-items: start !important;
+}
+
+#view-personal #personal-rail {
+  grid-area: rail !important;
+  gap: 10px !important;
+}
+
+#view-personal #personal-hero-card {
+  padding: 14px 18px !important;
+}
+#view-personal #personal-hero-card > .flex {
+  grid-template-columns: 168px minmax(0, 1fr) !important;
+  gap: 18px !important;
+}
+#view-personal #personal-hero-card .personal-ring-shell {
+  width: 144px !important;
+  height: 144px !important;
+}
+#view-personal #personal-hero-card #personal-disp-eur {
+  font-size: 20px !important;
+}
+#view-personal #personal-hero-card > .flex > .flex-1.w-full {
+  gap: 8px 10px !important;
+}
+#view-personal #personal-hero-card .grid.grid-cols-3 > div {
+  padding: 8px 10px !important;
+}
+
+#view-personal #personal-expenses-card,
+#view-personal #personal-category-insights,
+#view-personal #personal-fixed-card {
+  padding: 14px !important;
+}
+#view-personal #personal-credit-card {
+  padding: 12px 14px !important;
+}
+
+#view-personal #personal-category-breakdown {
+  grid-template-columns: 1fr !important;
+  gap: 6px !important;
+}
+
+#view-personal #personal-expenses-list .personal-expense-item {
+  padding: 7px 6px !important;
+}
+
+.personal-day-group {
+  display: flex;
+  flex-direction: column;
+}
+.personal-day-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 3px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #86868B;
+}
+html.dark .personal-day-group-head {
+  color: rgba(235, 235, 245, 0.48);
+}
+
+@media (max-width: 679px) {
+  #view-personal #personal-workspace {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+  #view-personal #personal-workspace > #personal-hero-card { order: 0 !important; width: 100%; }
+  #view-personal #personal-workspace > #personal-expenses-card { order: 1 !important; width: 100%; }
+  #view-personal #personal-workspace > #personal-category-insights { order: 2 !important; width: 100%; }
+  #view-personal #personal-workspace > #personal-rail { display: contents !important; }
+  #view-personal #personal-fixed-card { order: 3 !important; width: 100%; }
+  #view-personal #personal-credit-card { order: 4 !important; width: 100%; }
+
+  #view-personal #personal-hero-card { padding: 11px !important; }
+  #view-personal #personal-hero-card .personal-ring-shell {
+    width: clamp(106px, 30vw, 128px) !important;
+    height: clamp(106px, 30vw, 128px) !important;
+  }
+  #view-personal #personal-hero-card .grid.grid-cols-3 > div {
+    padding: 7px 6px !important;
+    min-height: 52px !important;
+  }
+  #view-personal #personal-expenses-card,
+  #view-personal #personal-category-insights { padding: 12px !important; }
+  #view-personal #personal-fixed-card,
+  #view-personal #personal-credit-card { padding: 11px 12px !important; }
+}
+
+
 
 
 

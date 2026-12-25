@@ -2651,6 +2651,56 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       return item;
     }
 
+    let personalExpenseScope = 'cycle'; // 'cycle' | 'all'
+
+    function togglePersonalExpenseScope() {
+      personalExpenseScope = personalExpenseScope === 'cycle' ? 'all' : 'cycle';
+      const badge = document.getElementById('personal-expenses-cycle-badge');
+      const btn = document.getElementById('btn-toggle-expense-scope');
+      if (badge) badge.textContent = personalExpenseScope === 'cycle' ? 'Este ciclo' : 'Historial';
+      if (btn) btn.textContent = personalExpenseScope === 'cycle' ? 'Historial' : 'Solo ciclo';
+      __personalPerfCache.domExpensesSig = '';
+      renderPersonalExpensesList();
+    }
+
+    function toggleFixedExpensesCollapse(forceState = null) {
+      const listEl = document.getElementById('personal-fixed-expenses-list');
+      const btn = document.getElementById('btn-toggle-fixed-card');
+      const chev = document.getElementById('fixed-collapse-chevron');
+      if (!listEl) return;
+      const isCurrentlyCollapsed = listEl.classList.contains('hidden');
+      const nextCollapsed = typeof forceState === 'boolean' ? forceState : !isCurrentlyCollapsed;
+      listEl.classList.toggle('hidden', nextCollapsed);
+      if (btn) btn.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
+      if (chev) chev.style.transform = nextCollapsed ? 'rotate(-90deg)' : '';
+      try { localStorage.setItem('CAPITAL_LEDGER_FIXED_COLLAPSED', nextCollapsed ? '1' : '0'); } catch (_) {}
+    }
+
+    (function initFixedCollapseState() {
+      try {
+        const saved = localStorage.getItem('CAPITAL_LEDGER_FIXED_COLLAPSED');
+        const defaultCollapsed = saved !== null ? saved === '1' : (window.innerWidth < 680);
+        if (defaultCollapsed) toggleFixedExpensesCollapse(true);
+      } catch (_) {}
+    })();
+
+    function __formatExpenseDayGroupLabel(dayKey) {
+      if (!dayKey || dayKey === 'sin-fecha') return 'Sin fecha';
+      const now = new Date();
+      const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      const yestKey = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, '0')}-${String(yest.getDate()).padStart(2, '0')}`;
+      if (dayKey === todayKey) return 'Hoy';
+      if (dayKey === yestKey) return 'Ayer';
+      const parts = dayKey.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return dayKey;
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      const opts = parts[0] === now.getFullYear()
+        ? { day: 'numeric', month: 'short' }
+        : { day: 'numeric', month: 'short', year: 'numeric' };
+      return d.toLocaleDateString('es-ES', opts);
+    }
+
     function renderPersonalExpensesList() {
       const list = document.getElementById('personal-expenses-list');
       if (!list) return;
@@ -2667,19 +2717,23 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         });
       }
 
-      const allExpenses = Array.isArray(state.personalExpenses) ? state.personalExpenses : [];
-      const expenses = allExpenses.filter((exp) => {
+      const cyc = calculatePersonalCycle();
+      const baseExpenses = personalExpenseScope === 'cycle'
+        ? getPersonalExpensesForCycle(cyc)
+        : (Array.isArray(state.personalExpenses) ? state.personalExpenses : []);
+
+      const expenses = baseExpenses.filter((exp) => {
         if (personalExpenseFilter === 'card' && exp.source !== 'bank_card') return false;
         if (personalExpenseFilter === 'manual' && exp.source === 'bank_card') return false;
         if (personalExpenseFilter === 'split' && !isExpenseSplit(exp)) return false;
         if (personalExpenseSearch) {
-          const hay = `${exp.concept || ''} ${exp.bank || ''} ${exp.date || ''}`.toLowerCase();
+          const hay = `${exp.concept || ''} ${exp.merchantName || ''} ${exp.bank || ''} ${exp.date || ''}`.toLowerCase();
           if (!hay.includes(personalExpenseSearch)) return false;
         }
         return true;
       });
 
-      const listSig = `${personalExpenseFilter}|${personalExpenseSearch}|${__hashExpensesFast(expenses)}|${__hashFixedFast()}`;
+      const listSig = `${personalExpenseScope}|${cyc.activeKey}|${personalExpenseFilter}|${personalExpenseSearch}|${__hashExpensesFast(expenses)}|${__hashFixedFast()}`;
       if (__personalPerfCache.domExpensesSig === listSig && (list.childElementCount > 0 || !expenses.length)) {
         return;
       }
@@ -2691,44 +2745,56 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       }
 
       if (!expenses.length) {
-        const emptyMsg = allExpenses.length > 0
-          ? 'No hay gastos que coincidan con ese filtro'
-          : 'Sin gastos registrados en la nube';
-        list.innerHTML = `<p class="py-6 text-center text-xs text-apple-gray-400">${escapeHTML(emptyMsg)}</p>`;
+        const emptyMsg = personalExpenseScope === 'cycle' && (state.personalExpenses || []).length > 0 && !personalExpenseSearch && personalExpenseFilter === 'all'
+          ? 'Sin gastos en este ciclo · Pulsa «Tarjetas» o «Historial»'
+          : ((state.personalExpenses || []).length > 0
+            ? 'No hay gastos que coincidan con ese filtro'
+            : 'Sin gastos registrados en la nube');
+        list.innerHTML = `<p class="py-5 text-center text-xs text-apple-gray-400">${escapeHTML(emptyMsg)}</p>`;
         return;
       }
 
-      // Pintado instantáneo del primer lote visible (24 filas) en el primer frame y resto progresivo a 60fps
-      const INITIAL_BATCH = 24;
-      const CHUNK_SIZE = 40;
-      const firstBatch = document.createDocumentFragment();
-      const firstLimit = Math.min(INITIAL_BATCH, expenses.length);
-      for (let i = 0; i < firstLimit; i++) {
-        firstBatch.appendChild(__buildPersonalExpenseNode(expenses[i]));
+      // Group expenses by day (YYYY-MM-DD) for Revolut/Wallet-style compact scannability
+      const groups = [];
+      const groupMap = new Map();
+      const MAX_RENDER = personalExpenseScope === 'cycle' ? expenses.length : Math.min(expenses.length, 120);
+      for (let i = 0; i < MAX_RENDER; i++) {
+        const exp = expenses[i];
+        const rawDate = String(exp.date || exp.fecha || '').slice(0, 10);
+        const dayKey = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : 'sin-fecha';
+        let grp = groupMap.get(dayKey);
+        if (!grp) {
+          grp = { dayKey, total: 0, items: [] };
+          groupMap.set(dayKey, grp);
+          groups.push(grp);
+        }
+        grp.total += Number(exp.amount || 0);
+        grp.items.push(exp);
       }
-      list.replaceChildren(firstBatch);
-      refreshIcons(list);
 
-      if (firstLimit < expenses.length) {
-        let cursor = firstLimit;
-        const appendNextChunk = () => {
-          if (__personalPerfCache.domExpensesSig !== listSig) return;
-          const frag = document.createDocumentFragment();
-          const end = Math.min(cursor + CHUNK_SIZE, expenses.length);
-          for (let i = cursor; i < end; i++) {
-            frag.appendChild(__buildPersonalExpenseNode(expenses[i]));
-          }
-          cursor = end;
-          list.appendChild(frag);
-          refreshIcons(list);
-          if (cursor < expenses.length) {
-            __personalPerfCache.expensesChunkRaf = requestAnimationFrame(appendNextChunk);
-          } else {
-            __personalPerfCache.expensesChunkRaf = 0;
-          }
-        };
-        __personalPerfCache.expensesChunkRaf = requestAnimationFrame(appendNextChunk);
+      const frag = document.createDocumentFragment();
+      for (const grp of groups) {
+        const section = document.createElement('div');
+        section.className = 'personal-day-group';
+        const header = document.createElement('div');
+        header.className = 'personal-day-group-head';
+        header.innerHTML = `
+          <span>${escapeHTML(__formatExpenseDayGroupLabel(grp.dayKey))}</span>
+          <span class="font-mono">-${formatEUR(grp.total)}</span>
+        `;
+        section.appendChild(header);
+
+        const body = document.createElement('div');
+        body.className = 'divide-y divide-apple-gray-200/35 dark:divide-apple-gray-700/35';
+        for (const exp of grp.items) {
+          body.appendChild(__buildPersonalExpenseNode(exp));
+        }
+        section.appendChild(body);
+        frag.appendChild(section);
       }
+
+      list.replaceChildren(frag);
+      refreshIcons(list);
     }
 
     function formatHeroCapitalHTML(val) {
