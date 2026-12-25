@@ -98,7 +98,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261225c">
+  <link rel="stylesheet" href="styles.css?v=20261225d">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -107,7 +107,7 @@
   <script>
     document.documentElement.classList.add('auth-gate-pending');
   </script>
-  <script src="app.js?v=20261225c" defer></script>
+  <script src="app.js?v=20261225d" defer></script>
 </head>
 
 <body class="h-full bg-apple-gray-100 dark:bg-apple-gray-900 text-apple-gray-800 dark:text-apple-gray-100 font-sans select-none selection:bg-apple-blue selection:text-white transition-colors duration-300">
@@ -678,7 +678,7 @@ Historial
 <i id="sync-card-expenses-icon" class="w-3.5 h-3.5" data-lucide="credit-card"></i>
 <span class="hidden xs:inline">Tarjetas</span>
 </button>
-<button class="ios-tap px-3 py-1.5 bg-apple-blue text-white rounded-xl text-[11px] font-semibold shadow-ios-sm flex items-center justify-center gap-1 hover:bg-blue-600 transition shrink-0 whitespace-nowrap" onclick="openModal('modal-add-expense')">
+<button class="hidden sm:inline-flex ios-tap px-3 py-1.5 bg-apple-blue text-white rounded-xl text-[11px] font-semibold shadow-ios-sm items-center justify-center gap-1 hover:bg-blue-600 transition shrink-0 whitespace-nowrap" onclick="openModal('modal-add-expense')">
 <i class="w-3.5 h-3.5" data-lucide="plus"></i>
 <span>Gasto</span>
 </button>
@@ -1291,14 +1291,20 @@ Historial
         </div>
 
         <!-- BOTONES DE ACCIÓN -->
-        <div class="ux-modal-actions pt-2 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50 flex items-center justify-end gap-2.5 sticky bottom-0 bg-inherit">
-          <button type="button" onclick="closeModal('modal-add-expense')" class="ux-modal-cancel px-4 py-2 rounded-xl text-xs font-semibold text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white transition">
-            Cancelar
+        <div class="ux-modal-actions pt-2 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50 flex items-center justify-between gap-2 sticky bottom-0 bg-inherit">
+          <button type="button" id="expense-modal-delete-btn" onclick="deleteEditingExpenseFromModal()" class="hidden ios-tap px-3 py-2 rounded-xl text-xs font-semibold text-apple-red bg-apple-red/10 hover:bg-apple-red/15 flex items-center gap-1 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Eliminar</span>
           </button>
-          <button type="submit" class="ux-modal-primary ios-tap px-5 py-2.5 rounded-2xl text-xs font-bold bg-apple-blue hover:bg-blue-600 text-white shadow-ios-sm flex items-center gap-1.5 transition">
-            <i data-lucide="check" class="w-4 h-4"></i>
-            <span id="expense-submit-label">Guardar gasto</span>
-          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal('modal-add-expense')" class="ux-modal-cancel px-4 py-2 rounded-xl text-xs font-semibold text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white transition">
+              Cancelar
+            </button>
+            <button type="submit" class="ux-modal-primary ios-tap px-5 py-2.5 rounded-2xl text-xs font-bold bg-apple-blue hover:bg-blue-600 text-white shadow-ios-sm flex items-center gap-1.5 transition">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span id="expense-submit-label">Guardar gasto</span>
+            </button>
+          </div>
         </div>
       </form>
     </div>

@@ -2600,13 +2600,16 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
     function __buildPersonalExpenseNode(exp) {
       const item = document.createElement('div');
-      item.className = 'personal-expense-item py-2.5 sm:py-3 flex items-center justify-between gap-2.5 sm:gap-3 group hover:bg-apple-gray-50/50 dark:hover:bg-apple-gray-800/20 px-2 rounded-2xl transition';
+      item.className = 'personal-expense-item py-2 flex items-center justify-between gap-2.5 group hover:bg-apple-gray-50/60 dark:hover:bg-apple-gray-800/30 px-2 rounded-2xl transition cursor-pointer';
+      item.dataset.expenseRowId = String(exp.id);
       const vis = getExpenseVisualStyle(exp.concept);
       const parsed = parseExpenseConcept(exp.concept);
       const shownConcept = parsed.description || exp.merchantName || (parsed.category ? parsed.category : (exp.concept || 'Gasto'));
       const catInfo = getExpenseCategoryInfo(exp.concept, exp);
       const hasCategory = catInfo.category && catInfo.category !== 'Sin categoría';
-      const categoryText = hasCategory ? `${catInfo.category}${catInfo.subcategory && catInfo.subcategory !== 'Sin subcategoría' ? ' · ' + catInfo.subcategory : ''}` : 'Asignar categoría';
+      const hasSubcat = hasCategory && catInfo.subcategory && catInfo.subcategory !== 'Sin subcategoría' && catInfo.subcategory !== 'Otros';
+      const shortCatLabel = hasSubcat ? catInfo.subcategory : (hasCategory ? catInfo.category : 'Sin categoría');
+      const fullCatTitle = hasCategory ? `${catInfo.category}${hasSubcat ? ' · ' + catInfo.subcategory : ''}` : 'Asignar categoría';
       const isCardAuto = exp.source === 'bank_card';
       const splitActive = isExpenseSplit(exp);
       const origAmt = Number(exp.originalAmount || 0);
@@ -2616,34 +2619,29 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         : '';
 
       item.innerHTML = `
-        <div class="flex items-center gap-3 min-w-0 flex-1">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
           <div class="w-9 h-9 rounded-2xl ${vis.cls} flex items-center justify-center shrink-0">
             <i data-lucide="${vis.icon}" class="w-4 h-4"></i>
           </div>
           <div class="min-w-0 flex-1">
-            <p class="text-xs font-bold text-apple-gray-900 dark:text-white truncate" title="${escapeHTML(shownConcept)}">${escapeHTML(shownConcept)}</p>
-            <div class="flex items-center gap-1.5 mt-0.5 min-w-0 flex-wrap">
-              <span class="text-[10px] text-apple-gray-400 font-mono">${escapeHTML(formatExpenseDateTime(exp.date || exp.fecha))}</span>
-              <span class="text-[10px] text-apple-gray-300">•</span>
-              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-apple-blue/10 text-apple-blue">${escapeHTML(exp.bank || 'N26')}</span>
-              ${isCardAuto ? `<span class="personal-expense-card-badge" title="Importado automáticamente de compra con tarjeta"><i data-lucide="credit-card" class="w-2.5 h-2.5"></i>Tarjeta</span>` : ''}
-              <span class="personal-expense-category ${hasCategory ? '' : 'is-uncategorized'}" title="${escapeHTML(categoryText)}">${hasCategory ? escapeHTML(categoryText) : '<i data-lucide="tag" class="w-2.5 h-2.5"></i> Asignar categoría'}</span>
+            <p class="text-[12.5px] font-bold text-apple-gray-900 dark:text-white truncate leading-snug" title="${escapeHTML(shownConcept)}">${escapeHTML(shownConcept)}</p>
+            <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-apple-blue/10 text-apple-blue shrink-0">${escapeHTML(exp.bank || 'N26')}</span>
+              ${isCardAuto ? `<span class="personal-expense-card-badge shrink-0" title="Compra con tarjeta"><i data-lucide="credit-card" class="w-2.5 h-2.5"></i></span>` : ''}
+              <span class="text-[10.5px] text-apple-gray-400 dark:text-apple-gray-400 truncate" title="${escapeHTML(fullCatTitle)}">${escapeHTML(shortCatLabel)}</span>
             </div>
           </div>
         </div>
 
-        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <div class="text-right mr-0.5">
-            <span class="block text-xs font-mono font-bold text-apple-red whitespace-nowrap">-${formatEUR(exp.amount)}</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="text-right">
+            <span class="block text-[12.5px] font-mono font-bold text-apple-red whitespace-nowrap">-${formatEUR(exp.amount)}</span>
             ${splitCaption ? `<span class="block text-[9.5px] font-mono text-apple-gray-400 whitespace-nowrap">${escapeHTML(splitCaption)}</span>` : ''}
           </div>
-          <button type="button" data-expense-split-id="${escapeHTML(String(exp.id))}" class="personal-expense-split-btn ios-tap ${splitActive ? 'is-split' : ''}" aria-label="${splitActive ? 'Restaurar importe original' : 'Dividir gasto a la mitad'}" title="${splitActive ? 'Restaurar al 100% (' + formatEUR(origAmt) + ')' : 'Dividir a la mitad (50%) estilo Revolut'}">
+          <button type="button" data-expense-split-id="${escapeHTML(String(exp.id))}" class="personal-expense-split-btn ios-tap ${splitActive ? 'is-split' : ''}" aria-label="${splitActive ? 'Restaurar importe original' : 'Dividir gasto a la mitad'}" title="${splitActive ? 'Restaurar al 100% (' + formatEUR(origAmt) + ')' : 'Dividir a la mitad (50%)'}">
             ${splitActive ? '100%' : '÷2'}
           </button>
-          <button type="button" data-expense-edit-id="${escapeHTML(String(exp.id))}" class="personal-expense-edit opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-2 rounded-xl text-apple-blue hover:bg-apple-blue/10 transition" aria-label="Editar gasto: ${escapeHTML(shownConcept)}" title="Editar monto exacto y categoría">
-            <i data-lucide="pencil-line" class="w-3.5 h-3.5"></i>
-          </button>
-          <button type="button" data-expense-delete-id="${escapeHTML(String(exp.id))}" class="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-2 rounded-xl text-apple-gray-400 hover:text-apple-red hover:bg-apple-red/10 transition" aria-label="Eliminar gasto: ${escapeHTML(shownConcept)}" title="Eliminar gasto">
+          <button type="button" data-expense-delete-id="${escapeHTML(String(exp.id))}" class="hidden sm:inline-flex opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-xl text-apple-gray-400 hover:text-apple-red hover:bg-apple-red/10 transition" aria-label="Eliminar gasto: ${escapeHTML(shownConcept)}" title="Eliminar gasto">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -2709,11 +2707,13 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         list.dataset.delegatedBound = '1';
         list.addEventListener('click', (ev) => {
           const splitBtn = ev.target.closest('[data-expense-split-id]');
-          if (splitBtn) { quickToggleHalfExpense(splitBtn.dataset.expenseSplitId); return; }
+          if (splitBtn) { ev.stopPropagation(); quickToggleHalfExpense(splitBtn.dataset.expenseSplitId); return; }
+          const delBtn = ev.target.closest('[data-expense-delete-id]');
+          if (delBtn) { ev.stopPropagation(); deleteExpense(delBtn.dataset.expenseDeleteId); return; }
           const editBtn = ev.target.closest('[data-expense-edit-id]');
           if (editBtn) { editExpense(editBtn.dataset.expenseEditId); return; }
-          const delBtn = ev.target.closest('[data-expense-delete-id]');
-          if (delBtn) { deleteExpense(delBtn.dataset.expenseDeleteId); }
+          const row = ev.target.closest('[data-expense-row-id]');
+          if (row) { editExpense(row.dataset.expenseRowId); }
         });
       }
 
@@ -4332,6 +4332,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           if (autoDebit) autoDebit.checked = false;
           const origInput = document.getElementById('expense-original-amount-input');
           if (origInput) origInput.value = '';
+          const delModalBtn = document.getElementById('expense-modal-delete-btn');
+          if (delModalBtn) delModalBtn.classList.add('hidden');
           clearExpenseCategorySelection();
           updateExpenseAutoDebitUI();
           if (typeof updateExpenseSplitHintUI === 'function') updateExpenseSplitHintUI();
@@ -5202,11 +5204,21 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       updateExpenseSubcategoryOptions(parsed.category || '', parsed.subcategory || '');
       const title = document.getElementById('expense-modal-title');
       const submitLabel = document.getElementById('expense-submit-label');
+      const delModalBtn = document.getElementById('expense-modal-delete-btn');
       if (title) title.textContent = exp.source === 'bank_card' ? 'Editar gasto de tarjeta' : 'Editar gasto registrado';
       if (submitLabel) submitLabel.textContent = 'Guardar cambios';
+      if (delModalBtn) delModalBtn.classList.remove('hidden');
       updateExpenseAutoDebitUI();
       updateExpenseSplitHintUI();
       requestAnimationFrame(() => document.getElementById('expense-amount-input')?.focus({preventScroll:true}));
+    }
+
+    async function deleteEditingExpenseFromModal() {
+      const form = document.getElementById('form-expense');
+      const editId = String(form?.elements?.namedItem('editId')?.value || '').trim();
+      if (!editId) return;
+      closeModal('modal-add-expense');
+      await deleteExpense(editId);
     }
 
     async function handleSaveExpense(e) {
