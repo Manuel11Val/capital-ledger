@@ -12,6 +12,25 @@ const DEFAULT_WIDGET_URL = "https://twslpgpawqrxpadrrshb.supabase.co/functions/v
 const DEFAULT_WIDGET_TOKEN = "PEGA_TU_TOKEN_AQUI";
 const DEFAULT_APP_URL = "https://manuel11val.github.io/capital-ledger/";
 
+const BANK_DOMAINS = {
+  "N26":        "n26.com",
+  "Openbank":   "openbank.es",
+  "BBVA":       "bbva.es",
+  "Imagin":     "imagin.com",
+  "Santander":  "bancosantander.es",
+  "Bunq":       "bunq.com",
+  "Trade Rep.": "traderepublic.com",
+  "Trade":      "traderepublic.com",
+  "Wise":       "wise.com",
+  "ING":        "ing.es",
+  "Vivid":      "vivid.money",
+  "Sabadell":   "bancsabadell.com",
+  "Monzo":      "monzo.com",
+  "Airtm":      "airtm.com",
+  "BCP":        "viabcp.com",
+  "Interbank":  "interbank.pe",
+};
+
 const BANK_BRANDS = {
   "N26":        { bg: "#36A18B", fg: "#FFFFFF", txt: "N" },
   "Openbank":   { bg: "#E60028", fg: "#FFFFFF", txt: "O" },
@@ -31,11 +50,54 @@ const BANK_BRANDS = {
   "Interbank":  { bg: "#009B3A", fg: "#FFFFFF", txt: "IB" },
 };
 
-const iconCache = {};
+const logoImages = {};
+const fallbackIconCache = {};
+
+async function preloadBankLogos(accounts) {
+  if (!Array.isArray(accounts) || accounts.length === 0) return;
+  const fm = FileManager.local();
+  const cacheDir = fm.cacheDirectory();
+
+  const tasks = accounts.map(async (acc) => {
+    const name = String(acc.name || "");
+    if (!name || logoImages[name]) return;
+    const domain = BANK_DOMAINS[name];
+    if (!domain) return;
+
+    const safe = name.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase();
+    const filePath = fm.joinPath(cacheDir, `cl_bank_logo_${safe}.png`);
+
+    if (fm.fileExists(filePath)) {
+      try {
+        const img = fm.readImage(filePath);
+        if (img) {
+          logoImages[name] = img;
+          return;
+        }
+      } catch (_) {}
+    }
+
+    try {
+      const req = new Request(`https://www.google.com/s2/favicons?domain=${domain}&sz=64`);
+      req.timeoutInterval = 4;
+      const img = await req.loadImage();
+      if (img) {
+        logoImages[name] = img;
+        try { fm.writeImage(filePath, img); } catch (_) {}
+      }
+    } catch (_) {
+      // Uses fallback squircle icon below
+    }
+  });
+
+  await Promise.all(tasks);
+}
 
 function getBankIcon(name, size = 14) {
+  if (logoImages[name]) return logoImages[name];
+
   const key = `${name}_${size}`;
-  if (iconCache[key]) return iconCache[key];
+  if (fallbackIconCache[key]) return fallbackIconCache[key];
 
   const brand = BANK_BRANDS[name] || {
     bg: "#3A3F52",
@@ -49,7 +111,6 @@ function getBankIcon(name, size = 14) {
   dc.opaque = false;
   dc.respectScreenScale = true;
 
-  // Rounded squircle background
   const r = Math.round(s * 0.28);
   const path = new Path();
   path.addRoundedRect(new Rect(0, 0, s, s), r, r);
@@ -57,15 +118,6 @@ function getBankIcon(name, size = 14) {
   dc.setFillColor(new Color(brand.bg));
   dc.fillPath();
 
-  // Subtle top highlight border for dark icons
-  if (brand.bg === "#2C2C2E") {
-    dc.addPath(path);
-    dc.setStrokeColor(new Color("#FFFFFF", 0.25));
-    dc.setLineWidth(1.5);
-    dc.strokePath();
-  }
-
-  // Monogram text centered
   const label = brand.txt;
   const fontSize = label.length >= 2 ? Math.round(s * 0.44) : Math.round(s * 0.56);
   dc.setFont(Font.boldRoundedSystemFont(fontSize));
@@ -75,7 +127,7 @@ function getBankIcon(name, size = 14) {
   dc.drawTextInRect(label, new Rect(0, yOff, s, s - yOff));
 
   const img = dc.getImage();
-  iconCache[key] = img;
+  fallbackIconCache[key] = img;
   return img;
 }
 
@@ -165,7 +217,7 @@ async function fetchWidgetData(widgetUrl, widgetToken) {
   return { data: null, cached: false };
 }
 
-function drawSparkline(points, isPositive, width = 320, height = 64) {
+function drawSparkline(points, isPositive, width = 320, height = 84, subtle = false) {
   const dc = new DrawContext();
   dc.size = new Size(width, height);
   dc.opaque = false;
@@ -176,9 +228,9 @@ function drawSparkline(points, isPositive, width = 320, height = 64) {
   const min = Math.min(...points);
   const max = Math.max(...points);
   const span = Math.max(1, max - min);
-  const padX = 8;
-  const padTop = 7;
-  const padBottom = 8;
+  const padX = subtle ? 6 : 8;
+  const padTop = subtle ? Math.round(height * 0.22) : 7;
+  const padBottom = subtle ? Math.round(height * 0.14) : 8;
   const usableW = width - padX * 2;
   const usableH = height - padTop - padBottom;
 
@@ -189,10 +241,10 @@ function drawSparkline(points, isPositive, width = 320, height = 64) {
   });
 
   const hex = isPositive ? "#30D158" : "#FF453A";
-  const strokeColor = new Color(hex, 0.95);
+  const strokeColor = new Color(hex, subtle ? 0.34 : 0.95);
 
   const area = new Path();
-  area.move(new Point(coords[0].x, height - 2));
+  area.move(new Point(coords[0].x, height));
   area.addLine(coords[0]);
   for (let i = 1; i < coords.length; i++) {
     const prev = coords[i - 1];
@@ -200,10 +252,10 @@ function drawSparkline(points, isPositive, width = 320, height = 64) {
     const midX = (prev.x + curr.x) / 2;
     area.addCurve(curr, new Point(midX, prev.y), new Point(midX, curr.y));
   }
-  area.addLine(new Point(coords[coords.length - 1].x, height - 2));
+  area.addLine(new Point(coords[coords.length - 1].x, height));
   area.closeSubpath();
   dc.addPath(area);
-  dc.setFillColor(new Color(hex, 0.09));
+  dc.setFillColor(new Color(hex, subtle ? 0.065 : 0.09));
   dc.fillPath();
 
   const path = new Path();
@@ -216,16 +268,62 @@ function drawSparkline(points, isPositive, width = 320, height = 64) {
   }
   dc.addPath(path);
   dc.setStrokeColor(strokeColor);
-  dc.setLineWidth(2.6);
+  dc.setLineWidth(subtle ? 2.2 : 2.6);
   dc.strokePath();
 
-  const last = coords[coords.length - 1];
-  dc.setFillColor(new Color(hex, 0.25));
-  dc.fillEllipse(new Rect(last.x - 6, last.y - 6, 12, 12));
-  dc.setFillColor(strokeColor);
-  dc.fillEllipse(new Rect(last.x - 3, last.y - 3, 6, 6));
+  if (!subtle) {
+    const last = coords[coords.length - 1];
+    dc.setFillColor(new Color(hex, 0.25));
+    dc.fillEllipse(new Rect(last.x - 6, last.y - 6, 12, 12));
+    dc.setFillColor(strokeColor);
+    dc.fillEllipse(new Rect(last.x - 3, last.y - 3, 6, 6));
+  }
 
   return dc.getImage();
+}
+
+function addHeroWithSparklineBehind(parent, data, profit, isPos, opts = {}) {
+  const profitHex = isPos ? "#30D158" : "#FF453A";
+  const profitColor = new Color(profitHex);
+  const wPt = opts.width || 310;
+  const hPt = opts.height || 82;
+
+  const box = parent.addStack();
+  box.layoutVertically();
+  box.centerAlignContent();
+  box.cornerRadius = opts.radius || 14;
+  box.setPadding(opts.padV ?? 10, 8, opts.padV ?? 10, 8);
+  box.backgroundImage = drawSparkline(data.sparkline || [], isPos, wPt * 2, hPt * 2, true);
+  if (opts.fixedSize) {
+    box.size = new Size(wPt, hPt);
+  }
+
+  // Centered big balance
+  const valRow = box.addStack();
+  valRow.addSpacer();
+  const bigVal = valRow.addText(formatEUR(data.capital_total));
+  bigVal.font = Font.boldRoundedSystemFont(opts.valSize || 34);
+  bigVal.textColor = Color.white();
+  bigVal.minimumScaleFactor = 0.7;
+  bigVal.lineLimit = 1;
+  valRow.addSpacer();
+
+  box.addSpacer(5);
+
+  // Centered Profit pill
+  const pillRow = box.addStack();
+  pillRow.addSpacer();
+  const pill = pillRow.addStack();
+  pill.backgroundColor = new Color(profitHex, 0.18);
+  pill.cornerRadius = 9;
+  pill.setPadding(3, 10, 3, 10);
+  const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
+  pTxt.font = Font.boldSystemFont(opts.pillSize || 11);
+  pTxt.textColor = profitColor;
+  pTxt.lineLimit = 1;
+  pillRow.addSpacer();
+
+  return box;
 }
 
 function addGlassMetricCard(parent, label, value, colorHex, opts = {}) {
@@ -272,7 +370,7 @@ function addBankRow(parent, acc, opts = {}) {
     row.setPadding(opts.padV ?? 4, opts.padH ?? 8, opts.padV ?? 4, opts.padH ?? 8);
   }
 
-  const iconSize = opts.iconSize || 13;
+  const iconSize = opts.iconSize || 14;
   const img = row.addImage(getBankIcon(acc.name, iconSize));
   img.imageSize = new Size(iconSize, iconSize);
   img.cornerRadius = Math.round(iconSize * 0.28);
@@ -344,7 +442,6 @@ function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen
     panel.size = new Size(opts.width, 0);
   }
 
-  // EUROS SECTION
   if (eurAccounts.length > 0) {
     const eHead = panel.addStack();
     eHead.centerAlignContent();
@@ -360,7 +457,7 @@ function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen
 
     addTwoColBankGrid(panel, eurAccounts, {
       fontSize: opts.fontSize || 10.5,
-      iconSize: opts.iconSize || 13,
+      iconSize: opts.iconSize || 14,
       iconGap: opts.iconGap ?? 5,
       gapX: opts.gapX ?? 10,
       gapY: opts.gapY ?? 5,
@@ -368,7 +465,6 @@ function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen
     });
   }
 
-  // DIVIDER + SOLES SECTION
   if (penAccounts.length > 0) {
     if (eurAccounts.length > 0) {
       panel.addSpacer(opts.sectionGap ?? 8);
@@ -390,7 +486,7 @@ function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen
 
     addTwoColBankGrid(panel, penAccounts, {
       fontSize: opts.fontSize || 10.5,
-      iconSize: opts.iconSize || 13,
+      iconSize: opts.iconSize || 14,
       iconGap: opts.iconGap ?? 5,
       gapX: opts.gapX ?? 10,
       gapY: opts.gapY ?? 5,
@@ -441,7 +537,6 @@ function buildBanksWidget(w, data, cached, family, mode) {
       ? formatEUR(totalEur)
       : formatEUR(filteredEur);
 
-  // SMALL (2x2): Top 4 bancos con icono + total
   if (family === "small") {
     w.setPadding(12, 12, 12, 12);
     const top = w.addStack();
@@ -460,10 +555,9 @@ function buildBanksWidget(w, data, cached, family, mode) {
 
     w.addSpacer(8);
 
-    const list = filtered.slice(0, 4);
-    list.forEach((acc, i) => {
+    filtered.slice(0, 4).forEach((acc, i) => {
       if (i > 0) w.addSpacer(5);
-      addBankRow(w, acc, { fontSize: 10.5, iconSize: 13, compact: true });
+      addBankRow(w, acc, { fontSize: 10.5, iconSize: 14, compact: true });
     });
 
     w.addSpacer();
@@ -485,7 +579,6 @@ function buildBanksWidget(w, data, cached, family, mode) {
     return w;
   }
 
-  // MEDIUM (4x2): Perú tarjetas grandes | España/Todos en 2 columnas con iconos
   if (family === "medium") {
     w.setPadding(13, 15, 13, 15);
     const head = w.addStack();
@@ -544,7 +637,7 @@ function buildBanksWidget(w, data, cached, family, mode) {
 
     addTwoColBankGrid(w, filtered.slice(0, 8), {
       fontSize: 10.5,
-      iconSize: 13,
+      iconSize: 14,
       gapX: 8,
       gapY: 5,
       pillBg: true,
@@ -555,7 +648,6 @@ function buildBanksWidget(w, data, cached, family, mode) {
     return w;
   }
 
-  // LARGE (4x4) & EXTRA LARGE (iPad): Euros y Soles separados si mode === "all"
   const isXL = family === "extraLarge";
   w.setPadding(isXL ? 18 : 15, isXL ? 20 : 15, isXL ? 18 : 15, isXL ? 20 : 15);
 
@@ -864,7 +956,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     return w;
   }
 
-  // HOME SCREEN: EXTRA LARGE (iPad — 3 columnas con Euros y Soles separados + iconos)
+  // HOME SCREEN: EXTRA LARGE (iPad — 3 columnas con Sparkline detrás del Hero + logos reales)
   if (family === "extraLarge") {
     w.setPadding(16, 18, 16, 18);
 
@@ -872,10 +964,10 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     mainRow.layoutHorizontally();
     mainRow.centerAlignContent();
 
-    // COL 1: Hero + Sparkline
+    // COL 1: Header + Hero with Sparkline behind + FX
     const leftCol = mainRow.addStack();
     leftCol.layoutVertically();
-    leftCol.size = new Size(204, 0);
+    leftCol.size = new Size(206, 0);
 
     const head = leftCol.addStack();
     head.centerAlignContent();
@@ -891,32 +983,18 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     tTxt.font = Font.mediumMonospacedSystemFont(9);
     tTxt.textColor = new Color("#6E7687");
 
-    leftCol.addSpacer(12);
+    leftCol.addSpacer();
 
-    const bigVal = leftCol.addText(formatEUR(data.capital_total));
-    bigVal.font = Font.boldRoundedSystemFont(30);
-    bigVal.textColor = Color.white();
-    bigVal.minimumScaleFactor = 0.68;
-    bigVal.lineLimit = 1;
+    addHeroWithSparklineBehind(leftCol, data, profit, isPos, {
+      width: 204,
+      height: 112,
+      fixedSize: true,
+      valSize: 30,
+      pillSize: 11,
+      padV: 14,
+    });
 
-    leftCol.addSpacer(6);
-
-    const pill = leftCol.addStack();
-    pill.backgroundColor = new Color(profitHex, 0.16);
-    pill.cornerRadius = 9;
-    pill.setPadding(4, 10, 4, 10);
-    const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
-    pTxt.font = Font.boldSystemFont(11);
-    pTxt.textColor = profitColor;
-    pTxt.lineLimit = 1;
-
-    leftCol.addSpacer(12);
-
-    const sparkImg = drawSparkline(data.sparkline || [], isPos, 400, 124);
-    const imgNode = leftCol.addImage(sparkImg);
-    imgNode.imageSize = new Size(200, 62);
-
-    leftCol.addSpacer(8);
+    leftCol.addSpacer();
 
     const fxFoot = leftCol.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
     fxFoot.font = Font.mediumMonospacedSystemFont(9);
@@ -924,7 +1002,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     mainRow.addSpacer(12);
 
-    // COL 2: EUROS + SOLES separados con iconos de banco
+    // COL 2: EUROS + SOLES separados con logos reales
     addSplitBanksPanel(mainRow, eurAccounts.slice(0, 12), penAccounts, totalEur, totalPen, {
       width: 314,
       radius: 14,
@@ -933,7 +1011,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
       headSize: 8.5,
       headGap: 5,
       fontSize: 10.5,
-      iconSize: 13,
+      iconSize: 14,
       iconGap: 5,
       gapX: 12,
       gapY: 5,
@@ -964,7 +1042,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     return w;
   }
 
-  // HOME SCREEN: LARGE (4x4 — Hero + Sparkline + Euros/Soles con iconos + 3 cards)
+  // HOME SCREEN: LARGE (4x4 — Hero centrado con Sparkline detrás + Euros/Soles con logos + 3 cards)
   w.setPadding(14, 15, 14, 15);
 
   const head = w.addStack();
@@ -976,49 +1054,36 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
   title.font = Font.boldSystemFont(9.5);
   title.textColor = new Color("#A1A8B8");
   head.addSpacer();
-  const timeTxt = head.addText(`Act. ${timeStr}`);
-  timeTxt.font = Font.mediumMonospacedSystemFont(9);
-  timeTxt.textColor = new Color("#6E7687");
+  const fxTop = head.addText(`${fxPen} S/. · ${timeStr}`);
+  fxTop.font = Font.mediumMonospacedSystemFont(9);
+  fxTop.textColor = new Color("#6E7687");
 
   w.addSpacer(6);
 
-  const heroRow = w.addStack();
-  heroRow.centerAlignContent();
-  const heroVal = heroRow.addText(formatEUR(data.capital_total));
-  heroVal.font = Font.boldRoundedSystemFont(28);
-  heroVal.textColor = Color.white();
-  heroVal.minimumScaleFactor = 0.72;
-  heroVal.lineLimit = 1;
-  heroRow.addSpacer();
-  const pill = heroRow.addStack();
-  pill.backgroundColor = new Color(profitHex, 0.16);
-  pill.cornerRadius = 8;
-  pill.setPadding(3, 8, 3, 8);
-  const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
-  pTxt.font = Font.boldSystemFont(10.5);
-  pTxt.textColor = profitColor;
-
-  w.addSpacer(6);
-
-  const bigSpark = drawSparkline(data.sparkline || [], isPos, 620, 96);
-  const sparkView = w.addImage(bigSpark);
-  sparkView.imageSize = new Size(310, 48);
+  // Hero centrado con la línea de evolución pasando por detrás (como en la app!)
+  addHeroWithSparklineBehind(w, data, profit, isPos, {
+    width: 312,
+    height: 76,
+    valSize: 33,
+    pillSize: 11,
+    padV: 8,
+  });
 
   w.addSpacer(8);
 
-  // Split EUROS & SOLES panel with brand icons (fills the middle cleanly!)
+  // Panel EUROS + SOLES con logos reales (ahora con más aire y legibilidad)
   addSplitBanksPanel(w, eurAccounts.slice(0, 12), penAccounts, totalEur, totalPen, {
     radius: 12,
-    padV: 8,
-    padH: 10,
-    headSize: 7.5,
+    padV: 9,
+    padH: 11,
+    headSize: 8,
     headGap: 5,
-    fontSize: 9.8,
-    iconSize: 12,
-    iconGap: 4,
+    fontSize: 10.2,
+    iconSize: 14,
+    iconGap: 5,
     gapX: 10,
-    gapY: 4,
-    sectionGap: 6,
+    gapY: 5,
+    sectionGap: 7,
     compact: true,
   });
 
@@ -1027,7 +1092,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
   // Bottom 3-card glass row
   const row3 = w.addStack();
   row3.layoutHorizontally();
-  const largeCardOpts = { radius: 11, padV: 6.5, padH: 9, labelSize: 7.5, valSize: 12.5 };
+  const largeCardOpts = { radius: 11, padV: 7, padH: 9, labelSize: 7.5, valSize: 13 };
   addGlassMetricCard(row3, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", largeCardOpts);
   row3.addSpacer(7);
   addGlassMetricCard(row3, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", largeCardOpts);
@@ -1065,6 +1130,10 @@ async function runCapitalWidget(overrideConfig = {}) {
   }
 
   const { data, cached } = await fetchWidgetData(widgetUrl, widgetToken);
+  if (data) {
+    await preloadBankLogos(getAllAccounts(data));
+  }
+
   const widget = buildWidget(data, cached, tapUrl, overrideConfig);
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 
