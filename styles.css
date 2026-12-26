@@ -5090,9 +5090,10 @@ html.dark .expense-split-chip.is-reset {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2rem;
-  height: 1.75rem;
-  padding: 0 0.45rem;
+  width: 1.85rem;
+  min-width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
   border-radius: 0.65rem;
   font-size: 10.5px;
   font-weight: 800;
