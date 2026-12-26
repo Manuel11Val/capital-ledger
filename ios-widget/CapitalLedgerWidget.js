@@ -356,20 +356,24 @@ function addGlassMetricCard(parent, label, value, colorHex, opts = {}) {
   }
 
   const lRow = card.addStack();
+  lRow.addSpacer();
   const l = lRow.addText(label);
   l.font = Font.boldSystemFont(opts.labelSize || 8);
   l.textColor = new Color("#8E95A5");
   l.lineLimit = 1;
+  l.centerAlignText();
   lRow.addSpacer();
 
   card.addSpacer(2);
 
   const vRow = card.addStack();
+  vRow.addSpacer();
   const v = vRow.addText(value);
   v.font = Font.boldRoundedSystemFont(opts.valSize || 13);
   v.textColor = new Color(colorHex);
   v.lineLimit = 1;
   v.minimumScaleFactor = 0.72;
+  v.centerAlignText();
   vRow.addSpacer();
 
   return card;
@@ -861,15 +865,21 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     w.addSpacer();
 
-    const totalTxt = w.addText(formatEUR(data.capital_total));
+    const sValRow = w.addStack();
+    sValRow.addSpacer();
+    const totalTxt = sValRow.addText(formatEUR(data.capital_total));
     totalTxt.font = Font.boldRoundedSystemFont(22);
     totalTxt.textColor = Color.white();
     totalTxt.minimumScaleFactor = 0.72;
     totalTxt.lineLimit = 1;
+    totalTxt.centerAlignText();
+    sValRow.addSpacer();
 
     w.addSpacer(5);
 
-    const pill = w.addStack();
+    const sPillRow = w.addStack();
+    sPillRow.addSpacer();
+    const pill = sPillRow.addStack();
     pill.backgroundColor = new Color(profitHex, 0.16);
     pill.cornerRadius = 8;
     pill.setPadding(3, 8, 3, 8);
@@ -878,6 +888,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     pTxt.textColor = profitColor;
     pTxt.lineLimit = 1;
     pTxt.minimumScaleFactor = 0.8;
+    sPillRow.addSpacer();
 
     w.addSpacer();
 
@@ -887,14 +898,21 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     foot.cornerRadius = 10;
     foot.setPadding(6, 9, 6, 9);
 
-    const fl = foot.addText("PERSONAL");
+    const flRow = foot.addStack();
+    flRow.addSpacer();
+    const fl = flRow.addText("PERSONAL");
     fl.font = Font.boldSystemFont(7.5);
     fl.textColor = new Color("#8E95A5");
-    const fv = foot.addText(`${formatEUR(data.disponible_personal)} · ${formatEUR(data.limite_diario)}/d`);
+    flRow.addSpacer();
+
+    const fvRow = foot.addStack();
+    fvRow.addSpacer();
+    const fv = fvRow.addText(`${formatEUR(data.disponible_personal)} · ${formatEUR(data.limite_diario)}/d`);
     fv.font = Font.semiboldSystemFont(10.5);
     fv.textColor = new Color("#64B5FF");
     fv.lineLimit = 1;
     fv.minimumScaleFactor = 0.72;
+    fvRow.addSpacer();
 
     return w;
   }
@@ -928,15 +946,21 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     leftCol.addSpacer();
 
-    const bigVal = leftCol.addText(formatEUR(data.capital_total));
+    const mValRow = leftCol.addStack();
+    mValRow.addSpacer();
+    const bigVal = mValRow.addText(formatEUR(data.capital_total));
     bigVal.font = Font.boldRoundedSystemFont(28);
     bigVal.textColor = Color.white();
     bigVal.minimumScaleFactor = 0.68;
     bigVal.lineLimit = 1;
+    bigVal.centerAlignText();
+    mValRow.addSpacer();
 
     leftCol.addSpacer(6);
 
-    const pill = leftCol.addStack();
+    const mPillRow = leftCol.addStack();
+    mPillRow.addSpacer();
+    const pill = mPillRow.addStack();
     pill.backgroundColor = new Color(profitHex, 0.16);
     pill.cornerRadius = 9;
     pill.setPadding(4, 9, 4, 9);
@@ -944,14 +968,18 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     pTxt.font = Font.boldSystemFont(11);
     pTxt.textColor = profitColor;
     pTxt.lineLimit = 1;
+    mPillRow.addSpacer();
 
     leftCol.addSpacer();
 
-    const fxLine = leftCol.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
+    const mFxRow = leftCol.addStack();
+    mFxRow.addSpacer();
+    const fxLine = mFxRow.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
     fxLine.font = Font.mediumMonospacedSystemFont(9);
     fxLine.textColor = new Color("#6E7687");
     fxLine.lineLimit = 1;
     fxLine.minimumScaleFactor = 0.8;
+    mFxRow.addSpacer();
 
     mainRow.addSpacer();
 
@@ -1004,15 +1032,21 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     leftCol.addSpacer();
 
-    const bigVal = leftCol.addText(formatEUR(data.capital_total));
+    const xlValRow = leftCol.addStack();
+    xlValRow.addSpacer();
+    const bigVal = xlValRow.addText(formatEUR(data.capital_total));
     bigVal.font = Font.boldRoundedSystemFont(36);
     bigVal.textColor = Color.white();
     bigVal.minimumScaleFactor = 0.72;
     bigVal.lineLimit = 1;
+    bigVal.centerAlignText();
+    xlValRow.addSpacer();
 
     leftCol.addSpacer(8);
 
-    const pill = leftCol.addStack();
+    const xlPillRow = leftCol.addStack();
+    xlPillRow.addSpacer();
+    const pill = xlPillRow.addStack();
     pill.backgroundColor = new Color(profitHex, 0.16);
     pill.cornerRadius = 10;
     pill.setPadding(5, 11, 5, 11);
@@ -1020,12 +1054,16 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     pTxt.font = Font.boldSystemFont(12.5);
     pTxt.textColor = profitColor;
     pTxt.lineLimit = 1;
+    xlPillRow.addSpacer();
 
     leftCol.addSpacer();
 
-    const fxFoot = leftCol.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
+    const xlFxRow = leftCol.addStack();
+    xlFxRow.addSpacer();
+    const fxFoot = xlFxRow.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
     fxFoot.font = Font.mediumMonospacedSystemFont(9.5);
     fxFoot.textColor = new Color("#6E7687");
+    xlFxRow.addSpacer();
 
     mainRow.addSpacer();
 
