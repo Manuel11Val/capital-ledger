@@ -623,7 +623,9 @@ function buildBanksWidget(w, data, cached, family, mode) {
 // ============================================================================
 function buildWidget(data, cached, tapUrl, overrideConfig) {
   const w = new ListWidget();
-  w.url = tapUrl || DEFAULT_APP_URL;
+  if (tapUrl) {
+    w.url = tapUrl;
+  }
 
   const family = config.widgetFamily || "medium";
   const isLockScreen =
@@ -1054,18 +1056,20 @@ async function runCapitalWidget(overrideConfig = {}) {
     return;
   }
 
-  let tapUrl = appUrl;
-  if (openInFullscreen && typeof URLScheme !== "undefined") {
-    tapUrl = `${URLScheme.forRunningScript()}?action=open`;
+  const tapToOpen = overrideConfig.tapToOpen === true;
+  let tapUrl = null;
+  if (tapToOpen) {
+    tapUrl = openInFullscreen && typeof URLScheme !== "undefined"
+      ? `${URLScheme.forRunningScript()}?action=open`
+      : appUrl;
   }
 
   const { data, cached } = await fetchWidgetData(widgetUrl, widgetToken);
   const widget = buildWidget(data, cached, tapUrl, overrideConfig);
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 
-  if (config.runsInWidget) {
-    Script.setWidget(widget);
-  } else {
+  Script.setWidget(widget);
+  if (!config.runsInWidget) {
     await widget.presentLarge();
   }
   Script.complete();
