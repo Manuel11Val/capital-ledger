@@ -12,6 +12,10 @@ const DEFAULT_WIDGET_URL = "https://twslpgpawqrxpadrrshb.supabase.co/functions/v
 const DEFAULT_WIDGET_TOKEN = "PEGA_TU_TOKEN_AQUI";
 const DEFAULT_APP_URL = "https://manuel11val.github.io/capital-ledger/";
 
+const BANK_CUSTOM_LOGOS = {
+  "BCP": "https://joseolaya.com/wp-content/uploads/2022/01/bcp-logo.png",
+};
+
 const BANK_DOMAINS = {
   "N26":        "n26.com",
   "Openbank":   "openbank.es",
@@ -65,7 +69,7 @@ async function preloadBankLogos(accounts) {
     if (!domain) return;
 
     const safe = name.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase();
-    const filePath = fm.joinPath(cacheDir, `cl_bank_logo_${safe}.png`);
+    const filePath = fm.joinPath(cacheDir, `cl_bank_logo_v2_${safe}.png`);
 
     if (fm.fileExists(filePath)) {
       try {
@@ -77,16 +81,23 @@ async function preloadBankLogos(accounts) {
       } catch (_) {}
     }
 
-    try {
-      const req = new Request(`https://www.google.com/s2/favicons?domain=${domain}&sz=64`);
-      req.timeoutInterval = 4;
-      const img = await req.loadImage();
-      if (img) {
-        logoImages[name] = img;
-        try { fm.writeImage(filePath, img); } catch (_) {}
-      }
-    } catch (_) {
-      // Uses fallback squircle icon below
+    const candidates = [];
+    if (BANK_CUSTOM_LOGOS[name]) candidates.push(BANK_CUSTOM_LOGOS[name]);
+    if (domain) {
+      candidates.push(`https://www.google.com/s2/favicons?domain=${domain}&sz=128`);
+    }
+
+    for (const url of candidates) {
+      try {
+        const req = new Request(url);
+        req.timeoutInterval = 4;
+        const img = await req.loadImage();
+        if (img) {
+          logoImages[name] = img;
+          try { fm.writeImage(filePath, img); } catch (_) {}
+          return;
+        }
+      } catch (_) {}
     }
   });
 
@@ -371,7 +382,12 @@ function addBankRow(parent, acc, opts = {}) {
   }
 
   const iconSize = opts.iconSize || 14;
-  const img = row.addImage(getBankIcon(acc.name, iconSize));
+  const iconBox = row.addStack();
+  iconBox.backgroundColor = logoImages[acc.name] ? Color.white() : Color.clear();
+  iconBox.cornerRadius = Math.round(iconSize * 0.28);
+  iconBox.size = new Size(iconSize, iconSize);
+  iconBox.centerAlignContent();
+  const img = iconBox.addImage(getBankIcon(acc.name, iconSize));
   img.imageSize = new Size(iconSize, iconSize);
   img.cornerRadius = Math.round(iconSize * 0.28);
 
@@ -1000,7 +1016,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     fxFoot.font = Font.mediumMonospacedSystemFont(9);
     fxFoot.textColor = new Color("#6E7687");
 
-    mainRow.addSpacer(12);
+    mainRow.addSpacer();
 
     // COL 2: EUROS + SOLES separados con logos reales
     addSplitBanksPanel(mainRow, eurAccounts.slice(0, 12), penAccounts, totalEur, totalPen, {
@@ -1011,15 +1027,15 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
       headSize: 8.5,
       headGap: 5,
       fontSize: 10.5,
-      iconSize: 14,
+      iconSize: 15,
       iconGap: 5,
       gapX: 12,
-      gapY: 5,
+      gapY: 5.5,
       sectionGap: 7,
       compact: true,
     });
 
-    mainRow.addSpacer(12);
+    mainRow.addSpacer();
 
     // COL 3: 3 stacked metric cards
     const rightCol = mainRow.addStack();
@@ -1063,27 +1079,27 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
   // Hero centrado con la línea de evolución pasando por detrás (como en la app!)
   addHeroWithSparklineBehind(w, data, profit, isPos, {
     width: 312,
-    height: 76,
+    height: 82,
     valSize: 33,
     pillSize: 11,
-    padV: 8,
+    padV: 10,
   });
 
-  w.addSpacer(8);
+  w.addSpacer();
 
-  // Panel EUROS + SOLES con logos reales (ahora con más aire y legibilidad)
+  // Panel EUROS + SOLES con logos reales (espaciado equilibrado arriba y abajo)
   addSplitBanksPanel(w, eurAccounts.slice(0, 12), penAccounts, totalEur, totalPen, {
-    radius: 12,
-    padV: 9,
+    radius: 13,
+    padV: 10,
     padH: 11,
     headSize: 8,
     headGap: 5,
-    fontSize: 10.2,
-    iconSize: 14,
+    fontSize: 10.5,
+    iconSize: 15,
     iconGap: 5,
     gapX: 10,
-    gapY: 5,
-    sectionGap: 7,
+    gapY: 5.5,
+    sectionGap: 8,
     compact: true,
   });
 
