@@ -2,14 +2,17 @@
 // Capital & Ledger — Auto-updating Widget Loader (Scriptable)
 // ============================================================================
 // Pega este código UNA SOLA VEZ en Scriptable y pon tu token en WIDGET_TOKEN.
-// Tanto los datos (Supabase) como el diseño visual (GitHub Pages) se
-// actualizarán solos a partir de ahora.
+// Tanto los datos (Supabase) como el diseño visual (GitHub) se actualizarán
+// automáticamente sin volver a editar el script.
 // ============================================================================
 
 const WIDGET_TOKEN = "PEGA_TU_TOKEN_AQUI";
-const OPEN_IN_FULLSCREEN = true; // true = pantalla completa sin Safari | false = abrir en Safari
+const OPEN_IN_FULLSCREEN = true;
 const APP_URL = "https://manuel11val.github.io/capital-ledger/";
-const REMOTE_URL = "https://manuel11val.github.io/capital-ledger/ios-widget/CapitalLedgerWidget.js";
+const URLS = [
+  "https://raw.githubusercontent.com/Manuel11Val/capital-ledger/main/ios-widget/CapitalLedgerWidget.js",
+  "https://manuel11val.github.io/capital-ledger/ios-widget/CapitalLedgerWidget.js"
+];
 
 (async () => {
   if (typeof args !== "undefined" && args.queryParameters && args.queryParameters.action === "open") {
@@ -23,16 +26,25 @@ const REMOTE_URL = "https://manuel11val.github.io/capital-ledger/ios-widget/Capi
   const fm = FileManager.local();
   const codePath = fm.joinPath(fm.cacheDirectory(), "capital_ledger_widget_code.js");
   let code = "";
+  let lastErr = "";
 
-  try {
-    const req = new Request(`${REMOTE_URL}?v=${Math.floor(Date.now() / 300000)}`);
-    req.timeoutInterval = 8;
-    const fetched = await req.loadString();
-    if (fetched && fetched.includes("runCapitalWidget")) {
-      code = fetched;
-      fm.writeString(codePath, code);
+  for (let i = 0; i < URLS.length; i++) {
+    try {
+      const cleanUrl = URLS[i].replace(/\s+/g, "") + "?t=" + Date.now();
+      const req = new Request(cleanUrl);
+      req.timeoutInterval = 10;
+      const fetched = await req.loadString();
+      if (fetched && fetched.indexOf("runCapitalWidget") !== -1) {
+        code = fetched;
+        fm.writeString(codePath, code);
+        break;
+      } else {
+        lastErr = "Resp invalida";
+      }
+    } catch (e) {
+      lastErr = String(e.message || e);
     }
-  } catch (_) {}
+  }
 
   if (!code && fm.fileExists(codePath)) {
     code = fm.readString(codePath);
@@ -44,20 +56,20 @@ const REMOTE_URL = "https://manuel11val.github.io/capital-ledger/ios-widget/Capi
     const t = w.addText("Capital & Ledger");
     t.font = Font.boldSystemFont(13);
     t.textColor = Color.white();
-    const s = w.addText("Sin conexión para descargar el widget.");
-    s.font = Font.systemFont(11);
-    s.textColor = new Color("#8E95A5");
+    const s = w.addText("Error: " + (lastErr || "sin conexion"));
+    s.font = Font.systemFont(10);
+    s.textColor = new Color("#FF453A");
     if (config.runsInWidget) Script.setWidget(w);
     else await w.presentMedium();
     Script.complete();
     return;
   }
 
-  const getRunner = new Function("__CAPITAL_LOADER__", `${code}\nreturn runCapitalWidget;`);
+  const getRunner = new Function("__CAPITAL_LOADER__", code + "\nreturn runCapitalWidget;");
   const runCapitalWidget = getRunner(true);
   await runCapitalWidget({
     token: WIDGET_TOKEN,
     appUrl: APP_URL,
-    openInFullscreen: OPEN_IN_FULLSCREEN,
+    openInFullscreen: OPEN_IN_FULLSCREEN
   });
 })();

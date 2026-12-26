@@ -1,5 +1,5 @@
 // ============================================================================
-// Capital & Ledger — iOS Home Screen & Lock Screen Widget (Scriptable)
+// Capital & Ledger — iOS & iPadOS Home Screen / Lock Screen Widget (Scriptable)
 // ============================================================================
 // Soporta todos los tamaños de Apple:
 // - Home Screen: small, medium, large, extraLarge
@@ -13,12 +13,10 @@ const DEFAULT_APP_URL = "https://manuel11val.github.io/capital-ledger/";
 function formatEUR(val, showSign = false) {
   const num = Number(val || 0);
   const abs = Math.abs(num);
-  const formatted = abs.toLocaleString("es-ES", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const [intPart, decPart] = abs.toFixed(2).split(".");
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   const sign = num < -0.004 ? "-" : (showSign && num > 0.004 ? "+" : "");
-  return `${sign}${formatted} €`;
+  return `${sign}${grouped},${decPart} €`;
 }
 
 function formatCompactEUR(val) {
@@ -58,7 +56,7 @@ async function fetchWidgetData(widgetUrl, widgetToken) {
   return { data: null, cached: false };
 }
 
-function drawSparkline(points, isPositive, width = 260, height = 54) {
+function drawSparkline(points, isPositive, width = 320, height = 74) {
   const dc = new DrawContext();
   dc.size = new Size(width, height);
   dc.opaque = false;
@@ -69,19 +67,38 @@ function drawSparkline(points, isPositive, width = 260, height = 54) {
   const min = Math.min(...points);
   const max = Math.max(...points);
   const span = Math.max(1, max - min);
-  const padX = 5;
-  const padY = 6;
+  const padX = 8;
+  const padTop = 8;
+  const padBottom = 10;
   const usableW = width - padX * 2;
-  const usableH = height - padY * 2;
+  const usableH = height - padTop - padBottom;
 
   const coords = points.map((v, i) => {
     const x = padX + (i / (points.length - 1)) * usableW;
-    const y = padY + usableH - ((v - min) / span) * usableH;
+    const y = padTop + usableH - ((v - min) / span) * usableH;
     return new Point(x, y);
   });
 
   const hex = isPositive ? "#30D158" : "#FF453A";
   const strokeColor = new Color(hex, 0.95);
+
+  // Soft translucent area under curve
+  const area = new Path();
+  area.move(new Point(coords[0].x, height - 2));
+  area.addLine(coords[0]);
+  for (let i = 1; i < coords.length; i++) {
+    const prev = coords[i - 1];
+    const curr = coords[i];
+    const midX = (prev.x + curr.x) / 2;
+    area.addCurve(curr, new Point(midX, prev.y), new Point(midX, curr.y));
+  }
+  area.addLine(new Point(coords[coords.length - 1].x, height - 2));
+  area.closeSubpath();
+  dc.addPath(area);
+  dc.setFillColor(new Color(hex, 0.09));
+  dc.fillPath();
+
+  // Smooth curve
   const path = new Path();
   path.move(coords[0]);
   for (let i = 1; i < coords.length; i++) {
@@ -92,14 +109,15 @@ function drawSparkline(points, isPositive, width = 260, height = 54) {
   }
   dc.addPath(path);
   dc.setStrokeColor(strokeColor);
-  dc.setLineWidth(2.4);
+  dc.setLineWidth(2.6);
   dc.strokePath();
 
+  // Glowing live endpoint
   const last = coords[coords.length - 1];
-  dc.setFillColor(new Color(hex, 0.28));
-  dc.fillEllipse(new Rect(last.x - 5.5, last.y - 5.5, 11, 11));
+  dc.setFillColor(new Color(hex, 0.25));
+  dc.fillEllipse(new Rect(last.x - 6.5, last.y - 6.5, 13, 13));
   dc.setFillColor(strokeColor);
-  dc.fillEllipse(new Rect(last.x - 2.8, last.y - 2.8, 5.6, 5.6));
+  dc.fillEllipse(new Rect(last.x - 3.2, last.y - 3.2, 6.4, 6.4));
 
   return dc.getImage();
 }
@@ -108,12 +126,12 @@ function addGlassMetricCard(parent, label, value, colorHex, opts = {}) {
   const card = parent.addStack();
   card.layoutVertically();
   card.backgroundColor = new Color("#FFFFFF", 0.065);
-  card.cornerRadius = opts.radius || 10;
+  card.cornerRadius = opts.radius || 11;
   card.setPadding(
-    opts.padV ?? 5,
-    opts.padH ?? 9,
-    opts.padV ?? 5,
-    opts.padH ?? 9
+    opts.padV ?? 6,
+    opts.padH ?? 10,
+    opts.padV ?? 6,
+    opts.padH ?? 10
   );
   if (opts.width) {
     card.size = new Size(opts.width, opts.height || 0);
@@ -126,11 +144,11 @@ function addGlassMetricCard(parent, label, value, colorHex, opts = {}) {
   l.lineLimit = 1;
   lRow.addSpacer();
 
-  card.addSpacer(1.5);
+  card.addSpacer(2);
 
   const vRow = card.addStack();
   const v = vRow.addText(value);
-  v.font = Font.boldRoundedSystemFont(opts.valSize || 12.5);
+  v.font = Font.boldRoundedSystemFont(opts.valSize || 13);
   v.textColor = new Color(colorHex);
   v.lineLimit = 1;
   v.minimumScaleFactor = 0.72;
@@ -249,10 +267,10 @@ function buildWidget(data, cached, tapUrl) {
   }
 
   // --------------------------------------------------------------------------
-  // HOME SCREEN: SMALL (2x2)
+  // HOME SCREEN: SMALL (2x2 — Limpio, sin sparkline)
   // --------------------------------------------------------------------------
   if (family === "small") {
-    w.setPadding(13, 13, 13, 13);
+    w.setPadding(14, 14, 14, 14);
 
     const top = w.addStack();
     top.centerAlignContent();
@@ -262,6 +280,7 @@ function buildWidget(data, cached, tapUrl) {
     const brand = top.addText("CAPITAL");
     brand.font = Font.boldSystemFont(9.5);
     brand.textColor = new Color("#A1A8B8");
+    brand.lineLimit = 1;
     top.addSpacer();
     const tTxt = top.addText(timeStr);
     tTxt.font = Font.mediumMonospacedSystemFont(9);
@@ -275,12 +294,12 @@ function buildWidget(data, cached, tapUrl) {
     totalTxt.minimumScaleFactor = 0.72;
     totalTxt.lineLimit = 1;
 
-    w.addSpacer(4);
+    w.addSpacer(5);
 
     const pill = w.addStack();
     pill.backgroundColor = new Color(profitHex, 0.16);
     pill.cornerRadius = 8;
-    pill.setPadding(3, 7, 3, 7);
+    pill.setPadding(3, 8, 3, 8);
     const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
     pTxt.font = Font.boldSystemFont(10);
     pTxt.textColor = profitColor;
@@ -291,9 +310,9 @@ function buildWidget(data, cached, tapUrl) {
 
     const foot = w.addStack();
     foot.layoutVertically();
-    foot.backgroundColor = new Color("#FFFFFF", 0.055);
-    foot.cornerRadius = 9;
-    foot.setPadding(5, 8, 5, 8);
+    foot.backgroundColor = new Color("#FFFFFF", 0.06);
+    foot.cornerRadius = 10;
+    foot.setPadding(6, 9, 6, 9);
 
     const fl = foot.addText("PERSONAL");
     fl.font = Font.boldSystemFont(7.5);
@@ -302,94 +321,172 @@ function buildWidget(data, cached, tapUrl) {
     fv.font = Font.semiboldSystemFont(10.5);
     fv.textColor = new Color("#64B5FF");
     fv.lineLimit = 1;
-    fv.minimumScaleFactor = 0.75;
+    fv.minimumScaleFactor = 0.72;
 
     return w;
   }
 
   // --------------------------------------------------------------------------
-  // HOME SCREEN: MEDIUM (4x2 — Layout 2 columnas: Saldo izq | 3 tarjetas der)
+  // HOME SCREEN: MEDIUM (4x2 — Sin sparkline: Saldo centrado izq | 3 cards der)
   // --------------------------------------------------------------------------
-  if (family === "medium" || family === "extraLarge") {
-    const isXL = family === "extraLarge";
-    w.setPadding(isXL ? 18 : 13, isXL ? 20 : 15, isXL ? 18 : 13, isXL ? 20 : 15);
+  if (family === "medium") {
+    w.setPadding(14, 16, 14, 16);
 
     const mainRow = w.addStack();
     mainRow.layoutHorizontally();
     mainRow.centerAlignContent();
 
-    // LEFT COLUMN: Brand at top, Big Balance centered, Profit + Sparkline below
+    // LEFT COLUMN: Header arriba, Saldo + Profit centrados, FX discreto abajo
     const leftCol = mainRow.addStack();
     leftCol.layoutVertically();
 
     const head = leftCol.addStack();
     head.centerAlignContent();
     const dot = head.addText("● ");
-    dot.font = Font.systemFont(isXL ? 10 : 8.5);
+    dot.font = Font.systemFont(8.5);
     dot.textColor = statusColor;
     const title = head.addText("CAPITAL & LEDGER");
-    title.font = Font.boldSystemFont(isXL ? 11 : 9.5);
+    title.font = Font.boldSystemFont(9.5);
     title.textColor = new Color("#A1A8B8");
+    title.lineLimit = 1;
+    title.minimumScaleFactor = 0.75;
     head.addSpacer(6);
     const tTxt = head.addText(timeStr);
-    tTxt.font = Font.mediumMonospacedSystemFont(isXL ? 10.5 : 9);
+    tTxt.font = Font.mediumMonospacedSystemFont(9);
     tTxt.textColor = new Color("#6E7687");
+    tTxt.lineLimit = 1;
 
     leftCol.addSpacer();
 
     const bigVal = leftCol.addText(formatEUR(data.capital_total));
-    bigVal.font = Font.boldRoundedSystemFont(isXL ? 34 : 26);
+    bigVal.font = Font.boldRoundedSystemFont(28);
     bigVal.textColor = Color.white();
     bigVal.minimumScaleFactor = 0.68;
     bigVal.lineLimit = 1;
 
-    leftCol.addSpacer(5);
+    leftCol.addSpacer(6);
 
     const pill = leftCol.addStack();
     pill.backgroundColor = new Color(profitHex, 0.16);
     pill.cornerRadius = 9;
-    pill.setPadding(3, 8, 3, 8);
+    pill.setPadding(4, 9, 4, 9);
     const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
-    pTxt.font = Font.boldSystemFont(isXL ? 12.5 : 10.5);
+    pTxt.font = Font.boldSystemFont(11);
     pTxt.textColor = profitColor;
     pTxt.lineLimit = 1;
 
-    leftCol.addSpacer(isXL ? 10 : 6);
-
-    const sparkW = isXL ? 220 : 148;
-    const sparkH = isXL ? 38 : 26;
-    const sparkImg = drawSparkline(data.sparkline || [], isPos, sparkW * 2, sparkH * 2);
-    const imgNode = leftCol.addImage(sparkImg);
-    imgNode.imageSize = new Size(sparkW, sparkH);
-
     leftCol.addSpacer();
 
-    mainRow.addSpacer(isXL ? 18 : 12);
+    const fxLine = leftCol.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
+    fxLine.font = Font.mediumMonospacedSystemFont(9);
+    fxLine.textColor = new Color("#6E7687");
+    fxLine.lineLimit = 1;
+    fxLine.minimumScaleFactor = 0.8;
 
-    // RIGHT COLUMN: 3 stacked glass cards (Personal, Límite/Día, Por Cobrar)
+    mainRow.addSpacer();
+
+    // RIGHT COLUMN: 3 stacked glass cards
     const rightCol = mainRow.addStack();
     rightCol.layoutVertically();
-    const cardW = isXL ? 190 : 118;
     const cardOpts = {
-      width: cardW,
-      radius: isXL ? 12 : 10,
-      padV: isXL ? 8 : 5,
-      padH: isXL ? 12 : 9,
-      labelSize: isXL ? 9.5 : 7.5,
-      valSize: isXL ? 15 : 12.5,
+      width: 118,
+      radius: 10,
+      padV: 5.5,
+      padH: 10,
+      labelSize: 7.5,
+      valSize: 13,
     };
 
     addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", cardOpts);
-    rightCol.addSpacer(isXL ? 8 : 5.5);
+    rightCol.addSpacer(6);
     addGlassMetricCard(rightCol, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", cardOpts);
-    rightCol.addSpacer(isXL ? 8 : 5.5);
+    rightCol.addSpacer(6);
     addGlassMetricCard(rightCol, "POR COBRAR", formatEUR(data.por_cobrar), "#FFB340", cardOpts);
 
     return w;
   }
 
   // --------------------------------------------------------------------------
-  // HOME SCREEN: LARGE (4x4)
+  // HOME SCREEN: EXTRA LARGE (iPad 4x2 ancho — Aprovecha todo el ancho + Sparkline)
+  // --------------------------------------------------------------------------
+  if (family === "extraLarge") {
+    w.setPadding(22, 26, 22, 26);
+
+    const mainRow = w.addStack();
+    mainRow.layoutHorizontally();
+    mainRow.centerAlignContent();
+
+    // LEFT COLUMN: Header, Hero Balance + Profit + Wide Sparkline
+    const leftCol = mainRow.addStack();
+    leftCol.layoutVertically();
+
+    const head = leftCol.addStack();
+    head.centerAlignContent();
+    const dot = head.addText("● ");
+    dot.font = Font.systemFont(10);
+    dot.textColor = statusColor;
+    const title = head.addText("CAPITAL & LEDGER");
+    title.font = Font.boldSystemFont(11);
+    title.textColor = new Color("#A1A8B8");
+    title.lineLimit = 1;
+    head.addSpacer(10);
+    const tTxt = head.addText(`Act. ${timeStr}  ·  1€ = ${fxPen} S/. · ${fxUsd} $`);
+    tTxt.font = Font.mediumMonospacedSystemFont(10);
+    tTxt.textColor = new Color("#6E7687");
+    tTxt.lineLimit = 1;
+
+    leftCol.addSpacer(12);
+
+    const heroRow = leftCol.addStack();
+    heroRow.centerAlignContent();
+    const bigVal = heroRow.addText(formatEUR(data.capital_total));
+    bigVal.font = Font.boldRoundedSystemFont(38);
+    bigVal.textColor = Color.white();
+    bigVal.minimumScaleFactor = 0.72;
+    bigVal.lineLimit = 1;
+
+    heroRow.addSpacer(12);
+
+    const pill = heroRow.addStack();
+    pill.backgroundColor = new Color(profitHex, 0.16);
+    pill.cornerRadius = 10;
+    pill.setPadding(5, 11, 5, 11);
+    const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
+    pTxt.font = Font.boldSystemFont(13);
+    pTxt.textColor = profitColor;
+    pTxt.lineLimit = 1;
+
+    leftCol.addSpacer(14);
+
+    const sparkImg = drawSparkline(data.sparkline || [], isPos, 760, 140);
+    const imgNode = leftCol.addImage(sparkImg);
+    imgNode.imageSize = new Size(380, 70);
+
+    mainRow.addSpacer();
+
+    // RIGHT COLUMN: 3 roomy stacked glass cards
+    const rightCol = mainRow.addStack();
+    rightCol.layoutVertically();
+    const cardOpts = {
+      width: 215,
+      radius: 14,
+      padV: 11,
+      padH: 14,
+      labelSize: 9.5,
+      valSize: 17,
+    };
+
+    addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", cardOpts);
+    rightCol.addSpacer(10);
+    addGlassMetricCard(rightCol, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", cardOpts);
+    rightCol.addSpacer(10);
+    addGlassMetricCard(rightCol, "POR COBRAR", formatEUR(data.por_cobrar), "#FFB340", cardOpts);
+
+    return w;
+  }
+
+  // --------------------------------------------------------------------------
+  // HOME SCREEN: LARGE (4x4 — Sparkline protagonista + 3 cards inferiores)
   // --------------------------------------------------------------------------
   w.setPadding(18, 18, 18, 18);
 
@@ -409,12 +506,12 @@ function buildWidget(data, cached, tapUrl) {
   w.addSpacer(14);
 
   const heroVal = w.addText(formatEUR(data.capital_total));
-  heroVal.font = Font.boldRoundedSystemFont(34);
+  heroVal.font = Font.boldRoundedSystemFont(35);
   heroVal.textColor = Color.white();
   heroVal.minimumScaleFactor = 0.72;
   heroVal.lineLimit = 1;
 
-  w.addSpacer(6);
+  w.addSpacer(7);
 
   const pillRow = w.addStack();
   pillRow.centerAlignContent();
@@ -432,37 +529,21 @@ function buildWidget(data, cached, tapUrl) {
 
   w.addSpacer(14);
 
-  const bigSpark = drawSparkline(data.sparkline || [], isPos, 560, 140);
+  const bigSpark = drawSparkline(data.sparkline || [], isPos, 640, 176);
   const sparkView = w.addImage(bigSpark);
-  sparkView.imageSize = new Size(288, 72);
+  sparkView.imageSize = new Size(310, 86);
 
-  w.addSpacer(16);
+  w.addSpacer();
 
   // 3-card glass row
   const row3 = w.addStack();
   row3.layoutHorizontally();
-  const largeCardOpts = { radius: 12, padV: 9, padH: 10, labelSize: 8.5, valSize: 14 };
+  const largeCardOpts = { radius: 12, padV: 10, padH: 10, labelSize: 8.5, valSize: 14 };
   addGlassMetricCard(row3, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", largeCardOpts);
   row3.addSpacer(8);
   addGlassMetricCard(row3, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", largeCardOpts);
   row3.addSpacer(8);
   addGlassMetricCard(row3, "POR COBRAR", formatEUR(data.por_cobrar), "#FFB340", largeCardOpts);
-
-  w.addSpacer();
-
-  // Subtle footer strip
-  const foot = w.addStack();
-  foot.backgroundColor = new Color("#FFFFFF", 0.045);
-  foot.cornerRadius = 11;
-  foot.setPadding(8, 12, 8, 12);
-  foot.centerAlignContent();
-  const f1 = foot.addText("Toca para abrir Capital & Ledger");
-  f1.font = Font.mediumSystemFont(10.5);
-  f1.textColor = new Color("#8E95A5");
-  foot.addSpacer();
-  const f2 = foot.addText("›");
-  f2.font = Font.boldSystemFont(14);
-  f2.textColor = new Color("#64B5FF");
 
   return w;
 }
