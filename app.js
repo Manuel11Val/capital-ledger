@@ -1009,14 +1009,9 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       let refTimestamp = '';
       let source = 'opening';
 
-      if (lastYesterdaySnap) {
-        // 1. Prioridad máxima: último arqueo/cierre registrado del día natural anterior
-        refCapital = Number(lastYesterdaySnap.capitalTotal || 0);
-        refBancos = lastYesterdaySnap.bancos || {};
-        refTimestamp = String(lastYesterdaySnap.timestamp || '');
-        source = 'yesterday_close';
-      } else if (firstTodaySnap) {
-        // 2. Si ayer no hubo arqueo: apertura bloqueada hoy antes del primer snapshot, o el primer arqueo de hoy
+      if (firstTodaySnap) {
+        // 1. Prioridad máxima: apertura automática/primer arqueo de hoy (ej. arq_auto_YYYY-MM-DD 00:00)
+        // o apertura manual bloqueada hoy antes de ese primer snapshot
         const firstTs = String(firstTodaySnap.timestamp || '').replace(' ', 'T');
         if (openingBaseline && openingBaseline.date === todayStr && openingBaseline.locked && openingBaseline.lockedAt && openingBaseline.lockedAt < firstTs) {
           refCapital = Number(openingBaseline.capital || 0);
@@ -1028,20 +1023,28 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           refTimestamp = String(firstTodaySnap.timestamp || '');
           source = 'today_first_arqueo';
         }
+      } else if (lastYesterdaySnap) {
+        // 2. Si hoy aún no hay snapshot: último cierre registrado de ayer
+        refCapital = Number(lastYesterdaySnap.capitalTotal || 0);
+        refBancos = lastYesterdaySnap.bancos || {};
+        refTimestamp = String(lastYesterdaySnap.timestamp || '');
+        source = 'yesterday_close';
       } else if (openingBaseline && openingBaseline.date === todayStr) {
-        // 3. Ni ayer ni hoy tienen arqueo aún: apertura 00:00 de hoy (0,00 € si hoy no ha habido movimientos)
+        // 3. Ni ayer ni hoy tienen arqueo aún: apertura 00:00 de hoy
         refCapital = Number(openingBaseline.capital ?? capitalTotal);
         refBancos = openingBaseline.bancos || {};
         source = 'today_opening';
       }
 
-      // Gastos estrictamente del día natural actual (00:00 a 23:59)
+      // Gastos estrictamente posteriores a la referencia del día natural actual
       let gastosHoy = 0;
       const refTimeClean = source === 'today_first_arqueo' ? refTimestamp.replace('T', ' ').slice(0, 16) : '';
+      const refIsEarlyMorning = refTimeClean.slice(11, 13) >= '00' && refTimeClean.slice(11, 13) <= '05';
       (state.personalExpenses || []).forEach(e => {
         const rawDate = String(e.date || e.fecha || '');
         if (rawDate.slice(0, 10) !== todayStr) return;
-        if (refTimeClean && rawDate.length >= 16) {
+        // Si el gasto tiene hora exacta y hubo un arqueo hoy después de las 06:00, exigir que sea posterior
+        if (refTimeClean && !refIsEarlyMorning && rawDate.length >= 16) {
           const expClean = rawDate.replace('T', ' ').slice(0, 16);
           if (expClean <= refTimeClean) return;
         }
