@@ -1,8 +1,9 @@
 // ============================================================================
 // Capital & Ledger — iOS Home Screen & Lock Screen Widget (Scriptable)
 // ============================================================================
-// Modo recomendado: usar el mini-cargador auto-actualizable en Scriptable.
-// También funciona standalone sustituyendo PEGA_TU_TOKEN_AQUI por tu token.
+// Soporta todos los tamaños de Apple:
+// - Home Screen: small, medium, large, extraLarge
+// - Lock Screen: accessoryCircular, accessoryRectangular, accessoryInline
 // ============================================================================
 
 const DEFAULT_WIDGET_URL = "https://twslpgpawqrxpadrrshb.supabase.co/functions/v1/capital-widget";
@@ -18,6 +19,16 @@ function formatEUR(val, showSign = false) {
   });
   const sign = num < -0.004 ? "-" : (showSign && num > 0.004 ? "+" : "");
   return `${sign}${formatted} €`;
+}
+
+function formatCompactEUR(val) {
+  const num = Number(val || 0);
+  const abs = Math.abs(num);
+  const sign = num < -0.004 ? "-" : "";
+  if (abs >= 1000) {
+    return `${sign}${(abs / 1000).toFixed(2).replace(".", ",")}k€`;
+  }
+  return `${sign}${Math.round(abs)}€`;
 }
 
 async function fetchWidgetData(widgetUrl, widgetToken) {
@@ -58,7 +69,7 @@ function drawSparkline(points, isPositive, width = 260, height = 54) {
   const min = Math.min(...points);
   const max = Math.max(...points);
   const span = Math.max(1, max - min);
-  const padX = 4;
+  const padX = 5;
   const padY = 6;
   const usableW = width - padX * 2;
   const usableH = height - padY * 2;
@@ -69,8 +80,8 @@ function drawSparkline(points, isPositive, width = 260, height = 54) {
     return new Point(x, y);
   });
 
-  // Soft line
-  const strokeColor = isPositive ? new Color("#30D158", 0.95) : new Color("#FF453A", 0.95);
+  const hex = isPositive ? "#30D158" : "#FF453A";
+  const strokeColor = new Color(hex, 0.95);
   const path = new Path();
   path.move(coords[0]);
   for (let i = 1; i < coords.length; i++) {
@@ -81,36 +92,82 @@ function drawSparkline(points, isPositive, width = 260, height = 54) {
   }
   dc.addPath(path);
   dc.setStrokeColor(strokeColor);
-  dc.setLineWidth(2.6);
+  dc.setLineWidth(2.4);
   dc.strokePath();
 
-  // Live endpoint dot
   const last = coords[coords.length - 1];
-  dc.setFillColor(new Color(isPositive ? "#30D158" : "#FF453A", 0.25));
-  dc.fillEllipse(new Rect(last.x - 6, last.y - 6, 12, 12));
+  dc.setFillColor(new Color(hex, 0.28));
+  dc.fillEllipse(new Rect(last.x - 5.5, last.y - 5.5, 11, 11));
   dc.setFillColor(strokeColor);
-  dc.fillEllipse(new Rect(last.x - 3, last.y - 3, 6, 6));
+  dc.fillEllipse(new Rect(last.x - 2.8, last.y - 2.8, 5.6, 5.6));
 
   return dc.getImage();
+}
+
+function addGlassMetricCard(parent, label, value, colorHex, opts = {}) {
+  const card = parent.addStack();
+  card.layoutVertically();
+  card.backgroundColor = new Color("#FFFFFF", 0.065);
+  card.cornerRadius = opts.radius || 10;
+  card.setPadding(
+    opts.padV ?? 5,
+    opts.padH ?? 9,
+    opts.padV ?? 5,
+    opts.padH ?? 9
+  );
+  if (opts.width) {
+    card.size = new Size(opts.width, opts.height || 0);
+  }
+
+  const lRow = card.addStack();
+  const l = lRow.addText(label);
+  l.font = Font.boldSystemFont(opts.labelSize || 8);
+  l.textColor = new Color("#8E95A5");
+  l.lineLimit = 1;
+  lRow.addSpacer();
+
+  card.addSpacer(1.5);
+
+  const vRow = card.addStack();
+  const v = vRow.addText(value);
+  v.font = Font.boldRoundedSystemFont(opts.valSize || 12.5);
+  v.textColor = new Color(colorHex);
+  v.lineLimit = 1;
+  v.minimumScaleFactor = 0.72;
+  vRow.addSpacer();
+
+  return card;
+}
+
+function formatTimeHHMM(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
 }
 
 function buildWidget(data, cached, tapUrl) {
   const w = new ListWidget();
   w.url = tapUrl || DEFAULT_APP_URL;
 
-  // Deep Cupertino Aurora Dark Gradient
-  const grad = new LinearGradient();
-  grad.locations = [0, 0.55, 1];
-  grad.colors = [
-    new Color("#14192A"),
-    new Color("#0B0F1A"),
-    new Color("#070A12"),
-  ];
-  grad.startPoint = new Point(0, 0);
-  grad.endPoint = new Point(1, 1);
-  w.backgroundGradient = grad;
-
   const family = config.widgetFamily || "medium";
+  const isLockScreen =
+    family === "accessoryCircular" ||
+    family === "accessoryRectangular" ||
+    family === "accessoryInline";
+
+  if (!isLockScreen) {
+    const grad = new LinearGradient();
+    grad.locations = [0, 0.55, 1];
+    grad.colors = [
+      new Color("#14192A"),
+      new Color("#0B0F1A"),
+      new Color("#070A12"),
+    ];
+    grad.startPoint = new Point(0, 0);
+    grad.endPoint = new Point(1, 1);
+    w.backgroundGradient = grad;
+  }
 
   if (!data) {
     w.setPadding(14, 14, 14, 14);
@@ -126,147 +183,286 @@ function buildWidget(data, cached, tapUrl) {
 
   const profit = Number(data.profit_hoy || 0);
   const isPos = profit >= -0.004;
-  const profitColor = isPos ? new Color("#30D158") : new Color("#FF453A");
+  const profitHex = isPos ? "#30D158" : "#FF453A";
+  const profitColor = new Color(profitHex);
+  const statusColor = cached ? new Color("#FF9F0A") : new Color("#30D158");
+  const timeStr = formatTimeHHMM(data.updated_at);
+  const fxPen = data.fx && data.fx.PEN ? Number(data.fx.PEN).toFixed(2) : "3.73";
+  const fxUsd = data.fx && data.fx.USD ? Number(data.fx.USD).toFixed(2) : "1.07";
 
-  // Lock Screen circular / rectangular support
+  // --------------------------------------------------------------------------
+  // LOCK SCREEN: INLINE
+  // --------------------------------------------------------------------------
+  if (family === "accessoryInline") {
+    const t = w.addText(`${formatEUR(data.capital_total)} · Hoy ${formatEUR(profit, true)}`);
+    t.font = Font.mediumSystemFont(12);
+    return w;
+  }
+
+  // --------------------------------------------------------------------------
+  // LOCK SCREEN: CIRCULAR
+  // --------------------------------------------------------------------------
+  if (family === "accessoryCircular") {
+    w.setPadding(4, 4, 4, 4);
+    const stack = w.addStack();
+    stack.layoutVertically();
+    stack.centerAlignContent();
+
+    const lbl = stack.addText("CAPITAL");
+    lbl.font = Font.boldSystemFont(7.5);
+    lbl.textOpacity = 0.72;
+    lbl.centerAlignText();
+
+    const val = stack.addText(formatCompactEUR(data.capital_total));
+    val.font = Font.boldRoundedSystemFont(13);
+    val.minimumScaleFactor = 0.7;
+    val.lineLimit = 1;
+    val.centerAlignText();
+
+    const p = stack.addText(formatEUR(profit, true).replace(" €", "€"));
+    p.font = Font.mediumSystemFont(8.5);
+    p.textOpacity = 0.85;
+    p.minimumScaleFactor = 0.65;
+    p.lineLimit = 1;
+    p.centerAlignText();
+
+    return w;
+  }
+
+  // --------------------------------------------------------------------------
+  // LOCK SCREEN: RECTANGULAR
+  // --------------------------------------------------------------------------
   if (family === "accessoryRectangular") {
     const t1 = w.addText("CAPITAL TOTAL");
     t1.font = Font.boldSystemFont(9);
     t1.textOpacity = 0.7;
     const t2 = w.addText(formatEUR(data.capital_total));
-    t2.font = Font.boldMonospacedSystemFont(16);
+    t2.font = Font.boldRoundedSystemFont(17);
+    t2.minimumScaleFactor = 0.75;
+    t2.lineLimit = 1;
     const t3 = w.addText(`Hoy ${formatEUR(profit, true)} · Disp ${formatEUR(data.disponible_personal)}`);
     t3.font = Font.mediumSystemFont(10);
     t3.textOpacity = 0.85;
+    t3.minimumScaleFactor = 0.75;
+    t3.lineLimit = 1;
     return w;
   }
 
+  // --------------------------------------------------------------------------
+  // HOME SCREEN: SMALL (2x2)
+  // --------------------------------------------------------------------------
   if (family === "small") {
-    w.setPadding(14, 14, 14, 14);
+    w.setPadding(13, 13, 13, 13);
 
-    // Header
     const top = w.addStack();
     top.centerAlignContent();
     const dot = top.addText("● ");
-    dot.font = Font.systemFont(9);
-    dot.textColor = cached ? new Color("#FF9F0A") : new Color("#30D158");
+    dot.font = Font.systemFont(8.5);
+    dot.textColor = statusColor;
     const brand = top.addText("CAPITAL");
-    brand.font = Font.boldSystemFont(10);
+    brand.font = Font.boldSystemFont(9.5);
     brand.textColor = new Color("#A1A8B8");
+    top.addSpacer();
+    const tTxt = top.addText(timeStr);
+    tTxt.font = Font.mediumMonospacedSystemFont(9);
+    tTxt.textColor = new Color("#6E7687");
 
-    w.addSpacer(6);
+    w.addSpacer();
 
-    // Big Total
     const totalTxt = w.addText(formatEUR(data.capital_total));
-    totalTxt.font = Font.boldRoundedSystemFont(21);
+    totalTxt.font = Font.boldRoundedSystemFont(22);
     totalTxt.textColor = Color.white();
-    totalTxt.minimumScaleFactor = 0.75;
+    totalTxt.minimumScaleFactor = 0.72;
     totalTxt.lineLimit = 1;
 
     w.addSpacer(4);
 
-    // Profit pill
     const pill = w.addStack();
-    pill.backgroundColor = new Color(isPos ? "#30D158" : "#FF453A", 0.16);
+    pill.backgroundColor = new Color(profitHex, 0.16);
     pill.cornerRadius = 8;
     pill.setPadding(3, 7, 3, 7);
     const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
-    pTxt.font = Font.boldSystemFont(10.5);
+    pTxt.font = Font.boldSystemFont(10);
     pTxt.textColor = profitColor;
+    pTxt.lineLimit = 1;
+    pTxt.minimumScaleFactor = 0.8;
 
     w.addSpacer();
 
-    // Bottom Personal Available
-    const footLabel = w.addText("DISPONIBLE PERSONAL");
-    footLabel.font = Font.boldSystemFont(8.5);
-    footLabel.textColor = new Color("#8E95A5");
-    const footVal = w.addText(`${formatEUR(data.disponible_personal)} · ${formatEUR(data.limite_diario)}/d`);
-    footVal.font = Font.semiboldSystemFont(11);
-    footVal.textColor = new Color("#64B5FF");
-    footVal.lineLimit = 1;
-    footVal.minimumScaleFactor = 0.8;
+    const foot = w.addStack();
+    foot.layoutVertically();
+    foot.backgroundColor = new Color("#FFFFFF", 0.055);
+    foot.cornerRadius = 9;
+    foot.setPadding(5, 8, 5, 8);
+
+    const fl = foot.addText("PERSONAL");
+    fl.font = Font.boldSystemFont(7.5);
+    fl.textColor = new Color("#8E95A5");
+    const fv = foot.addText(`${formatEUR(data.disponible_personal)} · ${formatEUR(data.limite_diario)}/d`);
+    fv.font = Font.semiboldSystemFont(10.5);
+    fv.textColor = new Color("#64B5FF");
+    fv.lineLimit = 1;
+    fv.minimumScaleFactor = 0.75;
 
     return w;
   }
 
-  // MEDIUM / LARGE WIDGET
-  w.setPadding(14, 16, 14, 16);
+  // --------------------------------------------------------------------------
+  // HOME SCREEN: MEDIUM (4x2 — Layout 2 columnas: Saldo izq | 3 tarjetas der)
+  // --------------------------------------------------------------------------
+  if (family === "medium" || family === "extraLarge") {
+    const isXL = family === "extraLarge";
+    w.setPadding(isXL ? 18 : 13, isXL ? 20 : 15, isXL ? 18 : 13, isXL ? 20 : 15);
 
-  // Top Row: Brand + Updated Time
+    const mainRow = w.addStack();
+    mainRow.layoutHorizontally();
+    mainRow.centerAlignContent();
+
+    // LEFT COLUMN: Brand at top, Big Balance centered, Profit + Sparkline below
+    const leftCol = mainRow.addStack();
+    leftCol.layoutVertically();
+
+    const head = leftCol.addStack();
+    head.centerAlignContent();
+    const dot = head.addText("● ");
+    dot.font = Font.systemFont(isXL ? 10 : 8.5);
+    dot.textColor = statusColor;
+    const title = head.addText("CAPITAL & LEDGER");
+    title.font = Font.boldSystemFont(isXL ? 11 : 9.5);
+    title.textColor = new Color("#A1A8B8");
+    head.addSpacer(6);
+    const tTxt = head.addText(timeStr);
+    tTxt.font = Font.mediumMonospacedSystemFont(isXL ? 10.5 : 9);
+    tTxt.textColor = new Color("#6E7687");
+
+    leftCol.addSpacer();
+
+    const bigVal = leftCol.addText(formatEUR(data.capital_total));
+    bigVal.font = Font.boldRoundedSystemFont(isXL ? 34 : 26);
+    bigVal.textColor = Color.white();
+    bigVal.minimumScaleFactor = 0.68;
+    bigVal.lineLimit = 1;
+
+    leftCol.addSpacer(5);
+
+    const pill = leftCol.addStack();
+    pill.backgroundColor = new Color(profitHex, 0.16);
+    pill.cornerRadius = 9;
+    pill.setPadding(3, 8, 3, 8);
+    const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
+    pTxt.font = Font.boldSystemFont(isXL ? 12.5 : 10.5);
+    pTxt.textColor = profitColor;
+    pTxt.lineLimit = 1;
+
+    leftCol.addSpacer(isXL ? 10 : 6);
+
+    const sparkW = isXL ? 220 : 148;
+    const sparkH = isXL ? 38 : 26;
+    const sparkImg = drawSparkline(data.sparkline || [], isPos, sparkW * 2, sparkH * 2);
+    const imgNode = leftCol.addImage(sparkImg);
+    imgNode.imageSize = new Size(sparkW, sparkH);
+
+    leftCol.addSpacer();
+
+    mainRow.addSpacer(isXL ? 18 : 12);
+
+    // RIGHT COLUMN: 3 stacked glass cards (Personal, Límite/Día, Por Cobrar)
+    const rightCol = mainRow.addStack();
+    rightCol.layoutVertically();
+    const cardW = isXL ? 190 : 118;
+    const cardOpts = {
+      width: cardW,
+      radius: isXL ? 12 : 10,
+      padV: isXL ? 8 : 5,
+      padH: isXL ? 12 : 9,
+      labelSize: isXL ? 9.5 : 7.5,
+      valSize: isXL ? 15 : 12.5,
+    };
+
+    addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", cardOpts);
+    rightCol.addSpacer(isXL ? 8 : 5.5);
+    addGlassMetricCard(rightCol, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", cardOpts);
+    rightCol.addSpacer(isXL ? 8 : 5.5);
+    addGlassMetricCard(rightCol, "POR COBRAR", formatEUR(data.por_cobrar), "#FFB340", cardOpts);
+
+    return w;
+  }
+
+  // --------------------------------------------------------------------------
+  // HOME SCREEN: LARGE (4x4)
+  // --------------------------------------------------------------------------
+  w.setPadding(18, 18, 18, 18);
+
   const head = w.addStack();
   head.centerAlignContent();
   const dot = head.addText("● ");
-  dot.font = Font.systemFont(9);
-  dot.textColor = cached ? new Color("#FF9F0A") : new Color("#30D158");
+  dot.font = Font.systemFont(10);
+  dot.textColor = statusColor;
   const title = head.addText("CAPITAL & LEDGER");
-  title.font = Font.boldSystemFont(10);
+  title.font = Font.boldSystemFont(11);
   title.textColor = new Color("#A1A8B8");
   head.addSpacer();
-
-  const updated = data.updated_at ? new Date(data.updated_at) : new Date();
-  const hh = String(updated.getHours()).padStart(2, "0");
-  const mm = String(updated.getMinutes()).padStart(2, "0");
-  const timeTxt = head.addText(`${hh}:${mm}`);
+  const timeTxt = head.addText(`Act. ${timeStr}`);
   timeTxt.font = Font.mediumMonospacedSystemFont(10);
   timeTxt.textColor = new Color("#6E7687");
 
+  w.addSpacer(14);
+
+  const heroVal = w.addText(formatEUR(data.capital_total));
+  heroVal.font = Font.boldRoundedSystemFont(34);
+  heroVal.textColor = Color.white();
+  heroVal.minimumScaleFactor = 0.72;
+  heroVal.lineLimit = 1;
+
   w.addSpacer(6);
 
-  // Middle Row: Big Capital + Profit on left, Sparkline on right
-  const mid = w.addStack();
-  mid.centerAlignContent();
-
-  const leftCol = mid.addStack();
-  leftCol.layoutVertically();
-  const bigVal = leftCol.addText(formatEUR(data.capital_total));
-  bigVal.font = Font.boldRoundedSystemFont(25);
-  bigVal.textColor = Color.white();
-  bigVal.minimumScaleFactor = 0.75;
-  bigVal.lineLimit = 1;
-
-  leftCol.addSpacer(4);
-
-  const pill = leftCol.addStack();
-  pill.backgroundColor = new Color(isPos ? "#30D158" : "#FF453A", 0.16);
-  pill.cornerRadius = 9;
-  pill.setPadding(3, 8, 3, 8);
+  const pillRow = w.addStack();
+  pillRow.centerAlignContent();
+  const pill = pillRow.addStack();
+  pill.backgroundColor = new Color(profitHex, 0.16);
+  pill.cornerRadius = 10;
+  pill.setPadding(4, 10, 4, 10);
   const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
-  pTxt.font = Font.boldSystemFont(11);
+  pTxt.font = Font.boldSystemFont(12);
   pTxt.textColor = profitColor;
+  pillRow.addSpacer();
+  const fxTxt = pillRow.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
+  fxTxt.font = Font.mediumMonospacedSystemFont(10.5);
+  fxTxt.textColor = new Color("#8E95A5");
 
-  mid.addSpacer(10);
+  w.addSpacer(14);
 
-  const sparkImg = drawSparkline(data.sparkline || [], isPos, 150, 48);
-  const imgNode = mid.addImage(sparkImg);
-  imgNode.imageSize = new Size(118, 42);
+  const bigSpark = drawSparkline(data.sparkline || [], isPos, 560, 140);
+  const sparkView = w.addImage(bigSpark);
+  sparkView.imageSize = new Size(288, 72);
+
+  w.addSpacer(16);
+
+  // 3-card glass row
+  const row3 = w.addStack();
+  row3.layoutHorizontally();
+  const largeCardOpts = { radius: 12, padV: 9, padH: 10, labelSize: 8.5, valSize: 14 };
+  addGlassMetricCard(row3, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", largeCardOpts);
+  row3.addSpacer(8);
+  addGlassMetricCard(row3, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", largeCardOpts);
+  row3.addSpacer(8);
+  addGlassMetricCard(row3, "POR COBRAR", formatEUR(data.por_cobrar), "#FFB340", largeCardOpts);
 
   w.addSpacer();
 
-  // Bottom 3-metric glass strip
-  const strip = w.addStack();
-  strip.backgroundColor = new Color("#FFFFFF", 0.055);
-  strip.cornerRadius = 12;
-  strip.setPadding(7, 10, 7, 10);
-
-  const addMetric = (label, value, colorHex) => {
-    const col = strip.addStack();
-    col.layoutVertically();
-    const l = col.addText(label);
-    l.font = Font.boldSystemFont(8.5);
-    l.textColor = new Color("#8E95A5");
-    col.addSpacer(2);
-    const v = col.addText(value);
-    v.font = Font.boldSystemFont(12);
-    v.textColor = new Color(colorHex);
-    v.lineLimit = 1;
-    v.minimumScaleFactor = 0.78;
-  };
-
-  addMetric("PERSONAL", formatEUR(data.disponible_personal), "#64B5FF");
-  strip.addSpacer();
-  addMetric("LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158");
-  strip.addSpacer();
-  addMetric("POR COBRAR", formatEUR(data.por_cobrar), "#FFB340");
+  // Subtle footer strip
+  const foot = w.addStack();
+  foot.backgroundColor = new Color("#FFFFFF", 0.045);
+  foot.cornerRadius = 11;
+  foot.setPadding(8, 12, 8, 12);
+  foot.centerAlignContent();
+  const f1 = foot.addText("Toca para abrir Capital & Ledger");
+  f1.font = Font.mediumSystemFont(10.5);
+  f1.textColor = new Color("#8E95A5");
+  foot.addSpacer();
+  const f2 = foot.addText("›");
+  f2.font = Font.boldSystemFont(14);
+  f2.textColor = new Color("#64B5FF");
 
   return w;
 }
