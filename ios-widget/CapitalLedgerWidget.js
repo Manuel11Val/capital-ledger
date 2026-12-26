@@ -1,17 +1,13 @@
 // ============================================================================
 // Capital & Ledger — iOS Home Screen & Lock Screen Widget (Scriptable)
 // ============================================================================
-// Instalación en iPhone:
-// 1. Descarga "Scriptable" (gratis en App Store).
-// 2. Crea un nuevo script llamado "Capital & Ledger" y pega este código.
-// 3. Sustituye PEGA_TU_TOKEN_AQUI por tu token privado.
-// 4. Añade un widget de Scriptable (Pequeño o Mediano) en tu pantalla de inicio,
-//    mantenlo pulsado -> Editar widget -> Script: "Capital & Ledger".
+// Modo recomendado: usar el mini-cargador auto-actualizable en Scriptable.
+// También funciona standalone sustituyendo PEGA_TU_TOKEN_AQUI por tu token.
 // ============================================================================
 
-const WIDGET_URL = "https://twslpgpawqrxpadrrshb.supabase.co/functions/v1/capital-widget";
-const WIDGET_TOKEN = "PEGA_TU_TOKEN_AQUI";
-const APP_URL = "https://manuel11val.github.io/capital-ledger/";
+const DEFAULT_WIDGET_URL = "https://twslpgpawqrxpadrrshb.supabase.co/functions/v1/capital-widget";
+const DEFAULT_WIDGET_TOKEN = "PEGA_TU_TOKEN_AQUI";
+const DEFAULT_APP_URL = "https://manuel11val.github.io/capital-ledger/";
 
 function formatEUR(val, showSign = false) {
   const num = Number(val || 0);
@@ -24,15 +20,15 @@ function formatEUR(val, showSign = false) {
   return `${sign}${formatted} €`;
 }
 
-async function fetchWidgetData() {
+async function fetchWidgetData(widgetUrl, widgetToken) {
   const fm = FileManager.local();
   const cachePath = fm.joinPath(fm.cacheDirectory(), "capital_ledger_widget_cache.json");
   try {
-    const req = new Request(WIDGET_URL);
+    const req = new Request(widgetUrl);
     req.method = "GET";
     req.timeoutInterval = 12;
     req.headers = {
-      "x-widget-token": WIDGET_TOKEN,
+      "x-widget-token": widgetToken,
       "Accept": "application/json",
     };
     const json = await req.loadJSON();
@@ -98,9 +94,9 @@ function drawSparkline(points, isPositive, width = 260, height = 54) {
   return dc.getImage();
 }
 
-function buildWidget(data, cached) {
+function buildWidget(data, cached, tapUrl) {
   const w = new ListWidget();
-  w.url = APP_URL;
+  w.url = tapUrl || DEFAULT_APP_URL;
 
   // Deep Cupertino Aurora Dark Gradient
   const grad = new LinearGradient();
@@ -275,13 +271,42 @@ function buildWidget(data, cached) {
   return w;
 }
 
-const { data, cached } = await fetchWidgetData();
-const widget = buildWidget(data, cached);
-widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+async function runCapitalWidget(overrideConfig = {}) {
+  const widgetUrl = overrideConfig.endpoint || DEFAULT_WIDGET_URL;
+  const widgetToken = overrideConfig.token || DEFAULT_WIDGET_TOKEN;
+  const appUrl = overrideConfig.appUrl || DEFAULT_APP_URL;
+  const openInFullscreen = overrideConfig.openInFullscreen === true;
 
-if (config.runsInWidget) {
-  Script.setWidget(widget);
-} else {
-  await widget.presentMedium();
+  if (
+    typeof args !== "undefined" &&
+    args &&
+    args.queryParameters &&
+    args.queryParameters.action === "open"
+  ) {
+    const wv = new WebView();
+    await wv.loadURL(appUrl);
+    await wv.present(true);
+    Script.complete();
+    return;
+  }
+
+  let tapUrl = appUrl;
+  if (openInFullscreen && typeof URLScheme !== "undefined") {
+    tapUrl = `${URLScheme.forRunningScript()}?action=open`;
+  }
+
+  const { data, cached } = await fetchWidgetData(widgetUrl, widgetToken);
+  const widget = buildWidget(data, cached, tapUrl);
+  widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+
+  if (config.runsInWidget) {
+    Script.setWidget(widget);
+  } else {
+    await widget.presentMedium();
+  }
+  Script.complete();
 }
-Script.complete();
+
+if (typeof __CAPITAL_LOADER__ === "undefined") {
+  runCapitalWidget({});
+}
