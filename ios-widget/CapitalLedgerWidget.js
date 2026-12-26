@@ -3,7 +3,7 @@
 // ============================================================================
 // Modos via campo "Parameter" al editar el widget en Scriptable:
 // - (vacío)           -> Widget principal de Capital & Ledger
-// - "bancos"          -> Widget de todos los bancos activos
+// - "bancos"          -> Widget de todos los bancos (Euros y Soles separados)
 // - "espana" / "eur"  -> Widget solo Banco España (EUR)
 // - "peru"   / "pen"  -> Widget solo Banco Perú (S/.)
 // ============================================================================
@@ -11,6 +11,73 @@
 const DEFAULT_WIDGET_URL = "https://twslpgpawqrxpadrrshb.supabase.co/functions/v1/capital-widget";
 const DEFAULT_WIDGET_TOKEN = "PEGA_TU_TOKEN_AQUI";
 const DEFAULT_APP_URL = "https://manuel11val.github.io/capital-ledger/";
+
+const BANK_BRANDS = {
+  "N26":        { bg: "#36A18B", fg: "#FFFFFF", txt: "N" },
+  "Openbank":   { bg: "#E60028", fg: "#FFFFFF", txt: "O" },
+  "BBVA":       { bg: "#004481", fg: "#FFFFFF", txt: "B" },
+  "Imagin":     { bg: "#00A9E0", fg: "#FFFFFF", txt: "im" },
+  "Santander":  { bg: "#EC0000", fg: "#FFFFFF", txt: "S" },
+  "Bunq":       { bg: "#23A8F2", fg: "#FFFFFF", txt: "b" },
+  "Trade Rep.": { bg: "#2C2C2E", fg: "#FFFFFF", txt: "TR" },
+  "Trade":      { bg: "#2C2C2E", fg: "#FFFFFF", txt: "TR" },
+  "Wise":       { bg: "#9FE870", fg: "#163300", txt: "W" },
+  "ING":        { bg: "#FF6200", fg: "#FFFFFF", txt: "IN" },
+  "Vivid":      { bg: "#7B61FF", fg: "#FFFFFF", txt: "V" },
+  "Sabadell":   { bg: "#006EC1", fg: "#FFFFFF", txt: "BS" },
+  "Monzo":      { bg: "#FF4D4D", fg: "#FFFFFF", txt: "M" },
+  "Airtm":      { bg: "#008CFF", fg: "#FFFFFF", txt: "A" },
+  "BCP":        { bg: "#002A8D", fg: "#FF7800", txt: "B" },
+  "Interbank":  { bg: "#009B3A", fg: "#FFFFFF", txt: "IB" },
+};
+
+const iconCache = {};
+
+function getBankIcon(name, size = 14) {
+  const key = `${name}_${size}`;
+  if (iconCache[key]) return iconCache[key];
+
+  const brand = BANK_BRANDS[name] || {
+    bg: "#3A3F52",
+    fg: "#FFFFFF",
+    txt: String(name || "?").slice(0, 2).toUpperCase(),
+  };
+
+  const s = size * 2;
+  const dc = new DrawContext();
+  dc.size = new Size(s, s);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+
+  // Rounded squircle background
+  const r = Math.round(s * 0.28);
+  const path = new Path();
+  path.addRoundedRect(new Rect(0, 0, s, s), r, r);
+  dc.addPath(path);
+  dc.setFillColor(new Color(brand.bg));
+  dc.fillPath();
+
+  // Subtle top highlight border for dark icons
+  if (brand.bg === "#2C2C2E") {
+    dc.addPath(path);
+    dc.setStrokeColor(new Color("#FFFFFF", 0.25));
+    dc.setLineWidth(1.5);
+    dc.strokePath();
+  }
+
+  // Monogram text centered
+  const label = brand.txt;
+  const fontSize = label.length >= 2 ? Math.round(s * 0.44) : Math.round(s * 0.56);
+  dc.setFont(Font.boldRoundedSystemFont(fontSize));
+  dc.setTextColor(new Color(brand.fg));
+  dc.setTextAlignedCenter();
+  const yOff = Math.round((s - fontSize * 1.18) / 2);
+  dc.drawTextInRect(label, new Rect(0, yOff, s, s - yOff));
+
+  const img = dc.getImage();
+  iconCache[key] = img;
+  return img;
+}
 
 function formatNum(val, decimals = 2) {
   const num = Number(val || 0);
@@ -196,8 +263,7 @@ function addGlassMetricCard(parent, label, value, colorHex, opts = {}) {
   return card;
 }
 
-function addBankRow(parent, acc, idx, opts = {}) {
-  const accentDots = ["#30D158", "#64B5FF", "#BF5AF2", "#FFB340", "#5AC8FA", "#FF6961"];
+function addBankRow(parent, acc, opts = {}) {
   const row = parent.addStack();
   row.centerAlignContent();
   if (opts.pillBg) {
@@ -206,15 +272,18 @@ function addBankRow(parent, acc, idx, opts = {}) {
     row.setPadding(opts.padV ?? 4, opts.padH ?? 8, opts.padV ?? 4, opts.padH ?? 8);
   }
 
-  const dot = row.addText("● ");
-  dot.font = Font.systemFont(opts.dotSize || 7);
-  dot.textColor = new Color(acc.currency === "PEN" ? "#FFB340" : accentDots[idx % accentDots.length]);
+  const iconSize = opts.iconSize || 13;
+  const img = row.addImage(getBankIcon(acc.name, iconSize));
+  img.imageSize = new Size(iconSize, iconSize);
+  img.cornerRadius = Math.round(iconSize * 0.28);
+
+  row.addSpacer(opts.iconGap ?? 5);
 
   const name = row.addText(String(acc.name || ""));
   name.font = Font.semiboldSystemFont(opts.fontSize || 11);
   name.textColor = new Color("#E5E9F2");
   name.lineLimit = 1;
-  name.minimumScaleFactor = 0.75;
+  name.minimumScaleFactor = 0.72;
 
   row.addSpacer(4);
   row.addSpacer();
@@ -243,7 +312,7 @@ function addTwoColBankGrid(parent, accounts, opts = {}) {
   c1.layoutVertically();
   leftItems.forEach((acc, i) => {
     if (i > 0) c1.addSpacer(gapY);
-    addBankRow(c1, acc, i, opts);
+    addBankRow(c1, acc, opts);
   });
 
   if (rightItems.length > 0) {
@@ -252,10 +321,84 @@ function addTwoColBankGrid(parent, accounts, opts = {}) {
     c2.layoutVertically();
     rightItems.forEach((acc, i) => {
       if (i > 0) c2.addSpacer(gapY);
-      addBankRow(c2, acc, i + half, opts);
+      addBankRow(c2, acc, opts);
     });
   }
   return grid;
+}
+
+function addHairline(parent) {
+  const line = parent.addStack();
+  line.backgroundColor = new Color("#FFFFFF", 0.08);
+  line.size = new Size(0, 1);
+  line.addSpacer();
+}
+
+function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen, opts = {}) {
+  const panel = parent.addStack();
+  panel.layoutVertically();
+  panel.backgroundColor = new Color("#FFFFFF", 0.05);
+  panel.cornerRadius = opts.radius || 12;
+  panel.setPadding(opts.padV ?? 9, opts.padH ?? 11, opts.padV ?? 9, opts.padH ?? 11);
+  if (opts.width) {
+    panel.size = new Size(opts.width, 0);
+  }
+
+  // EUROS SECTION
+  if (eurAccounts.length > 0) {
+    const eHead = panel.addStack();
+    eHead.centerAlignContent();
+    const eLbl = eHead.addText("EUROS (€)");
+    eLbl.font = Font.boldSystemFont(opts.headSize || 8);
+    eLbl.textColor = new Color("#8E95A5");
+    eHead.addSpacer();
+    const eTot = eHead.addText(formatEUR(totalEur));
+    eTot.font = Font.boldMonospacedSystemFont(opts.headSize || 8.5);
+    eTot.textColor = new Color("#64B5FF");
+
+    panel.addSpacer(opts.headGap ?? 6);
+
+    addTwoColBankGrid(panel, eurAccounts, {
+      fontSize: opts.fontSize || 10.5,
+      iconSize: opts.iconSize || 13,
+      iconGap: opts.iconGap ?? 5,
+      gapX: opts.gapX ?? 10,
+      gapY: opts.gapY ?? 5,
+      compact: opts.compact !== false,
+    });
+  }
+
+  // DIVIDER + SOLES SECTION
+  if (penAccounts.length > 0) {
+    if (eurAccounts.length > 0) {
+      panel.addSpacer(opts.sectionGap ?? 8);
+      addHairline(panel);
+      panel.addSpacer(opts.sectionGap ?? 7);
+    }
+
+    const pHead = panel.addStack();
+    pHead.centerAlignContent();
+    const pLbl = pHead.addText("SOLES (S/.)");
+    pLbl.font = Font.boldSystemFont(opts.headSize || 8);
+    pLbl.textColor = new Color("#8E95A5");
+    pHead.addSpacer();
+    const pTot = pHead.addText(`S/. ${formatNum(totalPen, 2)}`);
+    pTot.font = Font.boldMonospacedSystemFont(opts.headSize || 8.5);
+    pTot.textColor = new Color("#FFD180");
+
+    panel.addSpacer(opts.headGap ?? 6);
+
+    addTwoColBankGrid(panel, penAccounts, {
+      fontSize: opts.fontSize || 10.5,
+      iconSize: opts.iconSize || 13,
+      iconGap: opts.iconGap ?? 5,
+      gapX: opts.gapX ?? 10,
+      gapY: opts.gapY ?? 5,
+      compact: false,
+    });
+  }
+
+  return panel;
 }
 
 function formatTimeHHMM(iso) {
@@ -278,23 +421,27 @@ function buildBanksWidget(w, data, cached, family, mode) {
   const statusColor = cached ? new Color("#FF9F0A") : new Color("#30D158");
   const timeStr = formatTimeHHMM(data.updated_at);
   const allAccounts = getAllAccounts(data);
+  const eurAccounts = allAccounts.filter((a) => a.group === "es" || a.currency === "EUR");
+  const penAccounts = allAccounts.filter((a) => a.group === "pe" || a.currency === "PEN");
+
   const filtered =
     mode.filter === "es"
-      ? allAccounts.filter((a) => a.group === "es" || a.currency === "EUR")
+      ? eurAccounts
       : mode.filter === "pe"
-      ? allAccounts.filter((a) => a.group === "pe" || a.currency === "PEN")
+      ? penAccounts
       : allAccounts;
 
-  const totalEur = filtered.reduce((acc, a) => acc + Number(a.eur || 0), 0);
-  const totalPen = filtered
-    .filter((a) => a.currency === "PEN")
-    .reduce((acc, a) => acc + Number(a.amount || 0), 0);
+  const totalEur = eurAccounts.reduce((acc, a) => acc + Number(a.eur || 0), 0);
+  const totalPen = penAccounts.reduce((acc, a) => acc + Number(a.amount || 0), 0);
+  const filteredEur = filtered.reduce((acc, a) => acc + Number(a.eur || 0), 0);
   const headerTotal =
     mode.filter === "pe"
       ? `S/. ${formatNum(totalPen, 2)}`
-      : formatEUR(totalEur);
+      : mode.filter === "es"
+      ? formatEUR(totalEur)
+      : formatEUR(filteredEur);
 
-  // SMALL (2x2): Top 4 bancos + total
+  // SMALL (2x2): Top 4 bancos con icono + total
   if (family === "small") {
     w.setPadding(12, 12, 12, 12);
     const top = w.addStack();
@@ -316,7 +463,7 @@ function buildBanksWidget(w, data, cached, family, mode) {
     const list = filtered.slice(0, 4);
     list.forEach((acc, i) => {
       if (i > 0) w.addSpacer(5);
-      addBankRow(w, acc, i, { fontSize: 10.5, dotSize: 6.5, compact: true });
+      addBankRow(w, acc, { fontSize: 10.5, iconSize: 13, compact: true });
     });
 
     w.addSpacer();
@@ -332,13 +479,13 @@ function buildBanksWidget(w, data, cached, family, mode) {
     foot.addSpacer();
     const fv = foot.addText(headerTotal);
     fv.font = Font.boldRoundedSystemFont(10.5);
-    fv.textColor = new Color("#64B5FF");
+    fv.textColor = mode.filter === "pe" ? new Color("#FFD180") : new Color("#64B5FF");
     fv.lineLimit = 1;
     fv.minimumScaleFactor = 0.75;
     return w;
   }
 
-  // MEDIUM (4x2): Perú tarjetas grandes | España/Todos en 2 columnas (hasta 8)
+  // MEDIUM (4x2): Perú tarjetas grandes | España/Todos en 2 columnas con iconos
   if (family === "medium") {
     w.setPadding(13, 15, 13, 15);
     const head = w.addStack();
@@ -352,7 +499,7 @@ function buildBanksWidget(w, data, cached, family, mode) {
     head.addSpacer();
     const tot = head.addText(headerTotal);
     tot.font = Font.boldRoundedSystemFont(11);
-    tot.textColor = new Color("#64B5FF");
+    tot.textColor = mode.filter === "pe" ? new Color("#FFD180") : new Color("#64B5FF");
 
     w.addSpacer(8);
 
@@ -367,10 +514,17 @@ function buildBanksWidget(w, data, cached, family, mode) {
         card.cornerRadius = 12;
         card.setPadding(10, 12, 10, 12);
 
-        const nm = card.addText(acc.name);
-        nm.font = Font.boldSystemFont(10);
-        nm.textColor = new Color("#8E95A5");
-        card.addSpacer(4);
+        const cHead = card.addStack();
+        cHead.centerAlignContent();
+        const cIcon = cHead.addImage(getBankIcon(acc.name, 16));
+        cIcon.imageSize = new Size(16, 16);
+        cIcon.cornerRadius = 4;
+        cHead.addSpacer(6);
+        const nm = cHead.addText(acc.name);
+        nm.font = Font.boldSystemFont(11);
+        nm.textColor = new Color("#E5E9F2");
+
+        card.addSpacer(6);
         const amt = card.addText(`S/. ${formatNum(acc.amount, 2)}`);
         amt.font = Font.boldRoundedSystemFont(17);
         amt.textColor = new Color("#FFD180");
@@ -382,29 +536,28 @@ function buildBanksWidget(w, data, cached, family, mode) {
         eq.textColor = new Color("#8E95A5");
       });
       w.addSpacer();
-      const fx = w.addText(`≈ ${formatEUR(totalEur)}  ·  1€ = ${Number(data.fx?.PEN || 3.73).toFixed(2)} S/.  ·  ${timeStr}`);
+      const fx = w.addText(`≈ ${formatEUR(filteredEur)}  ·  1€ = ${Number(data.fx?.PEN || 3.73).toFixed(2)} S/.  ·  ${timeStr}`);
       fx.font = Font.mediumMonospacedSystemFont(9);
       fx.textColor = new Color("#6E7687");
       return w;
     }
 
-    const slice = filtered.slice(0, 8);
-    addTwoColBankGrid(w, slice, {
-      fontSize: 11,
-      dotSize: 6.5,
-      gapX: 10,
+    addTwoColBankGrid(w, filtered.slice(0, 8), {
+      fontSize: 10.5,
+      iconSize: 13,
+      gapX: 8,
       gapY: 5,
       pillBg: true,
       padV: 4,
-      padH: 8,
+      padH: 7,
       radius: 8,
     });
     return w;
   }
 
-  // LARGE (4x4) & EXTRA LARGE (iPad): TODOS los bancos activos sin desperdiciar espacio
+  // LARGE (4x4) & EXTRA LARGE (iPad): Euros y Soles separados si mode === "all"
   const isXL = family === "extraLarge";
-  w.setPadding(isXL ? 18 : 16, isXL ? 22 : 16, isXL ? 18 : 16, isXL ? 22 : 16);
+  w.setPadding(isXL ? 18 : 15, isXL ? 20 : 15, isXL ? 18 : 15, isXL ? 20 : 15);
 
   const head = w.addStack();
   head.centerAlignContent();
@@ -416,33 +569,35 @@ function buildBanksWidget(w, data, cached, family, mode) {
   title.textColor = new Color("#A1A8B8");
   head.addSpacer();
   const tot = head.addText(`${headerTotal}  ·  ${timeStr}`);
-  tot.font = Font.boldRoundedSystemFont(11.5);
-  tot.textColor = new Color("#64B5FF");
+  tot.font = Font.boldRoundedSystemFont(11);
+  tot.textColor = mode.filter === "pe" ? new Color("#FFD180") : new Color("#64B5FF");
 
-  w.addSpacer(12);
+  w.addSpacer(10);
 
-  if (filtered.length <= 7 && !isXL) {
-    filtered.forEach((acc, i) => {
-      if (i > 0) w.addSpacer(7);
-      addBankRow(w, acc, i, {
-        fontSize: 13.5,
-        dotSize: 8,
-        pillBg: true,
-        padV: 7,
-        padH: 12,
-        radius: 10,
-      });
+  if (mode.filter === "all") {
+    addSplitBanksPanel(w, eurAccounts, penAccounts, totalEur, totalPen, {
+      radius: isXL ? 14 : 12,
+      padV: isXL ? 12 : 10,
+      padH: isXL ? 14 : 11,
+      headSize: isXL ? 9 : 8.5,
+      fontSize: isXL ? 12.5 : 11,
+      iconSize: isXL ? 16 : 14,
+      gapX: isXL ? 16 : 10,
+      gapY: isXL ? 8 : 6,
+      sectionGap: isXL ? 10 : 8,
+      compact: false,
     });
   } else {
-    addTwoColBankGrid(w, filtered.slice(0, 16), {
+    addTwoColBankGrid(w, filtered, {
       fontSize: isXL ? 13 : 11.5,
-      dotSize: isXL ? 7.5 : 6.5,
-      gapX: isXL ? 16 : 8,
+      iconSize: isXL ? 16 : 14,
+      gapX: isXL ? 14 : 8,
       gapY: isXL ? 8 : 6,
       pillBg: true,
-      padV: isXL ? 7 : 5.5,
-      padH: isXL ? 12 : 8,
+      padV: isXL ? 7 : 6,
+      padH: isXL ? 11 : 8,
       radius: isXL ? 11 : 9,
+      compact: false,
     });
   }
 
@@ -514,7 +669,12 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
   const timeStr = formatTimeHHMM(data.updated_at);
   const fxPen = data.fx && data.fx.PEN ? Number(data.fx.PEN).toFixed(2) : "3.73";
   const fxUsd = data.fx && data.fx.USD ? Number(data.fx.USD).toFixed(2) : "1.07";
+
   const allAccounts = getAllAccounts(data);
+  const eurAccounts = allAccounts.filter((a) => a.group === "es" || a.currency === "EUR");
+  const penAccounts = allAccounts.filter((a) => a.group === "pe" || a.currency === "PEN");
+  const totalEur = data.liquidez_eur ?? eurAccounts.reduce((acc, a) => acc + Number(a.eur || 0), 0);
+  const totalPen = data.liquidez_pen ?? penAccounts.reduce((acc, a) => acc + Number(a.amount || 0), 0);
 
   // LOCK SCREEN: INLINE
   if (family === "accessoryInline") {
@@ -702,9 +862,9 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     return w;
   }
 
-  // HOME SCREEN: EXTRA LARGE (iPad — 3 columnas con TODOS los bancos activos)
+  // HOME SCREEN: EXTRA LARGE (iPad — 3 columnas con Euros y Soles separados + iconos)
   if (family === "extraLarge") {
-    w.setPadding(18, 20, 18, 20);
+    w.setPadding(16, 18, 16, 18);
 
     const mainRow = w.addStack();
     mainRow.layoutHorizontally();
@@ -713,7 +873,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     // COL 1: Hero + Sparkline
     const leftCol = mainRow.addStack();
     leftCol.layoutVertically();
-    leftCol.size = new Size(218, 0);
+    leftCol.size = new Size(204, 0);
 
     const head = leftCol.addStack();
     head.centerAlignContent();
@@ -721,7 +881,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     dot.font = Font.systemFont(9);
     dot.textColor = statusColor;
     const title = head.addText("CAPITAL & LEDGER");
-    title.font = Font.boldSystemFont(10);
+    title.font = Font.boldSystemFont(9.5);
     title.textColor = new Color("#A1A8B8");
     title.lineLimit = 1;
     head.addSpacer(6);
@@ -732,7 +892,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     leftCol.addSpacer(12);
 
     const bigVal = leftCol.addText(formatEUR(data.capital_total));
-    bigVal.font = Font.boldRoundedSystemFont(32);
+    bigVal.font = Font.boldRoundedSystemFont(30);
     bigVal.textColor = Color.white();
     bigVal.minimumScaleFactor = 0.68;
     bigVal.lineLimit = 1;
@@ -744,15 +904,15 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     pill.cornerRadius = 9;
     pill.setPadding(4, 10, 4, 10);
     const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
-    pTxt.font = Font.boldSystemFont(11.5);
+    pTxt.font = Font.boldSystemFont(11);
     pTxt.textColor = profitColor;
     pTxt.lineLimit = 1;
 
     leftCol.addSpacer(12);
 
-    const sparkImg = drawSparkline(data.sparkline || [], isPos, 420, 124);
+    const sparkImg = drawSparkline(data.sparkline || [], isPos, 400, 124);
     const imgNode = leftCol.addImage(sparkImg);
-    imgNode.imageSize = new Size(210, 62);
+    imgNode.imageSize = new Size(200, 62);
 
     leftCol.addSpacer(8);
 
@@ -762,33 +922,20 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     mainRow.addSpacer(12);
 
-    // COL 2: ALL ACTIVE BANKS (2 sub-columns inside glass panel)
-    const banksPanel = mainRow.addStack();
-    banksPanel.layoutVertically();
-    banksPanel.backgroundColor = new Color("#FFFFFF", 0.055);
-    banksPanel.cornerRadius = 14;
-    banksPanel.setPadding(11, 13, 11, 13);
-    banksPanel.size = new Size(288, 0);
-
-    const bpHead = banksPanel.addStack();
-    bpHead.centerAlignContent();
-    const bpTitle = bpHead.addText("BANCOS ACTIVOS");
-    bpTitle.font = Font.boldSystemFont(8.5);
-    bpTitle.textColor = new Color("#8E95A5");
-    bpHead.addSpacer();
-    if (data.liquidez_eur != null) {
-      const bpSub = bpHead.addText(`EUR ${formatEUR(data.liquidez_eur)}`);
-      bpSub.font = Font.mediumMonospacedSystemFont(8.5);
-      bpSub.textColor = new Color("#64B5FF");
-    }
-
-    banksPanel.addSpacer(8);
-
-    addTwoColBankGrid(banksPanel, allAccounts.slice(0, 14), {
+    // COL 2: EUROS + SOLES separados con iconos de banco
+    addSplitBanksPanel(mainRow, eurAccounts.slice(0, 12), penAccounts, totalEur, totalPen, {
+      width: 314,
+      radius: 14,
+      padV: 10,
+      padH: 12,
+      headSize: 8.5,
+      headGap: 5,
       fontSize: 10.5,
-      dotSize: 6.5,
+      iconSize: 13,
+      iconGap: 5,
       gapX: 12,
-      gapY: 5.5,
+      gapY: 5,
+      sectionGap: 7,
       compact: true,
     });
 
@@ -798,12 +945,12 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     const rightCol = mainRow.addStack();
     rightCol.layoutVertically();
     const cardOpts = {
-      width: 146,
+      width: 140,
       radius: 12,
       padV: 10,
-      padH: 12,
+      padH: 11,
       labelSize: 8,
-      valSize: 15,
+      valSize: 14.5,
     };
 
     addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", cardOpts);
@@ -815,8 +962,8 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     return w;
   }
 
-  // HOME SCREEN: LARGE (4x4 — Cero espacio muerto: Hero + Sparkline + Bancos + 3 cards)
-  w.setPadding(15, 16, 15, 16);
+  // HOME SCREEN: LARGE (4x4 — Hero + Sparkline + Euros/Soles con iconos + 3 cards)
+  w.setPadding(14, 15, 14, 15);
 
   const head = w.addStack();
   head.centerAlignContent();
@@ -824,71 +971,52 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
   dot.font = Font.systemFont(9);
   dot.textColor = statusColor;
   const title = head.addText("CAPITAL & LEDGER");
-  title.font = Font.boldSystemFont(10);
+  title.font = Font.boldSystemFont(9.5);
   title.textColor = new Color("#A1A8B8");
   head.addSpacer();
   const timeTxt = head.addText(`Act. ${timeStr}`);
-  timeTxt.font = Font.mediumMonospacedSystemFont(9.5);
+  timeTxt.font = Font.mediumMonospacedSystemFont(9);
   timeTxt.textColor = new Color("#6E7687");
 
-  w.addSpacer(8);
+  w.addSpacer(6);
 
-  const heroVal = w.addText(formatEUR(data.capital_total));
-  heroVal.font = Font.boldRoundedSystemFont(31);
+  const heroRow = w.addStack();
+  heroRow.centerAlignContent();
+  const heroVal = heroRow.addText(formatEUR(data.capital_total));
+  heroVal.font = Font.boldRoundedSystemFont(28);
   heroVal.textColor = Color.white();
   heroVal.minimumScaleFactor = 0.72;
   heroVal.lineLimit = 1;
-
-  w.addSpacer(5);
-
-  const pillRow = w.addStack();
-  pillRow.centerAlignContent();
-  const pill = pillRow.addStack();
+  heroRow.addSpacer();
+  const pill = heroRow.addStack();
   pill.backgroundColor = new Color(profitHex, 0.16);
-  pill.cornerRadius = 9;
-  pill.setPadding(3, 9, 3, 9);
+  pill.cornerRadius = 8;
+  pill.setPadding(3, 8, 3, 8);
   const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
-  pTxt.font = Font.boldSystemFont(11);
+  pTxt.font = Font.boldSystemFont(10.5);
   pTxt.textColor = profitColor;
-  pillRow.addSpacer();
-  const fxTxt = pillRow.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
-  fxTxt.font = Font.mediumMonospacedSystemFont(9.5);
-  fxTxt.textColor = new Color("#8E95A5");
+
+  w.addSpacer(6);
+
+  const bigSpark = drawSparkline(data.sparkline || [], isPos, 620, 96);
+  const sparkView = w.addImage(bigSpark);
+  sparkView.imageSize = new Size(310, 48);
 
   w.addSpacer(8);
 
-  const bigSpark = drawSparkline(data.sparkline || [], isPos, 620, 112);
-  const sparkView = w.addImage(bigSpark);
-  sparkView.imageSize = new Size(310, 56);
-
-  w.addSpacer(10);
-
-  // Middle glass panel with ALL top banks in 2 clean columns (fills the void!)
-  const bankBox = w.addStack();
-  bankBox.layoutVertically();
-  bankBox.backgroundColor = new Color("#FFFFFF", 0.05);
-  bankBox.cornerRadius = 12;
-  bankBox.setPadding(8, 10, 8, 10);
-
-  const bHead = bankBox.addStack();
-  bHead.centerAlignContent();
-  const bLbl = bHead.addText("BANCOS");
-  bLbl.font = Font.boldSystemFont(8);
-  bLbl.textColor = new Color("#8E95A5");
-  bHead.addSpacer();
-  if (data.liquidez_eur != null) {
-    const bTot = bHead.addText(`EUR ${formatEUR(data.liquidez_eur)}`);
-    bTot.font = Font.mediumMonospacedSystemFont(8);
-    bTot.textColor = new Color("#64B5FF");
-  }
-
-  bankBox.addSpacer(6);
-
-  addTwoColBankGrid(bankBox, allAccounts.slice(0, 10), {
-    fontSize: 10,
-    dotSize: 6,
+  // Split EUROS & SOLES panel with brand icons (fills the middle cleanly!)
+  addSplitBanksPanel(w, eurAccounts.slice(0, 12), penAccounts, totalEur, totalPen, {
+    radius: 12,
+    padV: 8,
+    padH: 10,
+    headSize: 7.5,
+    headGap: 5,
+    fontSize: 9.8,
+    iconSize: 12,
+    iconGap: 4,
     gapX: 10,
     gapY: 4,
+    sectionGap: 6,
     compact: true,
   });
 
@@ -897,7 +1025,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
   // Bottom 3-card glass row
   const row3 = w.addStack();
   row3.layoutHorizontally();
-  const largeCardOpts = { radius: 11, padV: 7, padH: 9, labelSize: 7.5, valSize: 13 };
+  const largeCardOpts = { radius: 11, padV: 6.5, padH: 9, labelSize: 7.5, valSize: 12.5 };
   addGlassMetricCard(row3, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", largeCardOpts);
   row3.addSpacer(7);
   addGlassMetricCard(row3, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", largeCardOpts);
