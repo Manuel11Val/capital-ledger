@@ -407,73 +407,143 @@ function buildWidget(data, cached, tapUrl) {
   }
 
   // --------------------------------------------------------------------------
-  // HOME SCREEN: EXTRA LARGE (iPad 4x2 ancho — Aprovecha todo el ancho + Sparkline)
+  // HOME SCREEN: EXTRA LARGE (iPad — Panel ejecutivo 3 columnas con Top Bancos)
   // --------------------------------------------------------------------------
   if (family === "extraLarge") {
-    w.setPadding(22, 26, 22, 26);
+    w.setPadding(20, 22, 20, 22);
 
     const mainRow = w.addStack();
     mainRow.layoutHorizontally();
     mainRow.centerAlignContent();
 
-    // LEFT COLUMN: Header, Hero Balance + Profit + Wide Sparkline
+    // COL 1 (Left): Header, Hero Balance, Profit Pill, Sparkline, FX
     const leftCol = mainRow.addStack();
     leftCol.layoutVertically();
+    leftCol.size = new Size(252, 0);
 
     const head = leftCol.addStack();
     head.centerAlignContent();
     const dot = head.addText("● ");
-    dot.font = Font.systemFont(10);
+    dot.font = Font.systemFont(9.5);
     dot.textColor = statusColor;
     const title = head.addText("CAPITAL & LEDGER");
-    title.font = Font.boldSystemFont(11);
+    title.font = Font.boldSystemFont(10.5);
     title.textColor = new Color("#A1A8B8");
     title.lineLimit = 1;
-    head.addSpacer(10);
-    const tTxt = head.addText(`Act. ${timeStr}  ·  1€ = ${fxPen} S/. · ${fxUsd} $`);
-    tTxt.font = Font.mediumMonospacedSystemFont(10);
+    head.addSpacer(8);
+    const tTxt = head.addText(timeStr);
+    tTxt.font = Font.mediumMonospacedSystemFont(9.5);
     tTxt.textColor = new Color("#6E7687");
     tTxt.lineLimit = 1;
 
-    leftCol.addSpacer(12);
+    leftCol.addSpacer(14);
 
-    const heroRow = leftCol.addStack();
-    heroRow.centerAlignContent();
-    const bigVal = heroRow.addText(formatEUR(data.capital_total));
-    bigVal.font = Font.boldRoundedSystemFont(38);
+    const bigVal = leftCol.addText(formatEUR(data.capital_total));
+    bigVal.font = Font.boldRoundedSystemFont(35);
     bigVal.textColor = Color.white();
-    bigVal.minimumScaleFactor = 0.72;
+    bigVal.minimumScaleFactor = 0.7;
     bigVal.lineLimit = 1;
 
-    heroRow.addSpacer(12);
+    leftCol.addSpacer(7);
 
-    const pill = heroRow.addStack();
+    const pillRow = leftCol.addStack();
+    pillRow.centerAlignContent();
+    const pill = pillRow.addStack();
     pill.backgroundColor = new Color(profitHex, 0.16);
-    pill.cornerRadius = 10;
-    pill.setPadding(5, 11, 5, 11);
+    pill.cornerRadius = 9;
+    pill.setPadding(4, 10, 4, 10);
     const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
-    pTxt.font = Font.boldSystemFont(13);
+    pTxt.font = Font.boldSystemFont(12);
     pTxt.textColor = profitColor;
     pTxt.lineLimit = 1;
 
     leftCol.addSpacer(14);
 
-    const sparkImg = drawSparkline(data.sparkline || [], isPos, 760, 140);
+    const sparkImg = drawSparkline(data.sparkline || [], isPos, 490, 144);
     const imgNode = leftCol.addImage(sparkImg);
-    imgNode.imageSize = new Size(380, 70);
+    imgNode.imageSize = new Size(245, 72);
 
-    mainRow.addSpacer();
+    leftCol.addSpacer(10);
 
-    // RIGHT COLUMN: 3 roomy stacked glass cards
+    const fxFoot = leftCol.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
+    fxFoot.font = Font.mediumMonospacedSystemFont(9.5);
+    fxFoot.textColor = new Color("#6E7687");
+    fxFoot.lineLimit = 1;
+
+    mainRow.addSpacer(14);
+
+    // COL 2 (Middle): TOP BANCOS glass panel
+    const banksPanel = mainRow.addStack();
+    banksPanel.layoutVertically();
+    banksPanel.backgroundColor = new Color("#FFFFFF", 0.055);
+    banksPanel.cornerRadius = 14;
+    banksPanel.setPadding(12, 14, 12, 14);
+    banksPanel.size = new Size(218, 0);
+
+    const bpHead = banksPanel.addStack();
+    bpHead.centerAlignContent();
+    const bpTitle = bpHead.addText("TOP BANCOS");
+    bpTitle.font = Font.boldSystemFont(9);
+    bpTitle.textColor = new Color("#8E95A5");
+    bpHead.addSpacer();
+    if (data.liquidez_eur != null) {
+      const bpSub = bpHead.addText(`EUR ${formatEUR(data.liquidez_eur)}`);
+      bpSub.font = Font.mediumMonospacedSystemFont(8.5);
+      bpSub.textColor = new Color("#6E7687");
+      bpSub.lineLimit = 1;
+    }
+
+    banksPanel.addSpacer(10);
+
+    const topAccounts = Array.isArray(data.top_accounts) ? data.top_accounts.slice(0, 5) : [];
+    const accentDots = ["#30D158", "#64B5FF", "#BF5AF2", "#FFB340", "#5AC8FA"];
+
+    if (topAccounts.length === 0) {
+      const empty = banksPanel.addText("Sin cuentas disponibles");
+      empty.font = Font.systemFont(11);
+      empty.textColor = new Color("#6E7687");
+    } else {
+      topAccounts.forEach((acc, idx) => {
+        if (idx > 0) banksPanel.addSpacer(8);
+        const row = banksPanel.addStack();
+        row.centerAlignContent();
+
+        const bDot = row.addText("● ");
+        bDot.font = Font.systemFont(7.5);
+        bDot.textColor = new Color(accentDots[idx % accentDots.length]);
+
+        const bName = row.addText(String(acc.name || ""));
+        bName.font = Font.semiboldSystemFont(12.5);
+        bName.textColor = new Color("#E5E9F2");
+        bName.lineLimit = 1;
+        bName.minimumScaleFactor = 0.8;
+
+        row.addSpacer();
+
+        const amtStr =
+          acc.currency === "PEN"
+            ? `S/. ${formatEUR(acc.amount).replace(" €", "")}`
+            : formatEUR(acc.amount);
+        const bVal = row.addText(amtStr);
+        bVal.font = Font.boldRoundedSystemFont(12.5);
+        bVal.textColor = acc.currency === "PEN" ? new Color("#A5D8FF") : Color.white();
+        bVal.lineLimit = 1;
+        bVal.minimumScaleFactor = 0.78;
+      });
+    }
+
+    mainRow.addSpacer(14);
+
+    // COL 3 (Right): 3 stacked glass metric cards
     const rightCol = mainRow.addStack();
     rightCol.layoutVertically();
     const cardOpts = {
-      width: 215,
-      radius: 14,
+      width: 168,
+      radius: 13,
       padV: 11,
-      padH: 14,
-      labelSize: 9.5,
-      valSize: 17,
+      padH: 13,
+      labelSize: 8.5,
+      valSize: 16,
     };
 
     addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", cardOpts);
