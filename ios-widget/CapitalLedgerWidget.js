@@ -355,6 +355,8 @@ function addGlassMetricCard(parent, label, value, colorHex, opts = {}) {
     card.size = new Size(opts.width, opts.height || 0);
   }
 
+  if (opts.height) card.addSpacer();
+
   const lRow = card.addStack();
   lRow.addSpacer();
   const l = lRow.addText(label);
@@ -375,6 +377,8 @@ function addGlassMetricCard(parent, label, value, colorHex, opts = {}) {
   v.minimumScaleFactor = 0.72;
   v.centerAlignText();
   vRow.addSpacer();
+
+  if (opts.height) card.addSpacer();
 
   return card;
 }
@@ -461,8 +465,8 @@ function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen
   panel.backgroundColor = new Color("#FFFFFF", 0.05);
   panel.cornerRadius = opts.radius || 12;
   panel.setPadding(opts.padV ?? 9, opts.padH ?? 11, opts.padV ?? 9, opts.padH ?? 11);
-  if (opts.width) {
-    panel.size = new Size(opts.width, 0);
+  if (opts.width || opts.height) {
+    panel.size = new Size(opts.width || 0, opts.height || 0);
   }
 
   if (eurAccounts.length > 0) {
@@ -490,7 +494,11 @@ function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen
 
   if (penAccounts.length > 0) {
     if (eurAccounts.length > 0) {
-      panel.addSpacer(opts.sectionGap ?? 8);
+      if (opts.flexSplit) {
+        panel.addSpacer();
+      } else {
+        panel.addSpacer(opts.sectionGap ?? 8);
+      }
       addHairline(panel);
       panel.addSpacer(opts.sectionGap ?? 7);
     }
@@ -1003,18 +1011,19 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     return w;
   }
 
-  // HOME SCREEN: EXTRA LARGE (iPad — 3 columnas alineadas de arriba a abajo)
+  // HOME SCREEN: EXTRA LARGE (iPad — 3 columnas a altura completa alineadas al píxel)
   if (family === "extraLarge") {
-    w.setPadding(18, 22, 18, 22);
+    const colH = 296;
+    w.setPadding(16, 20, 16, 20);
 
     const mainRow = w.addStack();
     mainRow.layoutHorizontally();
     mainRow.centerAlignContent();
 
-    // COL 1: Header + Big Hero with Sparkline behind + FX
+    // COL 1: Header arriba, Saldo + Hoy centrados, FX abajo
     const leftCol = mainRow.addStack();
     leftCol.layoutVertically();
-    leftCol.size = new Size(222, 0);
+    leftCol.size = new Size(222, colH);
 
     const head = leftCol.addStack();
     head.centerAlignContent();
@@ -1067,41 +1076,45 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     mainRow.addSpacer();
 
-    // COL 2: EUROS + SOLES separados con logos reales (altura completa)
+    // COL 2: EUROS + SOLES a altura completa (colH)
     addSplitBanksPanel(mainRow, eurAccounts.slice(0, 12), penAccounts, totalEur, totalPen, {
       width: 326,
-      radius: 15,
+      height: colH,
+      flexSplit: true,
+      radius: 16,
       padV: 14,
       padH: 14,
       headSize: 9,
-      headGap: 7,
+      headGap: 8,
       fontSize: 11.5,
-      iconSize: 17,
+      iconSize: 18,
       iconGap: 6,
       gapX: 12,
-      gapY: 8.5,
-      sectionGap: 11,
+      gapY: 11,
+      sectionGap: 10,
       compact: true,
     });
 
     mainRow.addSpacer();
 
-    // COL 3: 3 stacked metric cards (altura alineada con COL 2)
+    // COL 3: 3 tarjetas apiladas exactamente a la misma altura (90*3 + 13*2 = 296)
     const rightCol = mainRow.addStack();
     rightCol.layoutVertically();
+    rightCol.size = new Size(148, colH);
     const cardOpts = {
       width: 148,
+      height: 90,
       radius: 14,
-      padV: 16,
-      padH: 13,
+      padV: 12,
+      padH: 12,
       labelSize: 8.5,
-      valSize: 16.5,
+      valSize: 17,
     };
 
     addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", cardOpts);
-    rightCol.addSpacer(12);
+    rightCol.addSpacer(13);
     addGlassMetricCard(rightCol, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", cardOpts);
-    rightCol.addSpacer(12);
+    rightCol.addSpacer(13);
     addGlassMetricCard(rightCol, "POR COBRAR", formatEUR(data.por_cobrar), "#FFB340", cardOpts);
 
     return w;
