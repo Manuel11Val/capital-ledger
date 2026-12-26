@@ -1004,14 +1004,22 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     leftCol.addSpacer();
 
-    addHeroWithSparklineBehind(leftCol, data, profit, isPos, {
-      width: 220,
-      height: 138,
-      fixedSize: true,
-      valSize: 36,
-      pillSize: 12,
-      padV: 16,
-    });
+    const bigVal = leftCol.addText(formatEUR(data.capital_total));
+    bigVal.font = Font.boldRoundedSystemFont(36);
+    bigVal.textColor = Color.white();
+    bigVal.minimumScaleFactor = 0.72;
+    bigVal.lineLimit = 1;
+
+    leftCol.addSpacer(8);
+
+    const pill = leftCol.addStack();
+    pill.backgroundColor = new Color(profitHex, 0.16);
+    pill.cornerRadius = 10;
+    pill.setPadding(5, 11, 5, 11);
+    const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
+    pTxt.font = Font.boldSystemFont(12.5);
+    pTxt.textColor = profitColor;
+    pTxt.lineLimit = 1;
 
     leftCol.addSpacer();
 
