@@ -975,87 +975,87 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     return w;
   }
 
-  // HOME SCREEN: EXTRA LARGE (iPad — 3 columnas con Sparkline detrás del Hero + logos reales)
+  // HOME SCREEN: EXTRA LARGE (iPad — 3 columnas alineadas de arriba a abajo)
   if (family === "extraLarge") {
-    w.setPadding(16, 18, 16, 18);
+    w.setPadding(18, 22, 18, 22);
 
     const mainRow = w.addStack();
     mainRow.layoutHorizontally();
     mainRow.centerAlignContent();
 
-    // COL 1: Header + Hero with Sparkline behind + FX
+    // COL 1: Header + Big Hero with Sparkline behind + FX
     const leftCol = mainRow.addStack();
     leftCol.layoutVertically();
-    leftCol.size = new Size(206, 0);
+    leftCol.size = new Size(222, 0);
 
     const head = leftCol.addStack();
     head.centerAlignContent();
     const dot = head.addText("● ");
-    dot.font = Font.systemFont(9);
+    dot.font = Font.systemFont(9.5);
     dot.textColor = statusColor;
     const title = head.addText("CAPITAL & LEDGER");
-    title.font = Font.boldSystemFont(9.5);
+    title.font = Font.boldSystemFont(10);
     title.textColor = new Color("#A1A8B8");
     title.lineLimit = 1;
     head.addSpacer(6);
     const tTxt = head.addText(timeStr);
-    tTxt.font = Font.mediumMonospacedSystemFont(9);
+    tTxt.font = Font.mediumMonospacedSystemFont(9.5);
     tTxt.textColor = new Color("#6E7687");
 
     leftCol.addSpacer();
 
     addHeroWithSparklineBehind(leftCol, data, profit, isPos, {
-      width: 204,
-      height: 112,
+      width: 220,
+      height: 138,
       fixedSize: true,
-      valSize: 30,
-      pillSize: 11,
-      padV: 14,
+      valSize: 36,
+      pillSize: 12,
+      padV: 16,
     });
 
     leftCol.addSpacer();
 
     const fxFoot = leftCol.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
-    fxFoot.font = Font.mediumMonospacedSystemFont(9);
+    fxFoot.font = Font.mediumMonospacedSystemFont(9.5);
     fxFoot.textColor = new Color("#6E7687");
 
     mainRow.addSpacer();
 
-    // COL 2: EUROS + SOLES separados con logos reales
+    // COL 2: EUROS + SOLES separados con logos reales (altura completa)
     addSplitBanksPanel(mainRow, eurAccounts.slice(0, 12), penAccounts, totalEur, totalPen, {
-      width: 314,
-      radius: 14,
-      padV: 10,
-      padH: 12,
-      headSize: 8.5,
-      headGap: 5,
-      fontSize: 10.5,
-      iconSize: 15,
-      iconGap: 5,
+      width: 326,
+      radius: 15,
+      padV: 14,
+      padH: 14,
+      headSize: 9,
+      headGap: 7,
+      fontSize: 11.5,
+      iconSize: 17,
+      iconGap: 6,
       gapX: 12,
-      gapY: 5.5,
-      sectionGap: 7,
+      gapY: 8.5,
+      sectionGap: 11,
       compact: true,
     });
 
     mainRow.addSpacer();
 
-    // COL 3: 3 stacked metric cards
+    // COL 3: 3 stacked metric cards (altura alineada con COL 2)
     const rightCol = mainRow.addStack();
     rightCol.layoutVertically();
     const cardOpts = {
-      width: 140,
-      radius: 12,
-      padV: 10,
-      padH: 11,
-      labelSize: 8,
-      valSize: 14.5,
+      width: 148,
+      radius: 14,
+      padV: 16,
+      padH: 13,
+      labelSize: 8.5,
+      valSize: 16.5,
     };
 
     addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", cardOpts);
-    rightCol.addSpacer(9);
+    rightCol.addSpacer(12);
     addGlassMetricCard(rightCol, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", cardOpts);
-    rightCol.addSpacer(9);
+    rightCol.addSpacer(12);
     addGlassMetricCard(rightCol, "POR COBRAR", formatEUR(data.por_cobrar), "#FFB340", cardOpts);
 
     return w;
