@@ -188,7 +188,10 @@ function getWidgetMode(overrideConfig) {
     (typeof args !== "undefined" && args && args.widgetParameter) ||
     "";
   const p = normalizeParam(raw);
-  if (!p) return { type: "capital" };
+  if (!p) return { type: "capital", tall: false };
+  if (p === "alto" || p === "tall" || p === "full" || p === "xl") {
+    return { type: "capital", tall: true };
+  }
   if (p === "es" || p === "eur" || p === "euro" || p === "espana" || p === "bancos es" || p === "banco espana") {
     return { type: "banks", filter: "es", title: "BANCOS ESPAÑA" };
   }
@@ -198,7 +201,7 @@ function getWidgetMode(overrideConfig) {
   if (p.includes("banco") || p.includes("bank") || p === "todos" || p === "all") {
     return { type: "banks", filter: "all", title: "BANCOS" };
   }
-  return { type: "capital" };
+  return { type: "capital", tall: false };
 }
 
 async function fetchWidgetData(widgetUrl, widgetToken) {
@@ -1058,8 +1061,9 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     return w;
   }
 
-  // HOME SCREEN: LARGE (4x4 — Hero centrado con Sparkline detrás + Euros/Soles con logos + 3 cards)
-  w.setPadding(14, 15, 14, 15);
+  // HOME SCREEN: LARGE (4x4 normal | 4x6 con Parameter: "alto")
+  const isTall = !!mode.tall;
+  w.setPadding(isTall ? 18 : 14, 15, isTall ? 18 : 14, 15);
 
   const head = w.addStack();
   head.centerAlignContent();
@@ -1074,41 +1078,64 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
   fxTop.font = Font.mediumMonospacedSystemFont(9);
   fxTop.textColor = new Color("#6E7687");
 
-  w.addSpacer(6);
+  w.addSpacer(isTall ? 10 : 5);
 
-  // Hero centrado con la línea de evolución pasando por detrás (como en la app!)
+  // Hero centrado con número bien grande y sparkline detrás
   addHeroWithSparklineBehind(w, data, profit, isPos, {
-    width: 312,
-    height: 82,
-    valSize: 33,
-    pillSize: 11,
-    padV: 10,
+    width: 316,
+    height: isTall ? 116 : 84,
+    valSize: isTall ? 42 : 38,
+    pillSize: isTall ? 12.5 : 11.5,
+    padV: isTall ? 14 : 7,
   });
 
-  w.addSpacer();
+  w.addSpacer(isTall ? 14 : 8);
 
-  // Panel EUROS + SOLES con logos reales (espaciado equilibrado arriba y abajo)
+  // Panel EUROS + SOLES con logos reales
   addSplitBanksPanel(w, eurAccounts.slice(0, 12), penAccounts, totalEur, totalPen, {
     radius: 13,
-    padV: 10,
-    padH: 11,
-    headSize: 8,
-    headGap: 5,
-    fontSize: 10.5,
-    iconSize: 15,
-    iconGap: 5,
-    gapX: 10,
-    gapY: 5.5,
-    sectionGap: 8,
-    compact: true,
+    padV: isTall ? 14 : 9,
+    padH: isTall ? 13 : 11,
+    headSize: isTall ? 9 : 8,
+    headGap: isTall ? 8 : 5,
+    fontSize: isTall ? 11.5 : 10.5,
+    iconSize: isTall ? 18 : 15,
+    iconGap: isTall ? 6 : 5,
+    gapX: isTall ? 12 : 10,
+    gapY: isTall ? 10 : 5,
+    sectionGap: isTall ? 12 : 7,
+    compact: !isTall,
   });
+
+  if (isTall) {
+    w.addSpacer(12);
+    // Extra summary strip for tall 4x6 iPhone widget
+    const sumStrip = w.addStack();
+    sumStrip.backgroundColor = new Color("#FFFFFF", 0.045);
+    sumStrip.cornerRadius = 11;
+    sumStrip.setPadding(8, 12, 8, 12);
+    sumStrip.centerAlignContent();
+    const s1 = sumStrip.addText(`LIQUIDEZ EUR  ${formatEUR(totalEur)}`);
+    s1.font = Font.boldMonospacedSystemFont(9.5);
+    s1.textColor = new Color("#64B5FF");
+    sumStrip.addSpacer();
+    const s2 = sumStrip.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
+    s2.font = Font.mediumMonospacedSystemFont(9.5);
+    s2.textColor = new Color("#8E95A5");
+  }
 
   w.addSpacer();
 
   // Bottom 3-card glass row
   const row3 = w.addStack();
   row3.layoutHorizontally();
-  const largeCardOpts = { radius: 11, padV: 7, padH: 9, labelSize: 7.5, valSize: 13 };
+  const largeCardOpts = {
+    radius: 11,
+    padV: isTall ? 10 : 7,
+    padH: 9,
+    labelSize: isTall ? 8 : 7.5,
+    valSize: isTall ? 14 : 13,
+  };
   addGlassMetricCard(row3, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", largeCardOpts);
   row3.addSpacer(7);
   addGlassMetricCard(row3, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", largeCardOpts);
