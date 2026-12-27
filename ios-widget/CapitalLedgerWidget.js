@@ -354,6 +354,9 @@ function addGlassMetricCard(parent, label, value, colorHex, opts = {}) {
   if (opts.width) {
     card.size = new Size(opts.width, opts.height || 0);
   }
+  if (opts.url) {
+    card.url = opts.url;
+  }
 
   if (opts.height) card.addSpacer();
 
@@ -1011,16 +1014,18 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     return w;
   }
 
-  // HOME SCREEN: EXTRA LARGE (iPad — 3 columnas a altura completa alineadas al píxel)
+  // HOME SCREEN: EXTRA LARGE (iPad — 3 columnas a altura completa + botones rápidos)
   if (family === "extraLarge") {
     const colH = 296;
+    const baseAppUrl = (overrideConfig && overrideConfig.appUrl) || DEFAULT_APP_URL;
+    const syncRunUrl = typeof URLScheme !== "undefined" ? URLScheme.forRunningScript() : null;
     w.setPadding(16, 20, 16, 20);
 
     const mainRow = w.addStack();
     mainRow.layoutHorizontally();
     mainRow.centerAlignContent();
 
-    // COL 1: Header arriba, Saldo + Hoy centrados, FX abajo
+    // COL 1: Header arriba, Saldo + Hoy + Botones rápidos centrados, FX abajo
     const leftCol = mainRow.addStack();
     leftCol.layoutVertically();
     leftCol.size = new Size(222, colH);
@@ -1065,6 +1070,40 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     pTxt.lineLimit = 1;
     xlPillRow.addSpacer();
 
+    leftCol.addSpacer(14);
+
+    // Quick Action Buttons Row (+ Gasto | ↻ Sync)
+    const btnRow = leftCol.addStack();
+    btnRow.addSpacer();
+
+    const addBtn = btnRow.addStack();
+    addBtn.backgroundColor = new Color("#0A84FF", 0.22);
+    addBtn.borderColor = new Color("#0A84FF", 0.45);
+    addBtn.borderWidth = 1;
+    addBtn.cornerRadius = 11;
+    addBtn.setPadding(6, 12, 6, 12);
+    addBtn.centerAlignContent();
+    addBtn.url = `${baseAppUrl}?tab=personal&quick=expense`;
+    const addTxt = addBtn.addText("+ Gasto");
+    addTxt.font = Font.boldSystemFont(11.5);
+    addTxt.textColor = new Color("#64B5FF");
+
+    btnRow.addSpacer(8);
+
+    const syncBtn = btnRow.addStack();
+    syncBtn.backgroundColor = new Color("#FFFFFF", 0.08);
+    syncBtn.borderColor = new Color("#FFFFFF", 0.14);
+    syncBtn.borderWidth = 1;
+    syncBtn.cornerRadius = 11;
+    syncBtn.setPadding(6, 12, 6, 12);
+    syncBtn.centerAlignContent();
+    if (syncRunUrl) syncBtn.url = syncRunUrl;
+    const syncTxt = syncBtn.addText("↻ Sync");
+    syncTxt.font = Font.semiboldSystemFont(11.5);
+    syncTxt.textColor = new Color("#E5E9F2");
+
+    btnRow.addSpacer();
+
     leftCol.addSpacer();
 
     const xlFxRow = leftCol.addStack();
@@ -1097,7 +1136,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     mainRow.addSpacer();
 
-    // COL 3: 3 tarjetas apiladas exactamente a la misma altura (90*3 + 13*2 = 296)
+    // COL 3: 3 tarjetas apiladas con acceso directo a cada pestaña
     const rightCol = mainRow.addStack();
     rightCol.layoutVertically();
     rightCol.size = new Size(148, colH);
@@ -1111,11 +1150,20 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
       valSize: 17,
     };
 
-    addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", cardOpts);
+    addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", {
+      ...cardOpts,
+      url: `${baseAppUrl}?tab=personal`,
+    });
     rightCol.addSpacer(13);
-    addGlassMetricCard(rightCol, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", cardOpts);
+    addGlassMetricCard(rightCol, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", {
+      ...cardOpts,
+      url: `${baseAppUrl}?tab=personal`,
+    });
     rightCol.addSpacer(13);
-    addGlassMetricCard(rightCol, "POR COBRAR", formatEUR(data.por_cobrar), "#FFB340", cardOpts);
+    addGlassMetricCard(rightCol, "POR COBRAR", formatEUR(data.por_cobrar), "#FFB340", {
+      ...cardOpts,
+      url: `${baseAppUrl}?tab=prestamos`,
+    });
 
     return w;
   }
