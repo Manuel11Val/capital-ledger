@@ -255,22 +255,7 @@ function drawSparkline(points, isPositive, width = 320, height = 84, subtle = fa
   });
 
   const hex = isPositive ? "#30D158" : "#FF453A";
-  const strokeColor = new Color(hex, subtle ? 0.62 : 0.95);
-
-  const area = new Path();
-  area.move(new Point(coords[0].x, height));
-  area.addLine(coords[0]);
-  for (let i = 1; i < coords.length; i++) {
-    const prev = coords[i - 1];
-    const curr = coords[i];
-    const midX = (prev.x + curr.x) / 2;
-    area.addCurve(curr, new Point(midX, prev.y), new Point(midX, curr.y));
-  }
-  area.addLine(new Point(coords[coords.length - 1].x, height));
-  area.closeSubpath();
-  dc.addPath(area);
-  dc.setFillColor(new Color(hex, subtle ? 0.085 : 0.10));
-  dc.fillPath();
+  const strokeColor = new Color(hex, subtle ? 0.65 : 0.95);
 
   const path = new Path();
   path.move(coords[0]);
@@ -281,26 +266,26 @@ function drawSparkline(points, isPositive, width = 320, height = 84, subtle = fa
     path.addCurve(curr, new Point(midX, prev.y), new Point(midX, curr.y));
   }
 
-  // Soft glowing gradient-like contour around the curve
+  // Soft glowing contour around the curve (sin relleno debajo)
   if (subtle) {
     dc.addPath(path);
-    dc.setStrokeColor(new Color(hex, 0.10));
-    dc.setLineWidth(11);
+    dc.setStrokeColor(new Color(hex, 0.11));
+    dc.setLineWidth(12);
     dc.strokePath();
 
     dc.addPath(path);
-    dc.setStrokeColor(new Color(hex, 0.20));
-    dc.setLineWidth(6.2);
+    dc.setStrokeColor(new Color(hex, 0.22));
+    dc.setLineWidth(6.5);
     dc.strokePath();
   }
 
   dc.addPath(path);
   dc.setStrokeColor(strokeColor);
-  dc.setLineWidth(subtle ? 3.5 : 2.8);
+  dc.setLineWidth(subtle ? 3.6 : 2.8);
   dc.strokePath();
 
   const last = coords[coords.length - 1];
-  dc.setFillColor(new Color(hex, subtle ? 0.22 : 0.25));
+  dc.setFillColor(new Color(hex, subtle ? 0.24 : 0.25));
   dc.fillEllipse(new Rect(last.x - 6.5, last.y - 6.5, 13, 13));
   dc.setFillColor(strokeColor);
   dc.fillEllipse(new Rect(last.x - 3.2, last.y - 3.2, 6.4, 6.4));
@@ -308,48 +293,52 @@ function drawSparkline(points, isPositive, width = 320, height = 84, subtle = fa
   return dc.getImage();
 }
 
-function addHeroWithSparklineBehind(parent, data, profit, isPos, opts = {}) {
-  const profitHex = isPos ? "#30D158" : "#FF453A";
-  const profitColor = new Color(profitHex);
-  const wPt = opts.width || 310;
-  const hPt = opts.height || 82;
-
-  const box = parent.addStack();
-  box.layoutVertically();
-  box.centerAlignContent();
-  box.cornerRadius = opts.radius || 14;
-  box.setPadding(opts.padV ?? 10, 8, opts.padV ?? 10, 8);
-  box.backgroundImage = drawSparkline(data.sparkline || [], isPos, wPt * 2, hPt * 2, true);
-  if (opts.fixedSize) {
-    box.size = new Size(wPt, hPt);
-  }
-
-  // Centered big balance with smaller cents (Revolut / Apple Wallet style)
-  const fullFormatted = formatEUR(data.capital_total);
+function addSplitBalanceRow(parent, amount, mainSize, centsSize) {
+  const fullFormatted = formatEUR(amount);
   const commaIdx = fullFormatted.indexOf(",");
   const intDisplay = commaIdx !== -1 ? fullFormatted.slice(0, commaIdx) : fullFormatted;
   const decDisplay = commaIdx !== -1 ? fullFormatted.slice(commaIdx) : "";
-  const mainSize = opts.valSize || 42;
-  const centsSize = opts.centsSize || Math.round(mainSize * 0.52);
+  const cSize = centsSize || Math.round(mainSize * 0.50);
 
-  const valRow = box.addStack();
+  const valRow = parent.addStack();
   valRow.bottomAlignContent();
   valRow.addSpacer();
   const bigVal = valRow.addText(intDisplay);
   bigVal.font = Font.boldRoundedSystemFont(mainSize);
   bigVal.textColor = Color.white();
-  bigVal.minimumScaleFactor = 0.72;
+  bigVal.minimumScaleFactor = 0.68;
   bigVal.lineLimit = 1;
 
   if (decDisplay) {
     const decStack = valRow.addStack();
     decStack.setPadding(0, 1, Math.round(mainSize * 0.11), 0);
     const decVal = decStack.addText(decDisplay);
-    decVal.font = Font.boldRoundedSystemFont(centsSize);
+    decVal.font = Font.boldRoundedSystemFont(cSize);
     decVal.textColor = new Color("#D1D6E2");
     decVal.lineLimit = 1;
+    decVal.minimumScaleFactor = 0.72;
   }
   valRow.addSpacer();
+  return valRow;
+}
+
+function addHeroWithSparklineBehind(parent, data, profit, isPos, opts = {}) {
+  const profitHex = isPos ? "#30D158" : "#FF453A";
+  const profitColor = new Color(profitHex);
+  const wPt = opts.width || 310;
+  const hPt = opts.height || 88;
+
+  const box = parent.addStack();
+  box.layoutVertically();
+  box.centerAlignContent();
+  box.cornerRadius = opts.radius || 14;
+  box.setPadding(opts.padV ?? 8, 6, opts.padV ?? 8, 6);
+  box.backgroundImage = drawSparkline(data.sparkline || [], isPos, wPt * 2, hPt * 2, true);
+  if (opts.fixedSize) {
+    box.size = new Size(wPt, hPt);
+  }
+
+  addSplitBalanceRow(box, data.capital_total, opts.valSize || 48, opts.centsSize || 23);
 
   box.addSpacer(4);
 
@@ -905,26 +894,18 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     w.addSpacer();
 
-    const sValRow = w.addStack();
-    sValRow.addSpacer();
-    const totalTxt = sValRow.addText(formatEUR(data.capital_total));
-    totalTxt.font = Font.boldRoundedSystemFont(22);
-    totalTxt.textColor = Color.white();
-    totalTxt.minimumScaleFactor = 0.72;
-    totalTxt.lineLimit = 1;
-    totalTxt.centerAlignText();
-    sValRow.addSpacer();
+    addSplitBalanceRow(w, data.capital_total, 27, 14);
 
-    w.addSpacer(5);
+    w.addSpacer(4);
 
     const sPillRow = w.addStack();
     sPillRow.addSpacer();
     const pill = sPillRow.addStack();
     pill.backgroundColor = new Color(profitHex, 0.16);
     pill.cornerRadius = 8;
-    pill.setPadding(3, 8, 3, 8);
+    pill.setPadding(2.5, 7, 2.5, 7);
     const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
-    pTxt.font = Font.boldSystemFont(10);
+    pTxt.font = Font.boldSystemFont(9.5);
     pTxt.textColor = profitColor;
     pTxt.lineLimit = 1;
     pTxt.minimumScaleFactor = 0.8;
@@ -986,26 +967,18 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     leftCol.addSpacer();
 
-    const mValRow = leftCol.addStack();
-    mValRow.addSpacer();
-    const bigVal = mValRow.addText(formatEUR(data.capital_total));
-    bigVal.font = Font.boldRoundedSystemFont(28);
-    bigVal.textColor = Color.white();
-    bigVal.minimumScaleFactor = 0.68;
-    bigVal.lineLimit = 1;
-    bigVal.centerAlignText();
-    mValRow.addSpacer();
+    addSplitBalanceRow(leftCol, data.capital_total, 34, 17);
 
-    leftCol.addSpacer(6);
+    leftCol.addSpacer(5);
 
     const mPillRow = leftCol.addStack();
     mPillRow.addSpacer();
     const pill = mPillRow.addStack();
     pill.backgroundColor = new Color(profitHex, 0.16);
-    pill.cornerRadius = 9;
-    pill.setPadding(4, 9, 4, 9);
+    pill.cornerRadius = 8;
+    pill.setPadding(3, 8, 3, 8);
     const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
-    pTxt.font = Font.boldSystemFont(11);
+    pTxt.font = Font.boldSystemFont(10);
     pTxt.textColor = profitColor;
     pTxt.lineLimit = 1;
     mPillRow.addSpacer();
@@ -1026,12 +999,12 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     const rightCol = mainRow.addStack();
     rightCol.layoutVertically();
     const cardOpts = {
-      width: 118,
+      width: 120,
       radius: 10,
-      padV: 5.5,
-      padH: 10,
+      padV: 5,
+      padH: 9,
       labelSize: 7.5,
-      valSize: 13,
+      valSize: 14.5,
     };
 
     addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", cardOpts);
@@ -1073,26 +1046,18 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     leftCol.addSpacer();
 
-    const xlValRow = leftCol.addStack();
-    xlValRow.addSpacer();
-    const bigVal = xlValRow.addText(formatEUR(data.capital_total));
-    bigVal.font = Font.boldRoundedSystemFont(36);
-    bigVal.textColor = Color.white();
-    bigVal.minimumScaleFactor = 0.72;
-    bigVal.lineLimit = 1;
-    bigVal.centerAlignText();
-    xlValRow.addSpacer();
+    addSplitBalanceRow(leftCol, data.capital_total, 44, 21);
 
-    leftCol.addSpacer(8);
+    leftCol.addSpacer(6);
 
     const xlPillRow = leftCol.addStack();
     xlPillRow.addSpacer();
     const pill = xlPillRow.addStack();
     pill.backgroundColor = new Color(profitHex, 0.16);
-    pill.cornerRadius = 10;
-    pill.setPadding(5, 11, 5, 11);
+    pill.cornerRadius = 9;
+    pill.setPadding(4, 10, 4, 10);
     const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
-    pTxt.font = Font.boldSystemFont(12.5);
+    pTxt.font = Font.boldSystemFont(11);
     pTxt.textColor = profitColor;
     pTxt.lineLimit = 1;
     xlPillRow.addSpacer();
@@ -1140,7 +1105,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
       padV: 12,
       padH: 12,
       labelSize: 8.5,
-      valSize: 17,
+      valSize: 18.5,
     };
 
     addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", cardOpts);
@@ -1171,14 +1136,14 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
   w.addSpacer(isTall ? 10 : 5);
 
-  // Hero centrado con número bien grande, céntimos más pequeños y línea gruesa con contorno degradado
+  // Hero centrado con número bien grande, céntimos más pequeños y línea gruesa sin relleno debajo
   addHeroWithSparklineBehind(w, data, profit, isPos, {
     width: 316,
-    height: isTall ? 116 : 86,
-    valSize: isTall ? 48 : 42,
-    centsSize: isTall ? 24 : 21,
+    height: isTall ? 120 : 90,
+    valSize: isTall ? 54 : 48,
+    centsSize: isTall ? 26 : 23,
     pillSize: isTall ? 10 : 9.5,
-    padV: isTall ? 12 : 6,
+    padV: isTall ? 10 : 5,
   });
 
   w.addSpacer(isTall ? 14 : 8);
@@ -1226,7 +1191,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     padV: isTall ? 10 : 7,
     padH: 9,
     labelSize: isTall ? 8 : 7.5,
-    valSize: isTall ? 14 : 13,
+    valSize: isTall ? 15.5 : 14.5,
   };
   addGlassMetricCard(row3, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", largeCardOpts);
   row3.addSpacer(7);
