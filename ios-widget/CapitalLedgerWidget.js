@@ -1083,7 +1083,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     addBtn.cornerRadius = 11;
     addBtn.setPadding(6, 12, 6, 12);
     addBtn.centerAlignContent();
-    addBtn.url = `${baseAppUrl}?tab=personal&quick=expense`;
+    addBtn.url = "shortcuts://run-shortcut?name=Nuevo%20Gasto";
     const addTxt = addBtn.addText("+ Gasto");
     addTxt.font = Font.boldSystemFont(11.5);
     addTxt.textColor = new Color("#64B5FF");
@@ -1136,7 +1136,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     mainRow.addSpacer();
 
-    // COL 3: 3 tarjetas apiladas con acceso directo a cada pestaña
+    // COL 3: 3 tarjetas apiladas (sin abrir Chrome al tocar)
     const rightCol = mainRow.addStack();
     rightCol.layoutVertically();
     rightCol.size = new Size(148, colH);
@@ -1150,20 +1150,11 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
       valSize: 17,
     };
 
-    addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", {
-      ...cardOpts,
-      url: `${baseAppUrl}?tab=personal`,
-    });
+    addGlassMetricCard(rightCol, "PERSONAL", formatEUR(data.disponible_personal), "#64B5FF", cardOpts);
     rightCol.addSpacer(13);
-    addGlassMetricCard(rightCol, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", {
-      ...cardOpts,
-      url: `${baseAppUrl}?tab=personal`,
-    });
+    addGlassMetricCard(rightCol, "LÍMITE / DÍA", formatEUR(data.limite_diario), "#30D158", cardOpts);
     rightCol.addSpacer(13);
-    addGlassMetricCard(rightCol, "POR COBRAR", formatEUR(data.por_cobrar), "#FFB340", {
-      ...cardOpts,
-      url: `${baseAppUrl}?tab=prestamos`,
-    });
+    addGlassMetricCard(rightCol, "POR COBRAR", formatEUR(data.por_cobrar), "#FFB340", cardOpts);
 
     return w;
   }
