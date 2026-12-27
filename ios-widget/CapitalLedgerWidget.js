@@ -255,7 +255,7 @@ function drawSparkline(points, isPositive, width = 320, height = 84, subtle = fa
   });
 
   const hex = isPositive ? "#30D158" : "#FF453A";
-  const strokeColor = new Color(hex, subtle ? 0.34 : 0.95);
+  const strokeColor = new Color(hex, subtle ? 0.62 : 0.95);
 
   const area = new Path();
   area.move(new Point(coords[0].x, height));
@@ -269,7 +269,7 @@ function drawSparkline(points, isPositive, width = 320, height = 84, subtle = fa
   area.addLine(new Point(coords[coords.length - 1].x, height));
   area.closeSubpath();
   dc.addPath(area);
-  dc.setFillColor(new Color(hex, subtle ? 0.065 : 0.09));
+  dc.setFillColor(new Color(hex, subtle ? 0.085 : 0.10));
   dc.fillPath();
 
   const path = new Path();
@@ -280,18 +280,30 @@ function drawSparkline(points, isPositive, width = 320, height = 84, subtle = fa
     const midX = (prev.x + curr.x) / 2;
     path.addCurve(curr, new Point(midX, prev.y), new Point(midX, curr.y));
   }
+
+  // Soft glowing gradient-like contour around the curve
+  if (subtle) {
+    dc.addPath(path);
+    dc.setStrokeColor(new Color(hex, 0.10));
+    dc.setLineWidth(11);
+    dc.strokePath();
+
+    dc.addPath(path);
+    dc.setStrokeColor(new Color(hex, 0.20));
+    dc.setLineWidth(6.2);
+    dc.strokePath();
+  }
+
   dc.addPath(path);
   dc.setStrokeColor(strokeColor);
-  dc.setLineWidth(subtle ? 2.2 : 2.6);
+  dc.setLineWidth(subtle ? 3.5 : 2.8);
   dc.strokePath();
 
-  if (!subtle) {
-    const last = coords[coords.length - 1];
-    dc.setFillColor(new Color(hex, 0.25));
-    dc.fillEllipse(new Rect(last.x - 6, last.y - 6, 12, 12));
-    dc.setFillColor(strokeColor);
-    dc.fillEllipse(new Rect(last.x - 3, last.y - 3, 6, 6));
-  }
+  const last = coords[coords.length - 1];
+  dc.setFillColor(new Color(hex, subtle ? 0.22 : 0.25));
+  dc.fillEllipse(new Rect(last.x - 6.5, last.y - 6.5, 13, 13));
+  dc.setFillColor(strokeColor);
+  dc.fillEllipse(new Rect(last.x - 3.2, last.y - 3.2, 6.4, 6.4));
 
   return dc.getImage();
 }
@@ -312,27 +324,44 @@ function addHeroWithSparklineBehind(parent, data, profit, isPos, opts = {}) {
     box.size = new Size(wPt, hPt);
   }
 
-  // Centered big balance
+  // Centered big balance with smaller cents (Revolut / Apple Wallet style)
+  const fullFormatted = formatEUR(data.capital_total);
+  const commaIdx = fullFormatted.indexOf(",");
+  const intDisplay = commaIdx !== -1 ? fullFormatted.slice(0, commaIdx) : fullFormatted;
+  const decDisplay = commaIdx !== -1 ? fullFormatted.slice(commaIdx) : "";
+  const mainSize = opts.valSize || 42;
+  const centsSize = opts.centsSize || Math.round(mainSize * 0.52);
+
   const valRow = box.addStack();
+  valRow.bottomAlignContent();
   valRow.addSpacer();
-  const bigVal = valRow.addText(formatEUR(data.capital_total));
-  bigVal.font = Font.boldRoundedSystemFont(opts.valSize || 34);
+  const bigVal = valRow.addText(intDisplay);
+  bigVal.font = Font.boldRoundedSystemFont(mainSize);
   bigVal.textColor = Color.white();
-  bigVal.minimumScaleFactor = 0.7;
+  bigVal.minimumScaleFactor = 0.72;
   bigVal.lineLimit = 1;
+
+  if (decDisplay) {
+    const decStack = valRow.addStack();
+    decStack.setPadding(0, 1, Math.round(mainSize * 0.11), 0);
+    const decVal = decStack.addText(decDisplay);
+    decVal.font = Font.boldRoundedSystemFont(centsSize);
+    decVal.textColor = new Color("#D1D6E2");
+    decVal.lineLimit = 1;
+  }
   valRow.addSpacer();
 
-  box.addSpacer(5);
+  box.addSpacer(4);
 
-  // Centered Profit pill
+  // Smaller, sleeker Profit pill
   const pillRow = box.addStack();
   pillRow.addSpacer();
   const pill = pillRow.addStack();
   pill.backgroundColor = new Color(profitHex, 0.18);
-  pill.cornerRadius = 9;
-  pill.setPadding(3, 10, 3, 10);
+  pill.cornerRadius = 8;
+  pill.setPadding(2.5, 8, 2.5, 8);
   const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
-  pTxt.font = Font.boldSystemFont(opts.pillSize || 11);
+  pTxt.font = Font.boldSystemFont(opts.pillSize || 9.5);
   pTxt.textColor = profitColor;
   pTxt.lineLimit = 1;
   pillRow.addSpacer();
@@ -1142,13 +1171,14 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
   w.addSpacer(isTall ? 10 : 5);
 
-  // Hero centrado con número bien grande y sparkline detrás
+  // Hero centrado con número bien grande, céntimos más pequeños y línea gruesa con contorno degradado
   addHeroWithSparklineBehind(w, data, profit, isPos, {
     width: 316,
-    height: isTall ? 116 : 84,
-    valSize: isTall ? 42 : 38,
-    pillSize: isTall ? 12.5 : 11.5,
-    padV: isTall ? 14 : 7,
+    height: isTall ? 116 : 86,
+    valSize: isTall ? 48 : 42,
+    centsSize: isTall ? 24 : 21,
+    pillSize: isTall ? 10 : 9.5,
+    padV: isTall ? 12 : 6,
   });
 
   w.addSpacer(isTall ? 14 : 8);
