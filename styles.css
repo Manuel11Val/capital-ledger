@@ -44,9 +44,9 @@ body { padding-top: var(--sat); padding-left: var(--sal); padding-right: var(--s
 }
 .ios-bottom-tab { position: relative; z-index: 1; min-width: 0; flex: 1 1 0%; margin: 0; border-radius: 28px; color: rgb(142,142,147); background: transparent !important; box-shadow: none !important; transition: color .28s ease,
         transform .22s cubic-bezier(.2,.8,.2,1); -webkit-tap-highlight-color: transparent; user-select: none; overflow: hidden; }
-.ios-bottom-tab svg { stroke-width: 1.9; transition: transform .42s cubic-bezier(.22,1,.36,1),
-        stroke-width .28s ease; }
-.ios-bottom-tab span { font-size: 10px; line-height: 12px; font-weight: 600; letter-spacing: -.01em; transition: transform .32s cubic-bezier(.22,1,.36,1); }
+.ios-bottom-tab svg { stroke-width: 1.9; transition: transform .22s cubic-bezier(.22,1,.36,1),
+        stroke-width .2s ease; }
+.ios-bottom-tab span { font-size: 10px; line-height: 12px; font-weight: 600; letter-spacing: -.01em; transition: transform .22s cubic-bezier(.22,1,.36,1); }
 .ios-bottom-tab.active { color: rgb(0,122,255); }
 .ios-bottom-tab.active svg { transform: translateY(-1px) scale(1.05); stroke-width: 2.25; }
 .ios-bottom-tab.active span { transform: translateY(-.5px); font-weight: 650; }
@@ -5405,7 +5405,7 @@ html.dark #split-status-paid-btn.is-active {
 /* Silky iOS spring curve & GPU promotion for bottom navigation indicator */
 html body #app-shell .ios-bottom-tab-indicator {
   will-change: transform;
-  transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease !important;
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;
 }
 html body #app-shell .ios-bottom-tabbar.is-scrubbing .ios-bottom-tab-indicator {
   transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease !important;

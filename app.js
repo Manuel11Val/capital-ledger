@@ -3966,7 +3966,6 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           lastTime = performance.now();
 
           cacheTrackMetrics();
-          nav.classList.remove('is-scroll-compact');
           const activeIdx = Math.max(0, buttons.findIndex(b => b.classList.contains('active')));
           currentPos = activeIdx;
           targetPos = activeIdx;
@@ -3983,6 +3982,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           if (!isDragging) {
             if (dxFromStart < DRAG_THRESHOLD_PX) return;
             isDragging = true;
+            nav.classList.remove('is-scroll-compact');
             nav.classList.add('is-scrubbing');
             try { nav.setPointerCapture(ev.pointerId); } catch (_) {}
             setHoverTab(hoveredIndex);
@@ -4017,17 +4017,14 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           const finalIdx = Math.max(0, hoveredIndex);
           const targetTab = tabIds[finalIdx];
 
-          nav.classList.remove('is-scrubbing');
+          nav.classList.remove('is-scrubbing', 'is-scroll-compact');
           buttons.forEach(b => b.classList.remove('is-scrub-hover'));
           indicator.style.transform = `translate3d(${finalIdx * 100}%, 0, 0)`;
 
-          if (wasDragging) {
-            if (targetTab && targetTab !== activeTabId && typeof window.switchTab === 'function') {
-              requestAnimationFrame(() => window.switchTab(targetTab));
-            }
+          if (targetTab && targetTab !== activeTabId && typeof window.switchTab === 'function') {
+            window.switchTab(targetTab);
             suppressClickUntil = performance.now() + 280;
-          } else if (targetTab && targetTab !== activeTabId && typeof window.switchTab === 'function') {
-            requestAnimationFrame(() => window.switchTab(targetTab));
+          } else if (wasDragging) {
             suppressClickUntil = performance.now() + 280;
           }
         };
@@ -4092,12 +4089,6 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     const tabScrollPositions = Object.create(null);
     function switchTab(tabId) {
       if (activeTabId === tabId && !document.getElementById(`view-${tabId}`)?.classList.contains('hidden')) return;
-      const tabOrder = ['airtm', 'personal', 'prestamos'];
-      const prevIdx = tabOrder.indexOf(activeTabId);
-      const nextIdx = tabOrder.indexOf(tabId);
-      const enterAnimClass = (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx)
-        ? (nextIdx > prevIdx ? 'tab-view-enter-right' : 'tab-view-enter-left')
-        : '';
 
       if (activeTabId) tabScrollPositions[activeTabId] = window.scrollY || document.documentElement.scrollTop || 0;
       activeTabId = tabId;
@@ -4106,7 +4097,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         const v = document.getElementById(`view-${t}`);
         if (v) {
           v.classList.add('hidden');
-          v.classList.remove('tab-view-enter-right', 'tab-view-enter-left');
+          v.classList.remove('tab-view-enter-right', 'tab-view-enter-left', 'tab-enter-right', 'tab-enter-left');
         }
       });
 
@@ -4134,13 +4125,6 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
       const nextView = document.getElementById(`view-${tabId}`);
       nextView.classList.remove('hidden');
-      if (enterAnimClass) {
-        void nextView.offsetWidth;
-        nextView.classList.add(enterAnimClass);
-        nextView.addEventListener('animationend', () => {
-          nextView.classList.remove('tab-view-enter-right', 'tab-view-enter-left');
-        }, { once: true });
-      }
       const personalFab = document.getElementById('fab-add-personal-expense');
       if (personalFab) {
         personalFab.classList.toggle('hidden', tabId !== 'personal');
