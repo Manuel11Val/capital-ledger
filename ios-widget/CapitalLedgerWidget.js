@@ -415,6 +415,10 @@ function addBankRow(parent, acc, opts = {}) {
     row.setPadding(opts.padV ?? 4, opts.padH ?? 8, opts.padV ?? 4, opts.padH ?? 8);
   }
 
+  if (opts.hideName) {
+    row.addSpacer();
+  }
+
   const iconSize = opts.iconSize || 14;
   const iconBox = row.addStack();
   iconBox.backgroundColor = logoImages[acc.name] ? Color.white() : Color.clear();
@@ -552,8 +556,8 @@ function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen
 
     addMultiColBankGrid(panel, penAccounts, opts.penCols || 2, {
       fontSize: opts.penFontSize || opts.fontSize || 10.5,
-      iconSize: opts.iconSize || 14,
-      iconGap: opts.iconGap ?? 5,
+      iconSize: opts.penIconSize || opts.iconSize || 14,
+      iconGap: opts.penIconGap ?? opts.iconGap ?? 5,
       gapX: opts.gapX ?? 10,
       gapY: opts.gapY ?? 5,
       compact: false,
@@ -1172,7 +1176,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
   w.addSpacer(isTall ? 14 : 8);
 
-  // Panel EUROS (3 columnas solo logo + número grande) + SOLES (2 columnas solo logo + número grande)
+  // Panel EUROS (3 columnas centradas solo logo + número grande) + SOLES (2 columnas centradas más grandes)
   addSplitBanksPanel(w, eurAccounts.slice(0, 12), penAccounts, totalEur, totalPen, {
     eurCols: 3,
     penCols: 2,
@@ -1180,15 +1184,17 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     rowMajor: true,
     radius: 13,
     padV: isTall ? 14 : 10,
-    padH: isTall ? 13 : 11,
+    padH: isTall ? 12 : 10,
     headSize: isTall ? 9 : 8,
     headGap: isTall ? 9 : 6,
-    fontSize: isTall ? 13 : 12,
-    penFontSize: isTall ? 13.5 : 12.5,
-    iconSize: isTall ? 21 : 18,
+    fontSize: isTall ? 14.5 : 13.5,
+    penFontSize: isTall ? 16.5 : 15.5,
+    iconSize: isTall ? 22 : 20,
+    penIconSize: isTall ? 24 : 22,
     iconGap: isTall ? 6 : 5,
-    gapX: isTall ? 10 : 8,
-    gapY: isTall ? 11 : 7.5,
+    penIconGap: 7,
+    gapX: isTall ? 8 : 6,
+    gapY: isTall ? 11 : 8,
     sectionGap: isTall ? 12 : 8,
     compact: true,
   });
