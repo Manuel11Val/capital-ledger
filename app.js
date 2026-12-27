@@ -636,7 +636,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       document.body.append(gate);
 
       const layersSvg = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>';
-      const faceIdSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H5a2 2 0 0 0-2 2v2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M17 21h2a2 2 0 0 0 2-2v-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M9 9v1"/><path d="M15 9v1"/><path d="M12 9v4h-1"/><path d="M9.5 15.5a3.5 3.5 0 0 0 5 0"/></svg>';
+      const faceIdSvg = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.6V6.2C3 4.43 4.43 3 6.2 3h1.4"/><path d="M16.4 3h1.4C19.57 3 21 4.43 21 6.2v1.4"/><path d="M21 16.4v1.4c0 1.77-1.43 3.2-3.2 3.2h-1.4"/><path d="M7.6 21H6.2C4.43 21 3 19.57 3 17.8v-1.4"/><path d="M8.5 8.5v2"/><path d="M15.5 8.5v2"/><path d="M12 8.5v4.15c0 .72-.4 1.1-1.08 1.1h-.42"/><path d="M8.55 16.15c.95 1.05 2.15 1.55 3.45 1.55s2.5-.5 3.45-1.55"/></svg>';
 
       const screen = (subtitle, actionsHtml) => {
         gate.innerHTML =
@@ -696,19 +696,53 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       if (saved) {
         const form = screen(
           'Patrimonio protegido · Face ID',
-          '<button class="auth-gate-primary">' + faceIdSvg + '<span>Desbloquear con Face ID</span></button>' +
+          '<button type="submit" data-unlock class="auth-gate-primary">' + faceIdSvg + '<span data-unlock-label>Desbloquear con Face ID</span></button>' +
           '<button type="button" data-out class="auth-gate-secondary">Usar contraseña</button>'
         );
+        const unlockBtn = form.querySelector('[data-unlock]');
+        const unlockLabel = form.querySelector('[data-unlock-label]');
+        let unlockInFlight = false;
+        let unlockAbort = null;
+
+        const setUnlockBusy = (busy) => {
+          unlockInFlight = busy;
+          if (unlockBtn) {
+            unlockBtn.disabled = busy;
+            unlockBtn.style.opacity = busy ? '0.72' : '';
+            unlockBtn.style.pointerEvents = busy ? 'none' : '';
+          }
+          if (unlockLabel) {
+            unlockLabel.textContent = busy ? 'Verificando Face ID…' : 'Desbloquear con Face ID';
+          }
+        };
+
         const unlock = async () => {
+          if (unlockInFlight) return;
+          setUnlockBusy(true);
           say('');
+          unlockAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          let unlocked = false;
           try {
             const id = Uint8Array.from(atob(saved), c => c.charCodeAt(0));
-            await navigator.credentials.get({ publicKey: { challenge: random(), allowCredentials: [{ type: 'public-key', id }], userVerification: 'required' } });
+            const opts = {
+              publicKey: { challenge: random(), allowCredentials: [{ type: 'public-key', id }], userVerification: 'required' }
+            };
+            if (unlockAbort) opts.signal = unlockAbort.signal;
+            await navigator.credentials.get(opts);
+            unlocked = true;
             enter();
-          } catch (_) { say('Face ID cancelado. Toca para volver a intentarlo.'); }
+          } catch (_) {
+            say('Face ID cancelado. Toca para volver a intentarlo.');
+          } finally {
+            unlockAbort = null;
+            if (!unlocked) {
+              setTimeout(() => setUnlockBusy(false), 380);
+            }
+          }
         };
         form.onsubmit = (e) => { e.preventDefault(); unlock(); };
         form.querySelector('[data-out]').onclick = async () => {
+          try { unlockAbort?.abort(); } catch (_) {}
           try { localStorage.removeItem(FACE_ID_KEY); } catch (_) {}
           await supabaseClient.auth.signOut({ scope: 'local' });
           location.reload();
