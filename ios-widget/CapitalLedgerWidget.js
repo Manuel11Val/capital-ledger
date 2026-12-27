@@ -461,6 +461,20 @@ function addMultiColBankGrid(parent, accounts, cols = 2, opts = {}) {
   const buckets = Array.from({ length: numCols }, () => []);
   if (opts.rowMajor) {
     accounts.forEach((acc, i) => buckets[i % numCols].push(acc));
+  } else if (mode.filter === "es") {
+    addMultiColBankGrid(w, filtered, 3, {
+      hideName: true,
+      fontSize: isXL ? 14 : 12.5,
+      iconSize: isXL ? 20 : 17,
+      iconGap: isXL ? 7 : 6,
+      gapX: isXL ? 12 : 8,
+      gapY: isXL ? 8 : 6,
+      pillBg: true,
+      padV: isXL ? 9 : 7,
+      padH: isXL ? 10 : 8,
+      radius: isXL ? 11 : 9,
+      compact: false,
+    });
   } else {
     const perCol = Math.ceil(accounts.length / numCols);
     for (let c = 0; c < numCols; c++) {
@@ -535,7 +549,21 @@ function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen
     if (eurAccounts.length > 0) {
       if (opts.flexSplit) {
         panel.addSpacer();
-      } else {
+      } else if (mode.filter === "es") {
+    addMultiColBankGrid(w, filtered, 3, {
+      hideName: true,
+      fontSize: isXL ? 14 : 12.5,
+      iconSize: isXL ? 20 : 17,
+      iconGap: isXL ? 7 : 6,
+      gapX: isXL ? 12 : 8,
+      gapY: isXL ? 8 : 6,
+      pillBg: true,
+      padV: isXL ? 9 : 7,
+      padH: isXL ? 10 : 8,
+      radius: isXL ? 11 : 9,
+      compact: false,
+    });
+  } else {
         panel.addSpacer(opts.sectionGap ?? 8);
       }
       addHairline(panel);
@@ -627,10 +655,26 @@ function buildBanksWidget(w, data, cached, family, mode) {
 
     w.addSpacer(8);
 
-    filtered.slice(0, 4).forEach((acc, i) => {
-      if (i > 0) w.addSpacer(5);
-      addBankRow(w, acc, { fontSize: 10.5, iconSize: 14, compact: true });
-    });
+    if (mode.filter === "es") {
+      addMultiColBankGrid(w, filtered.slice(0, 8), 2, {
+        hideName: true,
+        compact: true,
+        fontSize: 10.5,
+        iconSize: 14,
+        iconGap: 4,
+        gapX: 5,
+        gapY: 4,
+        pillBg: true,
+        padV: 3.5,
+        padH: 4,
+        radius: 7,
+      });
+    } else {
+      filtered.slice(0, 4).forEach((acc, i) => {
+        if (i > 0) w.addSpacer(5);
+        addBankRow(w, acc, { fontSize: 10.5, iconSize: 14, compact: true });
+      });
+    }
 
     w.addSpacer();
 
@@ -708,6 +752,22 @@ function buildBanksWidget(w, data, cached, family, mode) {
       return w;
     }
 
+    if (mode.filter === "es") {
+      addMultiColBankGrid(w, filtered.slice(0, 12), 3, {
+        hideName: true,
+        fontSize: 11.5,
+        iconSize: 15,
+        iconGap: 5,
+        gapX: 6,
+        gapY: 5,
+        pillBg: true,
+        padV: 4.5,
+        padH: 6,
+        radius: 8,
+      });
+      return w;
+    }
+
     addTwoColBankGrid(w, filtered.slice(0, 8), {
       fontSize: 10.5,
       iconSize: 14,
@@ -751,6 +811,20 @@ function buildBanksWidget(w, data, cached, family, mode) {
       gapX: isXL ? 16 : 10,
       gapY: isXL ? 8 : 6,
       sectionGap: isXL ? 10 : 8,
+      compact: false,
+    });
+  } else if (mode.filter === "es") {
+    addMultiColBankGrid(w, filtered, 3, {
+      hideName: true,
+      fontSize: isXL ? 14 : 12.5,
+      iconSize: isXL ? 20 : 17,
+      iconGap: isXL ? 7 : 6,
+      gapX: isXL ? 12 : 8,
+      gapY: isXL ? 8 : 6,
+      pillBg: true,
+      padV: isXL ? 9 : 7,
+      padH: isXL ? 10 : 8,
+      radius: isXL ? 11 : 9,
       compact: false,
     });
   } else {
