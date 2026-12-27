@@ -655,9 +655,10 @@ function buildBanksWidget(w, data, cached, family, mode) {
 
     w.addSpacer(8);
 
-    if (mode.filter === "es") {
+    if (mode.filter !== "pe") {
       addMultiColBankGrid(w, filtered.slice(0, 8), 2, {
         hideName: true,
+        rowMajor: true,
         compact: true,
         fontSize: 10.5,
         iconSize: 14,
@@ -752,30 +753,18 @@ function buildBanksWidget(w, data, cached, family, mode) {
       return w;
     }
 
-    if (mode.filter === "es") {
-      addMultiColBankGrid(w, filtered.slice(0, 12), 3, {
-        hideName: true,
-        fontSize: 11.5,
-        iconSize: 15,
-        iconGap: 5,
-        gapX: 6,
-        gapY: 5,
-        pillBg: true,
-        padV: 4.5,
-        padH: 6,
-        radius: 8,
-      });
-      return w;
-    }
-
-    addTwoColBankGrid(w, filtered.slice(0, 8), {
-      fontSize: 10.5,
-      iconSize: 14,
-      gapX: 8,
+    addMultiColBankGrid(w, filtered.slice(0, 12), 3, {
+      hideName: true,
+      rowMajor: true,
+      compact: true,
+      fontSize: 11.5,
+      iconSize: 16,
+      iconGap: 5,
+      gapX: 6,
       gapY: 5,
       pillBg: true,
-      padV: 4,
-      padH: 7,
+      padV: 4.5,
+      padH: 6,
       radius: 8,
     });
     return w;
@@ -802,16 +791,25 @@ function buildBanksWidget(w, data, cached, family, mode) {
 
   if (mode.filter === "all") {
     addSplitBanksPanel(w, eurAccounts, penAccounts, totalEur, totalPen, {
+      eurCols: 3,
+      penCols: 2,
+      hideName: true,
+      rowMajor: true,
       radius: isXL ? 14 : 12,
-      padV: isXL ? 12 : 10,
+      padV: isXL ? 14 : 11,
       padH: isXL ? 14 : 11,
-      headSize: isXL ? 9 : 8.5,
-      fontSize: isXL ? 12.5 : 11,
-      iconSize: isXL ? 16 : 14,
-      gapX: isXL ? 16 : 10,
-      gapY: isXL ? 8 : 6,
-      sectionGap: isXL ? 10 : 8,
-      compact: false,
+      headSize: isXL ? 9.5 : 8.5,
+      headGap: isXL ? 10 : 7,
+      fontSize: isXL ? 15 : 13.5,
+      penFontSize: isXL ? 17 : 15.5,
+      iconSize: isXL ? 22 : 19,
+      penIconSize: isXL ? 24 : 21,
+      iconGap: isXL ? 7 : 5,
+      penIconGap: 7,
+      gapX: isXL ? 12 : 7,
+      gapY: isXL ? 10 : 8,
+      sectionGap: isXL ? 12 : 9,
+      compact: true,
     });
   } else if (mode.filter === "es") {
     addMultiColBankGrid(w, filtered, 3, {
