@@ -9988,17 +9988,33 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       }).catch(() => {});
     }
 
-    // Handle Enable Banking callback query params (?bank_connected=... / ?bank_error=...)
+    // Handle Enable Banking callback & widget deep-link query params (?tab=...&quick=...)
     try {
       const params = new URLSearchParams(window.location.search);
+      const targetTab = params.get('tab');
+      const quickAction = params.get('quick');
       const connected = params.get('bank_connected');
       const bankAccounts = params.get('bank_accounts');
       const bankError = params.get('bank_error');
       const bankErrorDesc = params.get('bank_error_description');
-      if (!connected && !bankError) return;
+      if (!connected && !bankError && !targetTab && !quickAction) return;
 
       const cleanUrl = `${window.location.origin}${window.location.pathname}${window.location.hash || ''}`;
       window.history.replaceState({}, document.title, cleanUrl);
+
+      if (targetTab && ['airtm', 'personal', 'prestamos'].includes(targetTab)) {
+        setTimeout(() => {
+          try { window.switchTab(targetTab); } catch (_) {}
+          if (quickAction === 'expense') {
+            setTimeout(() => {
+              try {
+                if (typeof window.openAddExpenseModal === 'function') window.openAddExpenseModal();
+                else openModal('modal-add-expense');
+              } catch (_) {}
+            }, 180);
+          }
+        }, 250);
+      }
 
       if (connected) {
         setTimeout(() => {
