@@ -427,52 +427,62 @@ function addBankRow(parent, acc, opts = {}) {
 
   row.addSpacer(opts.iconGap ?? 5);
 
-  const name = row.addText(String(acc.name || ""));
-  name.font = Font.semiboldSystemFont(opts.fontSize || 11);
-  name.textColor = new Color("#E5E9F2");
-  name.lineLimit = 1;
-  name.minimumScaleFactor = 0.72;
-
-  row.addSpacer(4);
-  row.addSpacer();
+  if (!opts.hideName) {
+    const name = row.addText(String(acc.name || ""));
+    name.font = Font.semiboldSystemFont(opts.fontSize || 11);
+    name.textColor = new Color("#E5E9F2");
+    name.lineLimit = 1;
+    name.minimumScaleFactor = 0.72;
+    row.addSpacer(4);
+    row.addSpacer();
+  }
 
   const val = row.addText(formatAccountAmt(acc, !!opts.compact));
   val.font = Font.boldRoundedSystemFont(opts.fontSize || 11);
   val.textColor = acc.currency === "PEN" ? new Color("#FFD180") : Color.white();
   val.lineLimit = 1;
   val.minimumScaleFactor = 0.72;
+  if (opts.hideName) {
+    row.addSpacer();
+  }
 
   return row;
 }
 
-function addTwoColBankGrid(parent, accounts, opts = {}) {
+function addMultiColBankGrid(parent, accounts, cols = 2, opts = {}) {
+  const numCols = Math.max(1, Math.min(cols, accounts.length || 1));
   const gapX = opts.gapX ?? 10;
   const gapY = opts.gapY ?? 5;
-  const half = Math.ceil(accounts.length / 2);
-  const leftItems = accounts.slice(0, half);
-  const rightItems = accounts.slice(half);
+
+  const buckets = Array.from({ length: numCols }, () => []);
+  if (opts.rowMajor) {
+    accounts.forEach((acc, i) => buckets[i % numCols].push(acc));
+  } else {
+    const perCol = Math.ceil(accounts.length / numCols);
+    for (let c = 0; c < numCols; c++) {
+      buckets[c] = accounts.slice(c * perCol, (c + 1) * perCol);
+    }
+  }
 
   const grid = parent.addStack();
   grid.layoutHorizontally();
   grid.topAlignContent();
 
-  const c1 = grid.addStack();
-  c1.layoutVertically();
-  leftItems.forEach((acc, i) => {
-    if (i > 0) c1.addSpacer(gapY);
-    addBankRow(c1, acc, opts);
+  buckets.forEach((items, colIdx) => {
+    if (colIdx > 0) grid.addSpacer(gapX);
+    const col = grid.addStack();
+    col.layoutVertically();
+    items.forEach((acc, i) => {
+      if (i > 0) col.addSpacer(gapY);
+      addBankRow(col, acc, opts);
+    });
   });
 
-  if (rightItems.length > 0) {
-    grid.addSpacer(gapX);
-    const c2 = grid.addStack();
-    c2.layoutVertically();
-    rightItems.forEach((acc, i) => {
-      if (i > 0) c2.addSpacer(gapY);
-      addBankRow(c2, acc, opts);
-    });
-  }
   return grid;
+}
+
+function addTwoColBankGrid(parent, accounts, opts = {}) {
+  return addMultiColBankGrid(parent, accounts, 2, opts);
 }
 
 function addHairline(parent) {
@@ -505,13 +515,15 @@ function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen
 
     panel.addSpacer(opts.headGap ?? 6);
 
-    addTwoColBankGrid(panel, eurAccounts, {
+    addMultiColBankGrid(panel, eurAccounts, opts.eurCols || 2, {
       fontSize: opts.fontSize || 10.5,
       iconSize: opts.iconSize || 14,
       iconGap: opts.iconGap ?? 5,
       gapX: opts.gapX ?? 10,
       gapY: opts.gapY ?? 5,
       compact: opts.compact !== false,
+      hideName: !!opts.hideName,
+      rowMajor: !!opts.rowMajor,
     });
   }
 
@@ -538,13 +550,15 @@ function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen
 
     panel.addSpacer(opts.headGap ?? 6);
 
-    addTwoColBankGrid(panel, penAccounts, {
-      fontSize: opts.fontSize || 10.5,
+    addMultiColBankGrid(panel, penAccounts, opts.penCols || 2, {
+      fontSize: opts.penFontSize || opts.fontSize || 10.5,
       iconSize: opts.iconSize || 14,
       iconGap: opts.iconGap ?? 5,
       gapX: opts.gapX ?? 10,
       gapY: opts.gapY ?? 5,
       compact: false,
+      hideName: !!opts.hideName,
+      rowMajor: !!opts.rowMajor,
     });
   }
 
@@ -1158,20 +1172,25 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
   w.addSpacer(isTall ? 14 : 8);
 
-  // Panel EUROS + SOLES con logos reales
+  // Panel EUROS (3 columnas solo logo + número grande) + SOLES (2 columnas solo logo + número grande)
   addSplitBanksPanel(w, eurAccounts.slice(0, 12), penAccounts, totalEur, totalPen, {
+    eurCols: 3,
+    penCols: 2,
+    hideName: true,
+    rowMajor: true,
     radius: 13,
-    padV: isTall ? 14 : 9,
+    padV: isTall ? 14 : 10,
     padH: isTall ? 13 : 11,
     headSize: isTall ? 9 : 8,
-    headGap: isTall ? 8 : 5,
-    fontSize: isTall ? 11.5 : 10.5,
-    iconSize: isTall ? 20 : 17,
-    iconGap: isTall ? 7 : 6,
-    gapX: isTall ? 12 : 10,
-    gapY: isTall ? 9.5 : 5,
-    sectionGap: isTall ? 11 : 7,
-    compact: !isTall,
+    headGap: isTall ? 9 : 6,
+    fontSize: isTall ? 13 : 12,
+    penFontSize: isTall ? 13.5 : 12.5,
+    iconSize: isTall ? 21 : 18,
+    iconGap: isTall ? 6 : 5,
+    gapX: isTall ? 10 : 8,
+    gapY: isTall ? 11 : 7.5,
+    sectionGap: isTall ? 12 : 8,
+    compact: true,
   });
 
   if (isTall) {
