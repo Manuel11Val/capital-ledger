@@ -635,6 +635,7 @@ function buildBanksWidget(w, data, cached, family, mode) {
     w.setPadding(13, 15, 13, 15);
     const head = w.addStack();
     head.centerAlignContent();
+    head.setPadding(0, 8, 0, 8);
     const dot = head.addText("● ");
     dot.font = Font.systemFont(8.5);
     dot.textColor = statusColor;
@@ -705,6 +706,7 @@ function buildBanksWidget(w, data, cached, family, mode) {
 
   const head = w.addStack();
   head.centerAlignContent();
+  head.setPadding(0, 10, 0, 10);
   const dot = head.addText("● ");
   dot.font = Font.systemFont(9.5);
   dot.textColor = statusColor;
@@ -880,6 +882,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     const top = w.addStack();
     top.centerAlignContent();
+    top.setPadding(0, 5, 0, 5);
     const dot = top.addText("● ");
     dot.font = Font.systemFont(8.5);
     dot.textColor = statusColor;
@@ -951,6 +954,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     const head = leftCol.addStack();
     head.centerAlignContent();
+    head.addSpacer();
     const dot = head.addText("● ");
     dot.font = Font.systemFont(8.5);
     dot.textColor = statusColor;
@@ -964,6 +968,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     tTxt.font = Font.mediumMonospacedSystemFont(9);
     tTxt.textColor = new Color("#6E7687");
     tTxt.lineLimit = 1;
+    head.addSpacer();
 
     leftCol.addSpacer();
 
@@ -1032,6 +1037,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     const head = leftCol.addStack();
     head.centerAlignContent();
+    head.addSpacer();
     const dot = head.addText("● ");
     dot.font = Font.systemFont(9.5);
     dot.textColor = statusColor;
@@ -1043,6 +1049,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     const tTxt = head.addText(timeStr);
     tTxt.font = Font.mediumMonospacedSystemFont(9.5);
     tTxt.textColor = new Color("#6E7687");
+    head.addSpacer();
 
     leftCol.addSpacer();
 
@@ -1123,6 +1130,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
   const head = w.addStack();
   head.centerAlignContent();
+  head.setPadding(0, 10, 0, 10);
   const dot = head.addText("● ");
   dot.font = Font.systemFont(9);
   dot.textColor = statusColor;
