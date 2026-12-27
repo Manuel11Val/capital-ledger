@@ -192,10 +192,10 @@ function getWidgetMode(overrideConfig) {
   if (p === "alto" || p === "tall" || p === "full" || p === "xl") {
     return { type: "capital", tall: true };
   }
-  if (p === "es" || p === "eur" || p === "euro" || p === "espana" || p === "bancos es" || p === "banco espana") {
+  if (p === "es" || p.includes("eur") || p.includes("espana")) {
     return { type: "banks", filter: "es", title: "BANCOS ESPAÑA" };
   }
-  if (p === "pe" || p === "pen" || p === "peru" || p === "soles" || p === "bancos pe" || p === "banco peru") {
+  if (p === "pe" || p.includes("pen") || p.includes("peru") || p.includes("sol")) {
     return { type: "banks", filter: "pe", title: "BANCOS PERÚ" };
   }
   if (p.includes("banco") || p.includes("bank") || p === "todos" || p === "all") {
