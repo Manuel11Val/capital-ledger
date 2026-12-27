@@ -342,16 +342,18 @@ function addHeroWithSparklineBehind(parent, data, profit, isPos, opts = {}) {
 
   box.addSpacer(4);
 
-  // Smaller, sleeker Profit pill
+  // Smaller, high-contrast Profit pill floating cleanly over the sparkline
   const pillRow = box.addStack();
   pillRow.addSpacer();
   const pill = pillRow.addStack();
-  pill.backgroundColor = new Color(profitHex, 0.18);
-  pill.cornerRadius = 8;
-  pill.setPadding(2.5, 8, 2.5, 8);
+  pill.backgroundColor = new Color("#111624", 0.94);
+  pill.borderColor = new Color(profitHex, 0.55);
+  pill.borderWidth = 1;
+  pill.cornerRadius = 9;
+  pill.setPadding(3, 9, 3, 9);
   const pTxt = pill.addText(`Hoy ${formatEUR(profit, true)}`);
   pTxt.font = Font.boldSystemFont(opts.pillSize || 9.5);
-  pTxt.textColor = profitColor;
+  pTxt.textColor = isPos ? new Color("#34E065") : new Color("#FF645C");
   pTxt.lineLimit = 1;
   pillRow.addSpacer();
 
