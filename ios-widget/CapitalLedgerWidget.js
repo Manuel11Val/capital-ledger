@@ -157,7 +157,7 @@ function formatEUR(val, showSign = false) {
 }
 
 function formatAccountAmt(acc, compact = false) {
-  const dec = compact && Number(acc.amount || 0) >= 1000 ? 0 : 2;
+  const dec = 2;
   if (acc.currency === "PEN") {
     return `S/. ${formatNum(acc.amount, dec)}`;
   }
@@ -445,7 +445,7 @@ function addBankRow(parent, acc, opts = {}) {
   val.font = Font.boldRoundedSystemFont(opts.fontSize || 11);
   val.textColor = acc.currency === "PEN" ? new Color("#FFD180") : Color.white();
   val.lineLimit = 1;
-  val.minimumScaleFactor = 0.72;
+  val.minimumScaleFactor = opts.minScale ?? 0.72;
   if (opts.hideName) {
     row.addSpacer();
   }
@@ -453,10 +453,54 @@ function addBankRow(parent, acc, opts = {}) {
   return row;
 }
 
+function addFillerPill(parent, text, opts = {}) {
+  const pill = parent.addStack();
+  pill.centerAlignContent();
+  pill.backgroundColor = new Color("#FFFFFF", 0.03);
+  pill.cornerRadius = opts.radius || 8;
+  pill.setPadding(opts.padV ?? 4.5, opts.padH ?? 6, opts.padV ?? 4.5, opts.padH ?? 6);
+  const iconSize = opts.iconSize || 16;
+  const spacerBox = pill.addStack();
+  spacerBox.size = new Size(0, iconSize);
+  pill.addSpacer();
+  const t = pill.addText(text);
+  t.font = Font.mediumMonospacedSystemFont(Math.max(9, (opts.fontSize || 10.5) - 1));
+  t.textColor = opts.fillerColor || new Color("#8E95A5");
+  t.lineLimit = 1;
+  t.minimumScaleFactor = 0.85;
+  pill.addSpacer();
+  return pill;
+}
+
 function addMultiColBankGrid(parent, accounts, cols = 2, opts = {}) {
   const numCols = Math.max(1, Math.min(cols, accounts.length || 1));
   const gapX = opts.gapX ?? 10;
   const gapY = opts.gapY ?? 5;
+
+  if (opts.rowMajor && opts.pillBg) {
+    const grid = parent.addStack();
+    grid.layoutVertically();
+    const totalRows = Math.ceil(accounts.length / numCols);
+    for (let r = 0; r < totalRows; r++) {
+      if (r > 0) grid.addSpacer(gapY);
+      const rowStack = grid.addStack();
+      rowStack.layoutHorizontally();
+      rowStack.centerAlignContent();
+      for (let c = 0; c < numCols; c++) {
+        if (c > 0) rowStack.addSpacer(gapX);
+        const idx = r * numCols + c;
+        if (idx < accounts.length) {
+          addBankRow(rowStack, accounts[idx], opts);
+        } else if (opts.fillerText && idx === accounts.length) {
+          addFillerPill(rowStack, opts.fillerText, opts);
+        } else {
+          const empty = rowStack.addStack();
+          empty.addSpacer();
+        }
+      }
+    }
+    return grid;
+  }
 
   const buckets = Array.from({ length: numCols }, () => []);
   if (opts.rowMajor) {
@@ -772,8 +816,9 @@ function buildBanksWidget(w, data, cached, family, mode) {
     addMultiColBankGrid(w, filtered.slice(0, 12), 3, {
       hideName: true,
       rowMajor: true,
-      compact: true,
-      fontSize: 11.5,
+      compact: false,
+      fontSize: 10.5,
+      minScale: 0.95,
       iconSize: 16,
       iconGap: 5,
       gapX: 6,
@@ -782,6 +827,7 @@ function buildBanksWidget(w, data, cached, family, mode) {
       padV: 4.5,
       padH: 6,
       radius: 8,
+      fillerText: `🕒 ${timeStr}`,
     });
     return w;
   }
