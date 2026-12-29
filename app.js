@@ -9896,7 +9896,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) return false;
       if (document.body.classList.contains('any-modal-open') || document.body.classList.contains('dialog-modal-open')) return false;
       if (document.documentElement.classList.contains('auth-gate-pending')) return false;
-      if (target && target.closest && target.closest('.table-scroll, [role="dialog"], dialog, input, textarea, select')) return false;
+      if (target && target.closest && target.closest('.table-scroll, #cycle-carousel-track, #wallet-v6-legend, [role="dialog"], dialog, input, textarea, select')) return false;
       return true;
     };
 
@@ -9941,6 +9941,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           pulling = false;
           return;
         }
+        if (dy < 4) return;
         lockedDrag = true;
       }
 
@@ -10085,8 +10086,6 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
   };
   let activeIndex = 0;
   let scrollRaf = null;
-  let swipeStartIndex = null;
-  let swipeSettleTimer = null;
 
   const fmt = (v) =>
     typeof formatEUR === 'function'
@@ -10571,40 +10570,12 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     track.insertAdjacentElement('afterend', dots);
 
     track.addEventListener(
-      'touchstart',
-      (ev) => {
-        if (ev.target && ev.target.closest && ev.target.closest('#wallet-v6-legend')) return;
-        const w = track.clientWidth || 1;
-        swipeStartIndex = Math.max(0, Math.min(SLIDE_META.length - 1, Math.round(track.scrollLeft / w)));
-        if (swipeSettleTimer) {
-          clearTimeout(swipeSettleTimer);
-          swipeSettleTimer = null;
-        }
-      },
-      { passive: true }
-    );
-
-    track.addEventListener(
       'scroll',
       () => {
-        const w = track.clientWidth || 1;
-        if (swipeStartIndex !== null) {
-          const minLeft = Math.max(0, swipeStartIndex - 1) * w;
-          const maxLeft = Math.min(SLIDE_META.length - 1, swipeStartIndex + 1) * w;
-          if (track.scrollLeft > maxLeft + 2) {
-            track.scrollLeft = maxLeft;
-          } else if (track.scrollLeft < minLeft - 2) {
-            track.scrollLeft = minLeft;
-          }
-          if (swipeSettleTimer) clearTimeout(swipeSettleTimer);
-          swipeSettleTimer = setTimeout(() => {
-            swipeStartIndex = null;
-            swipeSettleTimer = null;
-          }, 160);
-        }
         if (scrollRaf) cancelAnimationFrame(scrollRaf);
         scrollRaf = requestAnimationFrame(() => {
-          const idx = Math.round(track.scrollLeft / w);
+          const w = track.clientWidth || 1;
+          const idx = Math.max(0, Math.min(SLIDE_META.length - 1, Math.round(track.scrollLeft / w)));
           if (idx !== activeIndex) updateHeaderAndDots(idx);
         });
       },
