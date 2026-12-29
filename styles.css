@@ -6542,6 +6542,106 @@ html body #app-shell :is(#view-personal, #view-prestamos) :is(.font-bold, h1, h2
   }
 }
 
+/* =========================================================
+   HERO CAPITAL CARD (ARQUEOS) — PROPORTION & DENSITY POLISH
+   ========================================================= */
+@media (min-width: 680px) {
+  /* Compact overall hero padding so bank cards peek cleanly into the first screen */
+  html body #app-shell #hero-capital-card {
+    padding: 18px 22px 16px !important;
+  }
+
+  /* Minimal borderless ghost camera button (no chunky blue pill border, no text label) */
+  html body #app-shell #hero-capital-card #btn-snapshot-trigger {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--v24-muted, #8e9bb0) !important;
+    opacity: 0.62 !important;
+    border-radius: 999px !important;
+    transition: opacity 0.18s ease, background-color 0.18s ease, color 0.18s ease, transform 0.15s ease !important;
+  }
+  html body #app-shell #hero-capital-card #btn-snapshot-trigger:hover {
+    opacity: 1 !important;
+    background: rgba(120, 140, 172, 0.14) !important;
+    color: var(--v24-ink, #f8fafc) !important;
+  }
+  html body #app-shell #hero-capital-card #btn-snapshot-trigger:active {
+    transform: scale(0.92) !important;
+  }
+  html body #app-shell #hero-capital-card #snapshot-btn-label {
+    display: none !important;
+  }
+  html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > div:first-child {
+    padding-right: 44px !important;
+    min-height: 24px !important;
+  }
+
+  /* Bring hero number, badges, and sparkline together as one tight, proportional unit */
+  html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row {
+    padding-bottom: 0 !important;
+  }
+  html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child {
+    gap: 4px !important;
+  }
+  html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .flex.flex-wrap.items-baseline {
+    padding-top: 2px !important;
+    padding-bottom: 0 !important;
+    gap: 4px !important;
+  }
+  html body #app-shell #hero-capital-card #stat-airtm-capital-total {
+    font-size: clamp(44px, 4.8vw, 60px) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.04em !important;
+    line-height: 1.02 !important;
+  }
+  html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .pt-1.flex.flex-wrap {
+    padding-top: 4px !important;
+    gap: 6px !important;
+  }
+  html body #app-shell #hero-capital-card :is(#airtm-mother-badge, #airtm-status-badge, #airtm-fijos-alert-badge) {
+    font-size: 10.5px !important;
+    padding: 3px 9px !important;
+    line-height: 1.2 !important;
+  }
+
+  /* Pull sparkline closer to the number & badges */
+  html body #app-shell #hero-capital-card .hero-sparkline-backdrop {
+    height: clamp(68px, 6.8vw, 84px) !important;
+    margin: -2px auto 0 !important;
+    width: 98% !important;
+  }
+  html body #app-shell #hero-capital-card > .relative.z-10.mt-5.sm\:mt-6 {
+    margin-top: 2px !important;
+  }
+
+  /* 7-column metrics row: single-line crisp numbers so CAP. MADRE never wraps "S/." */
+  html body #app-shell #hero-capital-card #hero-metrics-grid {
+    margin-top: 10px !important;
+    gap: 8px !important;
+  }
+  html body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile {
+    padding: 10px 8px !important;
+    border-radius: 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+  }
+  html body #app-shell #hero-capital-card #hero-metrics-grid .stat-metric-number {
+    font-size: clamp(12.5px, 1.22vw, 17px) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    line-height: 1.2 !important;
+  }
+}
+
 
 
 
