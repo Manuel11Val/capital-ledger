@@ -6527,23 +6527,46 @@ html body #app-shell :is(#view-personal, #view-prestamos) :is(.font-bold, h1, h2
   }
 }
 
-/* iPad Landscape & Portrait (680px–1023px): Clean proportions, zero crushed columns */
-@media (min-width: 768px) and (max-width: 959px) {
+/* iPad Landscape, Portrait & Split View (680px–1179px): Full-width right column, zero empty half */
+@media (min-width: 768px) and (max-width: 1179px) {
   #view-personal .rev-slide-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
     gap: 14px;
     align-items: stretch;
   }
 }
-@media (min-width: 680px) and (max-width: 1023px) {
+@media (min-width: 680px) and (max-width: 1179px) {
+  #view-personal #cycle-slide-distribution #wallet-v6-map {
+    display: none !important;
+  }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution > .flex {
-    grid-template-columns: 176px minmax(0, 1fr) !important;
-    gap: 18px !important;
+    display: grid !important;
+    grid-template-columns: 184px minmax(0, 1fr) !important;
+    gap: 22px !important;
+    align-items: center !important;
+    width: 100% !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-shell {
-    width: 158px !important;
-    height: 158px !important;
+    width: 176px !important;
+    height: 176px !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution > .flex > .flex-1.w-full {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 11px !important;
+    width: 100% !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution > .flex > .flex-1.w-full > :first-child {
+    width: 100% !important;
+    justify-content: space-between !important;
+    align-items: flex-end !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .grid.grid-cols-3 {
+    width: 100% !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
   }
   html body #app-shell #view-prestamos #debtors-directory-card {
     margin-bottom: 4px;
