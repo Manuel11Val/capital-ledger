@@ -6719,7 +6719,12 @@ html.dark #view-personal .personal-expense-item .w-9.h-9 {
     box-shadow: none !important;
   }
 
-  /* Panel 1 (Distribution): giant 232px centerpiece ring + clean cycle row + 3 free cards */
+  /* Hide mobile-only #wallet-v6-map on desktop so it NEVER steals empty height below Panel 1 */
+  #view-personal #cycle-slide-distribution #wallet-v6-map {
+    display: none !important;
+  }
+
+  /* Panel 1 (Distribution): giant 236px centerpiece ring + full-width cycle row + bigger, flush 3 KPI cards */
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution > .flex {
     display: flex !important;
     flex-direction: column !important;
@@ -6727,14 +6732,21 @@ html.dark #view-personal .personal-expense-item .w-9.h-9 {
     align-items: stretch !important;
     height: 100% !important;
     justify-content: space-between !important;
+    width: 100% !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution > .flex > .flex:first-child {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-shell {
-    width: 232px !important;
-    height: 232px !important;
-    margin: 2px auto 0 !important;
+    width: 236px !important;
+    height: 236px !important;
+    margin: 0 auto !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution #personal-disp-eur {
-    font-size: 32px !important;
+    font-size: 33px !important;
     line-height: 1.04 !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-center-label {
@@ -6747,23 +6759,34 @@ html.dark #view-personal .personal-expense-item .w-9.h-9 {
     display: none !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution > .flex > .flex-1.w-full {
+    flex: 0 0 auto !important;
+    width: 100% !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 12px !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .grid.grid-cols-3 {
-    gap: 8px !important;
+    width: 100% !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
     margin-top: 0 !important;
+    padding-top: 0 !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .grid.grid-cols-3 > div {
-    padding: 10px 10px !important;
-    border-radius: 14px !important;
+    padding: 13px 13px !important;
+    min-height: 82px !important;
+    border-radius: 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .grid.grid-cols-3 > div p {
-    font-size: 14px !important;
+    font-size: 16.5px !important;
+    font-weight: 700 !important;
+    margin-top: 4px !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .grid.grid-cols-3 > div > span:last-child {
-    font-size: 9px !important;
+    font-size: 10px !important;
     white-space: nowrap !important;
   }
 
