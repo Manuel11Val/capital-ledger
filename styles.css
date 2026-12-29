@@ -5759,10 +5759,6 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
 #view-personal #cycle-slide-distribution #wallet-v6-map {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-}
-#view-personal #cycle-slide-distribution #wallet-v6-footer {
-  margin-top: auto !important;
 }
 @media (max-width: 679px) {
   #view-personal #cycle-carousel-track {
@@ -6557,26 +6553,29 @@ html body #app-shell :is(#view-personal, #view-prestamos) :is(.font-bold, h1, h2
     align-items: stretch;
   }
 }
+/* Tablet / iPad / Split View (680px–1179px): Clean 2-col Slide 0 (ring + full-width stack), zero empty half */
 @media (min-width: 680px) and (max-width: 1179px) {
   #view-personal #cycle-slide-distribution #wallet-v6-map {
     display: none !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution > .flex {
     display: grid !important;
-    grid-template-columns: 184px minmax(0, 1fr) !important;
+    grid-template-columns: 188px minmax(0, 1fr) !important;
     gap: 22px !important;
     align-items: center !important;
     width: 100% !important;
+    flex: 1 1 auto !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-shell {
-    width: 176px !important;
-    height: 176px !important;
+    width: 180px !important;
+    height: 180px !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution > .flex > .flex-1.w-full {
     display: flex !important;
     flex-direction: column !important;
     align-items: stretch !important;
-    gap: 11px !important;
+    justify-content: center !important;
+    gap: 12px !important;
     width: 100% !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution > .flex > .flex-1.w-full > :first-child {
@@ -6588,6 +6587,11 @@ html body #app-shell :is(#view-personal, #view-prestamos) :is(.font-bold, h1, h2
     width: 100% !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 10px !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .hidden.sm\:block.rounded-2xl {
+    width: 100% !important;
   }
   html body #app-shell #view-prestamos #debtors-directory-card {
     margin-bottom: 4px;

@@ -10634,6 +10634,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       },
       { passive: true }
     );
+    window.addEventListener('resize', () => updateHeaderAndDots(activeIndex), { passive: true });
   }
 
   function renderAll(cycleHint) {
