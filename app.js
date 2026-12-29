@@ -6886,8 +6886,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
       const width = 640;
       const height = 160;
-      const topPad = 36;
-      const bottomPad = 20;
+      const topPad = 16;
+      const bottomPad = 14;
       const leftPad = 14;
       const rightPad = 20;
       const usableW = width - leftPad - rightPad;
@@ -6956,212 +6956,6 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         rangeLabel.innerText = points.length > 2 ? `Evolución últimos ${points.length} cierres` : '';
       }
     };
-
-    // 4. Desktop-Only Category Donut & Distribution Analytics Chart
-    const CATEGORY_PALETTE = {
-      'Hogar': '#5856D6',
-      'Supermercado': '#34C759',
-      'Comida y Ocio': '#FF9500',
-      'Transporte': '#007AFF',
-      'Salud y Deporte': '#FF2D55',
-      'Compras y Otros': '#AF52DE',
-      'Sin categoría': '#8E8E93'
-    };
-
-    function renderDesktopCategoryAnalytics(cyc, groups, fixedByCat, budgets) {
-      const panel = document.getElementById('personal-desktop-analytics-panel');
-      const donutSvg = document.getElementById('personal-desktop-donut-svg');
-      const barsHost = document.getElementById('personal-desktop-bars-host');
-      const centerLabel = document.getElementById('desktop-donut-center-label');
-      const centerVal = document.getElementById('desktop-donut-center-value');
-      const centerSub = document.getElementById('desktop-donut-center-sub');
-      const topInsight = document.getElementById('desktop-analytics-top-insight');
-      if (!panel || !donutSvg || !barsHost || panel.offsetParent === null) return;
-
-      const allCats = new Set([...groups.keys(), ...fixedByCat.keys(), ...Object.keys(budgets)]);
-      const items = [];
-      let totalConsumed = 0;
-
-      allCats.forEach(name => {
-        const spent = Number(groups.get(name)?.total || 0);
-        const committed = Number(fixedByCat.get(name) || 0);
-        const consumed = spent + committed;
-        const limit = Math.max(0, Number(budgets[name] || 0));
-        if (consumed > 0 || limit > 0) {
-          items.push({
-            name,
-            spent,
-            committed,
-            consumed,
-            limit,
-            color: CATEGORY_PALETTE[name] || '#0A84FF'
-          });
-          totalConsumed += consumed;
-        }
-      });
-
-      items.sort((a, b) => b.consumed - a.consumed || b.limit - a.limit);
-
-      if (items.length === 0 || totalConsumed <= 0) {
-        donutSvg.innerHTML = `<circle cx="60" cy="60" r="46" fill="none" stroke="rgba(142,142,147,0.18)" stroke-width="12" />`;
-        if (centerLabel) centerLabel.textContent = 'Sin gastos';
-        if (centerVal) centerVal.textContent = '€0,00';
-        if (centerSub) centerSub.textContent = '0%';
-        barsHost.innerHTML = `<p class="col-span-2 text-xs text-apple-gray-400 py-4 text-center">Registra gastos en el ciclo para visualizar la distribución analítica.</p>`;
-        return;
-      }
-
-      const radius = 46;
-      const circumference = 2 * Math.PI * radius;
-      let accumulatedPct = 0;
-
-      const resetCenter = () => {
-        if (centerLabel) centerLabel.textContent = 'Total Ciclo';
-        if (centerVal) centerVal.textContent = formatEUR(totalConsumed);
-        if (centerSub) centerSub.textContent = `${items.length} cat.`;
-      };
-      resetCenter();
-
-      const topCat = items[0];
-      const topShare = totalConsumed > 0 ? Math.round((topCat.consumed / totalConsumed) * 100) : 0;
-      if (topInsight) {
-        topInsight.innerHTML = `Mayor peso: <strong class="text-apple-gray-900 dark:text-white">${escapeHTML(topCat.name)}</strong> concentra el <strong class="text-apple-blue">${topShare}%</strong> (${formatEUR(topCat.consumed)}) del ciclo.`;
-      }
-
-      // Build SVG Donut Segments
-      let svgContent = `<circle cx="60" cy="60" r="${radius}" fill="none" stroke="rgba(142,142,147,0.14)" stroke-width="13" />`;
-      items.forEach((item, idx) => {
-        if (item.consumed <= 0) return;
-        const pct = item.consumed / totalConsumed;
-        const dash = Math.max(0, pct * circumference - (items.filter(x => x.consumed > 0).length > 1 ? 2.2 : 0));
-        const gap = circumference - dash;
-        const offset = -accumulatedPct * circumference;
-        accumulatedPct += pct;
-
-        svgContent += `
-          <circle cx="60" cy="60" r="${radius}"
-                  fill="none"
-                  stroke="${item.color}"
-                  stroke-width="13"
-                  stroke-linecap="round"
-                  stroke-dasharray="${dash.toFixed(2)} ${gap.toFixed(2)}"
-                  stroke-dashoffset="${offset.toFixed(2)}"
-                  class="desktop-donut-segment"
-                  data-cat-idx="${idx}"
-                  style="color: ${item.color}" />
-        `;
-      });
-      donutSvg.innerHTML = svgContent;
-
-      // Build Right-Side Analytical Distribution Mini-Cards
-      barsHost.innerHTML = items.slice(0, 6).map((item, idx) => {
-        const sharePct = totalConsumed > 0 ? (item.consumed / totalConsumed) * 100 : 0;
-        const limitPct = item.limit > 0 ? Math.min(100, (item.consumed / item.limit) * 100) : sharePct;
-        const isOver = item.limit > 0 && item.consumed > item.limit + 0.005;
-        const badgeText = item.limit > 0
-          ? (isOver ? `Exceso +${formatEUR(item.consumed - item.limit)}` : `${Math.round((item.consumed / item.limit) * 100)}% del límite`)
-          : `${sharePct.toFixed(1)}% del total`;
-
-        return `
-          <div class="desktop-dist-card" data-cat-idx="${idx}" data-cat-name="${escapeHTML(item.name)}">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.color}"></span>
-                <span class="text-[11px] font-extrabold text-apple-gray-900 dark:text-white truncate">${escapeHTML(item.name)}</span>
-              </div>
-              <span class="text-[11px] font-mono font-bold text-apple-gray-900 dark:text-white shrink-0">${formatEUR(item.consumed)}</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-apple-gray-200/70 dark:bg-white/10 overflow-hidden mt-1.5">
-              <div class="h-full rounded-full transition-all duration-500" style="width:${Math.max(4, Math.min(100, limitPct))}%; background:${isOver ? '#FF3B30' : item.color}"></div>
-            </div>
-            <div class="flex items-center justify-between gap-2 mt-1 text-[9px]">
-              <span class="font-semibold text-apple-gray-400">${sharePct.toFixed(1)}% del ciclo</span>
-              <span class="font-bold ${isOver ? 'text-apple-red' : 'text-apple-gray-500 dark:text-apple-gray-400'}">${badgeText}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      // Interactive hover sync between Donut and Cards
-      const highlightIdx = (idx) => {
-        const item = items[idx];
-        if (!item) return;
-        const sharePct = totalConsumed > 0 ? (item.consumed / totalConsumed) * 100 : 0;
-        if (centerLabel) centerLabel.textContent = item.name;
-        if (centerVal) centerVal.textContent = formatEUR(item.consumed);
-        if (centerSub) {
-          centerSub.textContent = `${sharePct.toFixed(1)}% del gasto`;
-          centerSub.style.color = item.color;
-        }
-        barsHost.querySelectorAll('.desktop-dist-card').forEach(c => {
-          c.classList.toggle('is-highlighted', Number(c.dataset.catIdx) === idx);
-        });
-      };
-
-      const clearHighlight = () => {
-        resetCenter();
-        if (centerSub) centerSub.style.color = '';
-        barsHost.querySelectorAll('.desktop-dist-card').forEach(c => c.classList.remove('is-highlighted'));
-      };
-
-      donutSvg.querySelectorAll('.desktop-donut-segment').forEach(seg => {
-        const idx = Number(seg.dataset.catIdx);
-        seg.addEventListener('mouseenter', () => highlightIdx(idx));
-        seg.addEventListener('mouseleave', clearHighlight);
-        seg.addEventListener('click', () => {
-          if (items[idx] && typeof openPersonalCategoryDetail === 'function') {
-            openPersonalCategoryDetail(items[idx].name);
-          }
-        });
-      });
-
-      barsHost.querySelectorAll('.desktop-dist-card').forEach(card => {
-        const idx = Number(card.dataset.catIdx);
-        card.addEventListener('mouseenter', () => highlightIdx(idx));
-        card.addEventListener('mouseleave', clearHighlight);
-        card.addEventListener('click', () => {
-          const catName = card.dataset.catName;
-          if (catName && typeof openPersonalCategoryDetail === 'function') {
-            openPersonalCategoryDetail(catName);
-          }
-        });
-      });
-    }
-
-    // Hook into renderPersonalCategoryInsights so desktop chart updates automatically
-    const origRenderInsights = window.renderPersonalCategoryInsights;
-    if (typeof origRenderInsights === 'function') {
-      window.renderPersonalCategoryInsights = function(cycle) {
-        origRenderInsights(cycle);
-        try {
-          const cyc = cycle || calculatePersonalCycle();
-          const expenses = getPersonalExpensesForCycle(cyc);
-          const groups = new Map();
-          expenses.forEach(exp => {
-            const info = getExpenseCategoryInfo(exp.concept, exp);
-            if (!groups.has(info.category)) groups.set(info.category, { total: 0, subs: new Map(), count: 0 });
-            const g = groups.get(info.category);
-            g.total += Number(exp.amount || 0);
-            g.count++;
-          });
-          const paidState = (state.fixedExpensesCycleState || {})[cyc.activeKey] || {};
-          const fixedByCat = new Map();
-          (state.personalFixedExpenses || []).forEach(f => {
-            const amount = Math.max(0, Number(f.amount || 0));
-            if (!(amount > 0)) return;
-            const paid = !!(paidState[f.id] || paidState[String(f.id)])?.paid;
-            if (paid) return;
-            const cat = getFixedExpenseCategoryInfo(f).category || 'Sin categoría';
-            fixedByCat.set(cat, (fixedByCat.get(cat) || 0) + amount);
-          });
-          const budgets = getPersonalCategoryBudgets(cyc.activeKey);
-          renderDesktopCategoryAnalytics(cyc, groups, fixedByCat, budgets);
-          refreshIcons(document.getElementById('personal-desktop-analytics-panel'));
-        } catch (e) {
-          console.warn('Error actualizando gráfico de escritorio:', e);
-        }
-      };
-    }
 
     // Initial trigger (sparkline only; Personal insights already rendered once by memoized boot)
     requestAnimationFrame(() => {
@@ -8626,7 +8420,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 })();
 
 
-/* --- [ledger-v9-scroll-accessibility] --- */
+/* --- [ledger-v9-v10-scroll-and-layout-boot] --- */
 (function(){
   function boot(){
     const arqueo = document.getElementById('arqueo-table-scroll');
@@ -8640,48 +8434,21 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       expenses.tabIndex = 0;
       expenses.setAttribute('role','region');
       expenses.setAttribute('aria-label','Historial de gastos personales con desplazamiento interno');
-      const parent = expenses.parentElement;
-      if(parent && !document.getElementById('ledger-expense-scroll-hint')){
-        const note = document.createElement('p');
-        note.id = 'ledger-expense-scroll-hint';
-        note.className = 'ledger-scroll-help';
-        note.textContent = ''; note.hidden = true;
-        parent.append(note);
-      }
     }
-    const dir = document.getElementById('debtors-directory-card');
-    if(dir && !document.getElementById('loan-cycles-explanation')){
-      const note = document.createElement('p');
-      note.id='loan-cycles-explanation';
-      note.className='loan-cycle-note';
-      note.textContent=''; note.hidden = true;
-      dir.append(note);
+    const workspace = document.getElementById('personal-workspace');
+    const analysis = document.getElementById('personal-category-insights');
+    const expensesCard = document.getElementById('personal-expenses-card');
+    if(workspace && analysis && expensesCard){
+      let left = document.getElementById('personal-left-stack');
+      if(!left){
+        left = document.createElement('div');
+        left.id = 'personal-left-stack';
+        workspace.insertBefore(left, analysis);
+      }
+      left.append(analysis, expensesCard);
     }
   }
   __onLedgerDOMReady(boot);
-})();
-
-
-/* --- [ledger-v10-layout-boot] --- */
-(function(){
- function boot(){
-   const workspace=document.getElementById('personal-workspace');
-   const analysis=document.getElementById('personal-category-insights');
-   const expenses=document.getElementById('personal-expenses-card');
-   if(workspace && analysis && expenses){
-     let left=document.getElementById('personal-left-stack');
-     if(!left){
-       left=document.createElement('div');
-       left.id='personal-left-stack';
-       workspace.insertBefore(left,analysis);
-     }
-     left.append(analysis,expenses);
-   }
-   for(const id of ['ledger-expense-scroll-hint','loan-cycles-explanation']){
-     document.getElementById(id)?.remove();
-   }
- }
- __onLedgerDOMReady(boot);
 })();
 
 
@@ -10634,7 +10401,18 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       },
       { passive: true }
     );
-    window.addEventListener('resize', () => updateHeaderAndDots(activeIndex), { passive: true });
+    let resizeRaf = 0;
+    window.addEventListener(
+      'resize',
+      () => {
+        if (resizeRaf) cancelAnimationFrame(resizeRaf);
+        resizeRaf = requestAnimationFrame(() => {
+          resizeRaf = 0;
+          updateHeaderAndDots(activeIndex);
+        });
+      },
+      { passive: true }
+    );
   }
 
   function renderAll(cycleHint) {
