@@ -10203,9 +10203,9 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     const maxVal = Math.max(budget * 1.08, projectedEnd * 1.06, running * 1.08, 10);
 
     const W = 320;
-    const H = 104;
-    const padX = 6;
-    const padTop = 10;
+    const H = 132;
+    const padX = 4;
+    const padTop = 14;
     const padBottom = 10;
     const plotW = W - padX * 2;
     const plotH = H - padTop - padBottom;
@@ -10213,42 +10213,72 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     const xOf = (d) => padX + (Math.min(totalDays, Math.max(0, d)) / Math.max(1, totalDays)) * plotW;
     const yOf = (v) => padTop + plotH - (Math.min(maxVal, Math.max(0, v)) / maxVal) * plotH;
 
-    const lineCoords = actualPoints.map((p) => `${xOf(p.d).toFixed(1)},${yOf(p.v).toFixed(1)}`);
-    const lastPt = actualPoints[actualPoints.length - 1] || { d: 0, v: baseFixed };
-    const lastX = xOf(lastPt.d);
-    const lastY = yOf(lastPt.v);
+    // Monotone cubic Hermite / smooth Bezier path so the spend curve is fluid without overshoot
+    const pts = actualPoints.map((p) => ({ x: xOf(p.d), y: yOf(p.v) }));
+    const buildSmoothPath = (arr) => {
+      if (!arr.length) return '';
+      if (arr.length === 1) return `M ${arr[0].x.toFixed(1)},${arr[0].y.toFixed(1)}`;
+      let d = `M ${arr[0].x.toFixed(1)},${arr[0].y.toFixed(1)}`;
+      for (let i = 0; i < arr.length - 1; i++) {
+        const p0 = arr[Math.max(0, i - 1)];
+        const p1 = arr[i];
+        const p2 = arr[i + 1];
+        const p3 = arr[Math.min(arr.length - 1, i + 2)];
+        const dx1 = (p2.x - p0.x) / 6;
+        const dy1 = (p2.y - p0.y) / 6;
+        const dx2 = (p3.x - p1.x) / 6;
+        const dy2 = (p3.y - p1.y) / 6;
+        const cp1x = p1.x + dx1;
+        const cp1y = Math.min(padTop + plotH, Math.max(padTop, p1.y + dy1));
+        const cp2x = p2.x - dx2;
+        const cp2y = Math.min(padTop + plotH, Math.max(padTop, p2.y - dy2));
+        d += ` C ${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+      }
+      return d;
+    };
+
+    const linePath = buildSmoothPath(pts);
+    const lastPt = pts[pts.length - 1] || { x: xOf(0), y: yOf(baseFixed) };
+    const lastX = lastPt.x;
+    const lastY = lastPt.y;
 
     const areaPath =
-      lineCoords.length > 1
-        ? `M ${xOf(0).toFixed(1)},${(padTop + plotH).toFixed(1)} L ${lineCoords.join(' L ')} L ${lastX.toFixed(1)},${(padTop + plotH).toFixed(1)} Z`
+      pts.length > 1
+        ? `${linePath} L ${lastX.toFixed(1)},${(padTop + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)},${(padTop + plotH).toFixed(1)} Z`
         : '';
 
     const idealStartY = yOf(baseFixed);
     const idealEndY = yOf(budget);
     const budgetLineY = yOf(budget);
+    const midLineY = padTop + plotH * 0.55;
     const projEndX = xOf(totalDays);
     const projEndY = yOf(projectedEnd);
 
     const isOver = projectedEnd > budget;
-    const strokeColor = isOver ? '#FF453A' : '#007AFF';
+    const strokeColor = isOver ? '#FF453A' : '#0A84FF';
     const gradId = 'rev-pace-grad';
+    const dotLeftPct = ((lastX / W) * 100).toFixed(2);
+    const dotTopPct = ((lastY / H) * 100).toFixed(2);
 
     return `
-      <svg class="rev-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Curva de ritmo de gasto del ciclo">
-        <defs>
-          <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.28"></stop>
-            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.01"></stop>
-          </linearGradient>
-        </defs>
-        <line x1="${padX}" y1="${budgetLineY.toFixed(1)}" x2="${W - padX}" y2="${budgetLineY.toFixed(1)}" stroke="rgba(148,163,184,0.22)" stroke-width="1" stroke-dasharray="2 4"></line>
-        <line x1="${xOf(0).toFixed(1)}" y1="${idealStartY.toFixed(1)}" x2="${projEndX.toFixed(1)}" y2="${idealEndY.toFixed(1)}" stroke="rgba(100,116,139,0.55)" stroke-width="1.5" stroke-dasharray="4 4"></line>
-        ${areaPath ? `<path d="${areaPath}" fill="url(#${gradId})"></path>` : ''}
-        ${lineCoords.length > 1 ? `<polyline points="${lineCoords.join(' ')}" fill="none" stroke="${strokeColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></polyline>` : ''}
-        ${cyc.isCurrent && stopDay < totalDays ? `<line x1="${lastX.toFixed(1)}" y1="${lastY.toFixed(1)}" x2="${projEndX.toFixed(1)}" y2="${projEndY.toFixed(1)}" stroke="${strokeColor}" stroke-width="1.8" stroke-dasharray="3 4" opacity="0.7"></line>` : ''}
-        <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="6" fill="${strokeColor}" opacity="0.22"></circle>
-        <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="3.4" fill="${strokeColor}" stroke="#ffffff" stroke-width="1.4"></circle>
-      </svg>
+      <div class="rev-chart-canvas">
+        <svg class="rev-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Curva de ritmo de gasto del ciclo">
+          <defs>
+            <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.24"></stop>
+              <stop offset="75%" stop-color="${strokeColor}" stop-opacity="0.05"></stop>
+              <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0"></stop>
+            </linearGradient>
+          </defs>
+          <line x1="${padX}" y1="${budgetLineY.toFixed(1)}" x2="${W - padX}" y2="${budgetLineY.toFixed(1)}" stroke="rgba(148,163,184,0.22)" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"></line>
+          <line x1="${padX}" y1="${midLineY.toFixed(1)}" x2="${W - padX}" y2="${midLineY.toFixed(1)}" stroke="rgba(148,163,184,0.09)" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+          <line x1="${xOf(0).toFixed(1)}" y1="${idealStartY.toFixed(1)}" x2="${projEndX.toFixed(1)}" y2="${idealEndY.toFixed(1)}" stroke="rgba(148,163,184,0.45)" stroke-width="1.3" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></line>
+          ${areaPath ? `<path d="${areaPath}" fill="url(#${gradId})"></path>` : ''}
+          ${linePath ? `<path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>` : ''}
+          ${cyc.isCurrent && stopDay < totalDays ? `<line x1="${lastX.toFixed(1)}" y1="${lastY.toFixed(1)}" x2="${projEndX.toFixed(1)}" y2="${projEndY.toFixed(1)}" stroke="${strokeColor}" stroke-width="1.6" stroke-dasharray="3 4" opacity="0.65" vector-effect="non-scaling-stroke"></line>` : ''}
+        </svg>
+        <span class="rev-chart-dot" style="left:${dotLeftPct}%;top:${dotTopPct}%;--dot-color:${strokeColor}" aria-hidden="true"></span>
+      </div>
     `;
   }
 
@@ -10285,11 +10315,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     const diffClass = diff >= 0 ? 'is-positive' : 'is-negative';
     const subcopy = cyc.isCurrent
       ? (diff >= 0
-          ? `A tu ritmo actual cerrarías con ${fmt(diff)} libres.`
-          : `A este ritmo superarías el tope en ${fmt(Math.abs(diff))}.`)
+          ? `Cerrarías con ${fmt(diff)} libres al ritmo actual.`
+          : `Superarías el tope en ${fmt(Math.abs(diff))} al ritmo actual.`)
       : (diff >= 0
-          ? `Cerraste el ciclo con ${fmt(diff)} por debajo del presupuesto.`
-          : `Superaste el presupuesto del ciclo en ${fmt(Math.abs(diff))}.`);
+          ? `Cerraste con ${fmt(diff)} bajo presupuesto.`
+          : `Superaste el presupuesto en ${fmt(Math.abs(diff))}.`);
 
     const startLabel = cyc.cycleStart.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
     const endLabel = cyc.cycleEnd.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
@@ -10395,8 +10425,15 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       .slice(0, 3)
       .map((e) => {
         const cat = (typeof getExpenseCategoryInfo === 'function' ? getExpenseCategoryInfo(e.concept, e) : {}).category || 'Sin categoría';
+        const parsed = typeof parseExpenseConcept === 'function' ? parseExpenseConcept(e.concept) : { description: '' };
+        const rawTitle = parsed.description || e.merchantName || e.concept || 'Gasto';
+        const cleanTitle = String(rawTitle)
+          .replace(/^Compra\s+Tarj\.\s*\d+[xX*]+\d+\s*/i, '')
+          .replace(/^Pago\s+m[oó]vil\s+en\s+/i, '')
+          .replace(/^Compra\s+en\s+/i, '')
+          .trim() || rawTitle;
         return {
-          title: e.concept || 'Gasto',
+          title: cleanTitle,
           meta: `${cat}${e.date ? ' · ' + e.date : ''}`,
           amount: Number(e.amount || 0),
           color: CAT_COLORS[cat] || '#007AFF'
@@ -10450,7 +10487,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         <div class="rev-hero-panel">
           <div class="rev-compare-bars">
             <div class="rev-hero-top" style="align-items:center">
-              <span class="rev-eyebrow">${cyc.isCurrent ? `Comparativa al día ${elapsedDays}` : 'Comparativa del ciclo'}</span>
+              <span class="rev-eyebrow">${cyc.isCurrent ? `Comparativa día ${elapsedDays}` : 'Comparativa del ciclo'}</span>
               <span class="rev-status-pill ${deltaTone}"><i></i>${esc(deltaLabel)}</span>
             </div>
             <div class="rev-bar-row">
