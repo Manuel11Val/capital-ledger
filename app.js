@@ -10488,10 +10488,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     activeIndex = Math.max(0, Math.min(SLIDE_META.length - 1, index));
     const head = document.getElementById('wallet-v6-title');
     if (head) {
+      const isCockpit = window.matchMedia('(min-width: 1180px)').matches;
       const eyebrow = head.querySelector(':scope > div > span');
       const title = head.querySelector(':scope > div > strong');
-      if (eyebrow) eyebrow.textContent = SLIDE_META[activeIndex].eyebrow;
-      if (title) title.textContent = SLIDE_META[activeIndex].title;
+      if (eyebrow) eyebrow.textContent = isCockpit ? 'RESUMEN PERSONAL' : SLIDE_META[activeIndex].eyebrow;
+      if (title) title.textContent = isCockpit ? 'Control del ciclo' : SLIDE_META[activeIndex].title;
       const prevBtn = head.querySelector('.cycle-nav-prev');
       const nextBtn = head.querySelector('.cycle-nav-next');
       if (prevBtn) prevBtn.disabled = activeIndex === 0;
@@ -10609,6 +10610,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     if (!cyc) return;
     renderSlidePace(cyc);
     renderSlidePulse(cyc);
+    updateHeaderAndDots(activeIndex);
   }
 
   const prevRender = window.renderPersonalCategoryInsights;

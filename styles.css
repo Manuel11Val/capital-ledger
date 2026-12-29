@@ -6759,11 +6759,47 @@ html.dark #view-personal .personal-expense-item .w-9.h-9 {
   #view-personal #cycle-slide-pace .rev-chart-svg {
     min-height: 118px !important;
   }
+  /* Panel 3 (Pulse): remove outer wrapper chrome so inner cards sit flush with Panels 1 & 2 */
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-pulse,
+  html.dark body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-pulse {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+  #view-personal #cycle-slide-pulse .rev-hero-panel {
+    gap: 10px !important;
+  }
   #view-personal #cycle-slide-pulse .rev-compare-bars,
   #view-personal #cycle-slide-pulse .rev-capsule-box,
   #view-personal #cycle-slide-pulse .rev-quick-list {
-    padding: 10px 12px !important;
-    border-radius: 15px !important;
+    padding: 12px 14px !important;
+    border-radius: 18px !important;
+  }
+
+  /* Prevent date range wrapping in Panel 1 */
+  #view-personal #cycle-slide-distribution #personal-cycle-range {
+    white-space: nowrap !important;
+    font-size: 10.5px !important;
+  }
+
+  /* Sleek minimal Edit button (matches ghost header controls) */
+  html body #app-shell #view-personal #wallet-v6-title button:not(.cycle-nav-btn) {
+    background: transparent !important;
+    border: 1px solid rgba(120, 140, 172, 0.22) !important;
+    border-radius: 999px !important;
+    padding: 5px 13px !important;
+    min-height: 30px !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: var(--v24-muted, #94a3b8) !important;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease !important;
+  }
+  html body #app-shell #view-personal #wallet-v6-title button:not(.cycle-nav-btn):hover {
+    background: rgba(120, 140, 172, 0.14) !important;
+    border-color: rgba(120, 140, 172, 0.35) !important;
+    color: var(--v24-ink, #f8fafc) !important;
   }
 }
 
