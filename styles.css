@@ -6661,10 +6661,10 @@ html body #app-shell :is(#view-personal, #view-prestamos) :is(.font-bold, h1, h2
     gap: 4px !important;
   }
   html body #app-shell #hero-capital-card #stat-airtm-capital-total {
-    font-size: clamp(44px, 4.8vw, 60px) !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.04em !important;
-    line-height: 1.02 !important;
+    font-size: clamp(54px, 6.4vw, 78px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.045em !important;
+    line-height: 1.0 !important;
   }
   html body #app-shell #hero-capital-card > .relative.z-10.flex.flex-col.md\:flex-row > div:first-child > .pt-1.flex.flex-wrap {
     padding-top: 4px !important;
