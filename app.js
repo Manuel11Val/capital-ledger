@@ -10072,6 +10072,29 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
   };
   let activeIndex = 0;
   let scrollRaf = null;
+  let heightRaf = null;
+  let slideResizeObserver = null;
+
+  function syncTrackHeight(index) {
+    const track = document.getElementById('cycle-carousel-track');
+    if (!track) return;
+    const slides = track.querySelectorAll('.cycle-carousel-slide');
+    const idx = Math.max(0, Math.min(slides.length - 1, typeof index === 'number' ? index : activeIndex));
+    const slide = slides[idx];
+    if (!slide) return;
+    const h = Math.ceil(slide.offsetHeight);
+    if (h > 0) {
+      track.style.height = `${h}px`;
+    }
+  }
+
+  function scheduleSyncTrackHeight(index) {
+    if (heightRaf) cancelAnimationFrame(heightRaf);
+    heightRaf = requestAnimationFrame(() => {
+      heightRaf = null;
+      syncTrackHeight(index);
+    });
+  }
 
   const fmt = (v) =>
     typeof formatEUR === 'function'
@@ -10472,6 +10495,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     dots.forEach((dot, i) => {
       dot.setAttribute('aria-selected', i === activeIndex ? 'true' : 'false');
     });
+    syncTrackHeight(activeIndex);
   }
 
   function goToSlide(index) {
@@ -10567,6 +10591,17 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       },
       { passive: true }
     );
+
+    if (typeof ResizeObserver === 'function' && !slideResizeObserver) {
+      slideResizeObserver = new ResizeObserver(() => {
+        scheduleSyncTrackHeight(activeIndex);
+      });
+      slideResizeObserver.observe(slide0);
+      slideResizeObserver.observe(slide1);
+      slideResizeObserver.observe(slide2);
+    }
+    window.addEventListener('resize', () => scheduleSyncTrackHeight(activeIndex), { passive: true });
+    scheduleSyncTrackHeight(activeIndex);
   }
 
   function renderAll(cycleHint) {
@@ -10580,6 +10615,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     if (!cyc) return;
     renderSlidePace(cyc);
     renderSlidePulse(cyc);
+    syncTrackHeight(activeIndex);
+    scheduleSyncTrackHeight(activeIndex);
   }
 
   const prevRender = window.renderPersonalCategoryInsights;

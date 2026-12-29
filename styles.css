@@ -5506,16 +5506,46 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
 /* --- [cycle-carousel-revolut-ios] (Refined Liquid Glass) --- */
 #view-personal #personal-hero-card {
   position: relative;
-  backdrop-filter: blur(24px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.78),
-    0 14px 34px rgba(15, 23, 42, 0.06) !important;
 }
-.dark #view-personal #personal-hero-card {
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.12),
-    0 18px 42px rgba(0, 0, 0, 0.34) !important;
+@media (min-width: 680px) {
+  #view-personal #personal-hero-card {
+    backdrop-filter: blur(24px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+    box-shadow:
+      inset 0 0.5px 0 rgba(255, 255, 255, 0.78),
+      0 14px 34px rgba(15, 23, 42, 0.06) !important;
+  }
+  .dark #view-personal #personal-hero-card {
+    box-shadow:
+      inset 0 0.5px 0 rgba(255, 255, 255, 0.12),
+      0 18px 42px rgba(0, 0, 0, 0.34) !important;
+  }
+}
+@media (max-width: 679px) {
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card,
+  html.dark body #app-shell #view-personal #personal-workspace #personal-hero-card {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card::before,
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card::after {
+    display: none !important;
+    content: none !important;
+  }
+  /* Align FAB cleanly 12px above the slimmer 18px-bottom tabbar so it never covers Slide 0 footer */
+  html body #fab-add-personal-expense.ios-personal-fab {
+    bottom: 88px !important;
+  }
+  #view-personal #wallet-v6-footer {
+    margin-top: 8px !important;
+    padding-top: 10px !important;
+  }
 }
 
 #view-personal #wallet-v6-title .cycle-title-actions {
@@ -5581,6 +5611,7 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
 #view-personal #cycle-carousel-track {
   display: flex;
   flex-direction: row;
+  align-items: flex-start;
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
@@ -5588,8 +5619,11 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  width: 100%;
+  margin: -4px -14px 0;
+  width: calc(100% + 28px);
+  box-sizing: border-box;
   touch-action: pan-x pan-y;
+  transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #view-personal #cycle-carousel-track::-webkit-scrollbar {
   display: none;
@@ -5598,9 +5632,19 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
   flex: 0 0 100%;
   width: 100%;
   min-width: 100%;
+  padding: 4px 14px 10px;
   scroll-snap-align: start;
   scroll-snap-stop: always;
   box-sizing: border-box;
+}
+@media (max-width: 679px) {
+  #view-personal #cycle-carousel-track {
+    margin: -4px -12px 0;
+    width: calc(100% + 24px);
+  }
+  #view-personal .cycle-carousel-slide {
+    padding: 4px 12px 8px;
+  }
 }
 
 /* Preserve exact Slide 0 responsive layout rules previously on #personal-hero-card > .flex */
@@ -5694,7 +5738,7 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin: 12px auto 0;
+  margin: 6px auto 0;
   padding: 5px 10px;
   border-radius: 999px;
   position: relative;
