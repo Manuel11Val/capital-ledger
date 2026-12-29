@@ -8386,7 +8386,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
                 <p class="text-[10px] font-bold text-apple-gray-500 dark:text-apple-gray-400">Control del límite de categoría</p>
                 <p class="text-[10px] text-apple-gray-400 mt-1">${budget > 0 ? 'Incluye lo gastado y los compromisos pendientes.' : 'Todavía no has definido un límite para esta categoría.'}</p>
               </div>
-              ${budget > 0 ? `<div class="text-right shrink-0"><p class="text-xs font-black ${statusColor}">${remaining < -0.005 ? 'Exceso ' + formatEUR(Math.abs(remaining)) : formatEUR(remaining) + ' libres'}</p><p class="text-[9px] text-apple-gray-400 mt-1">Límite ${formatEUR(budget)}</p></div>` : `<button type="button" onclick="openCategoryBudgetEditor()" class="personal-inline-close">Definir límite</button>`}
+              ${budget > 0 ? `<div class="text-right shrink-0 flex flex-col items-end gap-1"><p class="text-xs font-black ${statusColor}">${remaining < -0.005 ? 'Exceso ' + formatEUR(Math.abs(remaining)) : formatEUR(remaining) + ' libres'}</p><p class="text-[9px] text-apple-gray-400">Límite ${formatEUR(budget)}</p><button type="button" onclick="openCategoryBudgetEditor()" class="personal-inline-close" style="padding:4px 9px;font-size:10px;min-height:0">Editar límite</button></div>` : `<button type="button" onclick="openCategoryBudgetEditor()" class="personal-inline-close">Definir límite</button>`}
             </div>
             ${budget > 0 ? `<div class="personal-inline-budget-track"><div style="width:${percent}%; background:${budgetBar}"></div></div>` : ''}
           </div>
@@ -8554,8 +8554,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
    });
    const legend=document.getElementById('wallet-v6-legend');
    if(legend){
-     legend.innerHTML=allocations.map((item,i)=>`<button type="button" class="wallet-v6-legend-item" data-wallet-cat="${i}"><span class="name"><i style="background:${item.color}"></i><span></span></span><strong class="value">${fmt(item.amount)}</strong></button>`).join('');
-     legend.querySelectorAll('button').forEach(btn=>{
+     const limitsChip='<button type="button" class="wallet-v6-legend-item wallet-v6-limits-chip" data-wallet-limits="1" aria-label="Editar límites por categoría"><span class="name"><i style="background:#007AFF"></i><span>Límites</span></span><strong class="value">Editar</strong></button>';
+     legend.innerHTML=(allocations.length
+       ? allocations.map((item,i)=>`<button type="button" class="wallet-v6-legend-item" data-wallet-cat="${i}"><span class="name"><i style="background:${item.color}"></i><span></span></span><strong class="value">${fmt(item.amount)}</strong></button>`).join('') + limitsChip
+       : '<p class="text-xs text-apple-gray-400" style="grid-column:1/-1;padding:8px">Todavía no hay gastos en este ciclo.</p>' + limitsChip);
+     legend.querySelectorAll('button[data-wallet-cat]').forEach(btn=>{
        const n=Number(btn.dataset.walletCat);
        btn.querySelector('.name span').textContent=allocations[n].name;
        btn.addEventListener('click',()=>{
@@ -8563,7 +8566,17 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
          if(name&&typeof openPersonalCategoryDetail==='function')openPersonalCategoryDetail(name);
        });
      });
-     if(!allocations.length)legend.innerHTML='<p class="text-xs text-apple-gray-400" style="grid-column:1/-1;padding:8px">Todavía no hay gastos en este ciclo.</p>';
+     legend.querySelector('button[data-wallet-limits]')?.addEventListener('click',()=>{
+       if(typeof openCategoryBudgetEditor==='function')openCategoryBudgetEditor();
+     });
+     if(!legend.dataset.touchIsolated){
+       legend.dataset.touchIsolated='1';
+       const stopIfScrollable=(ev)=>{
+         if(legend.scrollWidth>legend.clientWidth+2)ev.stopPropagation();
+       };
+       legend.addEventListener('touchstart',stopIfScrollable,{passive:true});
+       legend.addEventListener('touchmove',stopIfScrollable,{passive:true});
+     }
    }
    const footer=document.getElementById('wallet-v6-footer');
    if(footer){
@@ -10559,7 +10572,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
     track.addEventListener(
       'touchstart',
-      () => {
+      (ev) => {
+        if (ev.target && ev.target.closest && ev.target.closest('#wallet-v6-legend')) return;
         const w = track.clientWidth || 1;
         swipeStartIndex = Math.max(0, Math.min(SLIDE_META.length - 1, Math.round(track.scrollLeft / w)));
         if (swipeSettleTimer) {
