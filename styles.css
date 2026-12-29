@@ -6767,6 +6767,100 @@ html.dark #view-personal .personal-expense-item .w-9.h-9 {
   }
 }
 
+/* =========================================================
+   EXPENSE EDITOR MODAL (#modal-add-expense) — LIQUID GLASS
+   ========================================================= */
+html body #modal-add-expense .expense-editor-sheet {
+  font-family: var(--v24-font) !important;
+  border-radius: 26px !important;
+}
+html.dark body #modal-add-expense .expense-editor-sheet {
+  background: linear-gradient(165deg, rgba(24, 31, 44, 0.94) 0%, rgba(14, 19, 29, 0.96) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 28px 70px rgba(0, 0, 0, 0.55) !important;
+}
+html:not(.dark) body #modal-add-expense .expense-editor-sheet {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(245, 248, 253, 0.96) 100%) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+html.dark body #modal-add-expense .expense-wireframe-inner-card {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 20px !important;
+  padding: 14px !important;
+}
+html:not(.dark) body #modal-add-expense .expense-wireframe-inner-card {
+  background: rgba(241, 245, 251, 0.65) !important;
+  border: 1px solid rgba(15, 23, 42, 0.06) !important;
+  border-radius: 20px !important;
+  padding: 14px !important;
+}
+
+/* Eliminate double focus borders and dark nested rectangles inside inputs */
+html body #modal-add-expense .expense-wireframe-field {
+  border-radius: 14px !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease !important;
+}
+html.dark body #modal-add-expense .expense-wireframe-field {
+  background: rgba(255, 255, 255, 0.045) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+html:not(.dark) body #modal-add-expense .expense-wireframe-field {
+  background: rgba(255, 255, 255, 0.85) !important;
+  border: 1px solid rgba(15, 23, 42, 0.09) !important;
+}
+html body #modal-add-expense .expense-wireframe-field:focus-within {
+  border-color: #0a84ff !important;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.16) !important;
+}
+html body #modal-add-expense .expense-wireframe-field :is(input, select) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  font-family: var(--v24-font) !important;
+}
+html body #modal-add-expense #expense-amount-input {
+  font-family: var(--v24-font) !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 28px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.035em !important;
+  line-height: 1.1 !important;
+}
+
+/* Sleek Liquid Glass category selector blocks */
+html.dark body #modal-add-expense .expense-cat-block {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.085) !important;
+  border-radius: 14px !important;
+  font-family: var(--v24-font) !important;
+  font-weight: 600 !important;
+}
+html:not(.dark) body #modal-add-expense .expense-cat-block {
+  background: rgba(255, 255, 255, 0.78) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-radius: 14px !important;
+  font-family: var(--v24-font) !important;
+  font-weight: 600 !important;
+}
+html body #modal-add-expense .expense-cat-block.is-selected,
+html body #modal-add-expense .expense-cat-block[aria-pressed="true"] {
+  border-color: #0a84ff !important;
+  background: rgba(10, 132, 255, 0.14) !important;
+  box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.25) !important;
+}
+html body #modal-add-expense .expense-split-chip {
+  font-family: var(--v24-font) !important;
+  font-variant-numeric: tabular-nums !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+}
+html body #modal-add-expense .ux-modal-actions {
+  background: transparent !important;
+}
+
 
 
 
