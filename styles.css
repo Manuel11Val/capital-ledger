@@ -5544,19 +5544,40 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
   }
   /* Larger, more visual donut ring + single-row swipeable category strip on mobile */
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-shell {
-    width: 186px !important;
-    height: 186px !important;
-    margin: 6px auto 10px !important;
+    width: 204px !important;
+    height: 204px !important;
+    margin: 8px auto 12px !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution #personal-disp-eur {
-    font-size: 26px !important;
-    line-height: 1.08 !important;
+    font-size: 28px !important;
+    line-height: 1.06 !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-center-label {
-    font-size: 10px !important;
+    font-size: 10.5px !important;
   }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-center-meta {
-    font-size: 10.5px !important;
+    font-size: 11px !important;
+  }
+  /* Keep Slide 2 compact on mobile so it never stretches Slide 0 and leaves a gap above the footer */
+  #view-personal .rev-slide-grid {
+    gap: 9px;
+  }
+  #view-personal .rev-hero-panel {
+    gap: 9px;
+  }
+  #view-personal :is(.rev-compare-bars, .rev-capsule-box, .rev-quick-list) {
+    padding: 10px 12px;
+    border-radius: 16px;
+  }
+  #view-personal .rev-quick-list {
+    gap: 3px;
+  }
+  #view-personal .rev-quick-row {
+    padding: 4.5px 0;
+  }
+  #view-personal #cycle-slide-distribution #wallet-v6-footer {
+    margin-top: 12px !important;
+    padding-top: 10px !important;
   }
   #view-personal #cycle-slide-distribution #wallet-v6-legend {
     display: flex !important;
