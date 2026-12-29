@@ -6328,6 +6328,219 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
 .dark #view-personal .rev-quick-amount {
   color: #f8fafc;
 }
+#view-personal .rev-quick-divider {
+  height: 1px;
+  margin: 6px 0 4px;
+  background: rgba(120, 140, 170, 0.16);
+}
+.dark #view-personal .rev-quick-divider {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* =========================================================
+   IRON MAN / APPLE PRO — UNIFIED TYPOGRAPHY, DESKTOP & IPAD
+   ========================================================= */
+:root {
+  --v24-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+  --v242-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+}
+
+/* Smooth crisp typography across Windows, macOS, iOS & iPadOS */
+html, body, #app-shell {
+  font-family: var(--v24-font) !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Remove clunky monospace from FX pill in navbar and keep tabular numerals */
+html body #header-fx-button,
+html body #header-fx-button span {
+  font-family: var(--v24-font) !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: -0.01em !important;
+}
+html body #header-fx-button #header-fx-pen,
+html body #header-fx-button #header-fx-usd {
+  font-weight: 650 !important;
+}
+
+/* Harmonize font weights so carousel, personal cards, and loans speak the same typographic language */
+html body #app-shell :is(#view-personal, #view-prestamos) :is(.font-black, .font-extrabold) {
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+}
+html body #app-shell :is(#view-personal, #view-prestamos) :is(.font-bold, h1, h2, h3, h4) {
+  font-weight: 650 !important;
+  letter-spacing: -0.018em !important;
+}
+#view-personal #wallet-v6-title strong {
+  font-weight: 700 !important;
+  letter-spacing: -0.028em !important;
+}
+#view-personal .rev-big-value {
+  font-weight: 700 !important;
+  letter-spacing: -0.035em !important;
+}
+#view-personal :is(.rev-metric-pill strong, .rev-capsule-item strong, .rev-quick-amount, .rev-bar-meta strong) {
+  font-weight: 650 !important;
+}
+
+/* Desktop & iPad (>= 680px): Command-Center Hero + Clean Cards + Zero Dead Space */
+@media (min-width: 680px) {
+  /* Hero card padding & tighter vertical rhythm */
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card {
+    padding: 18px 22px 16px !important;
+  }
+
+  /* Slide 0: Give the 3 summary metrics matching Liquid Glass cards instead of floating text */
+  html body #app-shell #view-personal #cycle-slide-distribution .grid.grid-cols-3 {
+    gap: 10px !important;
+    margin-top: 2px !important;
+  }
+  html:not(.dark) body #app-shell #view-personal #cycle-slide-distribution .grid.grid-cols-3 > div {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.56) 100%) !important;
+    border: 1px solid rgba(15, 23, 42, 0.07) !important;
+    border-radius: 16px !important;
+    padding: 11px 14px !important;
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+  }
+  html.dark body #app-shell #view-personal #cycle-slide-distribution .grid.grid-cols-3 > div {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.025) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 16px !important;
+    padding: 11px 14px !important;
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.1), 0 6px 18px rgba(0, 0, 0, 0.22) !important;
+  }
+  html body #app-shell #view-personal #cycle-slide-distribution .grid.grid-cols-3 > div p {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+    font-variant-numeric: tabular-nums !important;
+    margin-top: 3px !important;
+  }
+  html body #app-shell #view-personal #cycle-slide-distribution #personal-daily-allowance {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+  }
+
+  /* Slide 0 ring: crisp visual anchor */
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-shell {
+    width: 176px !important;
+    height: 176px !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution #personal-disp-eur {
+    font-size: 24px !important;
+    font-weight: 700 !important;
+  }
+
+  /* Slide 1: Eliminate empty black middle void on left column */
+  #view-personal .rev-hero-panel {
+    justify-content: center;
+    gap: 16px;
+  }
+  #view-personal .rev-chart-svg {
+    min-height: 126px;
+  }
+
+  /* Categories grid: NEVER truncate "Super..." or "Comp... y Otros" */
+  html body #app-shell #view-personal #personal-workspace #personal-category-insights #personal-category-breakdown {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 11px !important;
+  }
+  html body #app-shell #view-personal #personal-workspace .copilot-cat-card {
+    padding: 14px 15px !important;
+    border-radius: 18px !important;
+  }
+  html body #app-shell #view-personal #personal-workspace .copilot-cat-card .text-xs.font-extrabold {
+    font-size: 13px !important;
+    font-weight: 650 !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  html body #app-shell #view-personal #personal-workspace .copilot-cat-card .text-sm.font-black {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    font-variant-numeric: tabular-nums !important;
+    white-space: nowrap !important;
+  }
+
+  /* Loans ("Préstamos"): Uniform Liquid Glass KPI cards (all 3 with consistent surface & accent border) */
+  html:not(.dark) body #app-shell #view-prestamos #debtor-dossier-card > .grid.grid-cols-3 > div {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.56) 100%) !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    border-radius: 18px !important;
+    padding: 13px 15px !important;
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+  }
+  html.dark body #app-shell #view-prestamos #debtor-dossier-card > .grid.grid-cols-3 > div {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.025) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 18px !important;
+    padding: 13px 15px !important;
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.1), 0 6px 18px rgba(0, 0, 0, 0.24) !important;
+  }
+  html.dark body #app-shell #view-prestamos #debtor-dossier-card > .grid.grid-cols-3 > div:nth-child(1) {
+    border-color: rgba(255, 159, 10, 0.22) !important;
+  }
+  html.dark body #app-shell #view-prestamos #debtor-dossier-card > .grid.grid-cols-3 > div:nth-child(2) {
+    border-color: rgba(48, 209, 88, 0.22) !important;
+  }
+  html.dark body #app-shell #view-prestamos #debtor-dossier-card > .grid.grid-cols-3 > div:nth-child(3) {
+    border-color: rgba(10, 132, 255, 0.3) !important;
+    background: linear-gradient(180deg, rgba(10, 132, 255, 0.12) 0%, rgba(10, 132, 255, 0.04) 100%) !important;
+  }
+  html body #app-shell #view-prestamos :is(#dossier-total-prestado, #dossier-total-pagado, #dossier-resta) {
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+    line-height: 1.35 !important;
+    margin-top: 4px !important;
+  }
+
+  /* Loans lists: Iron Man taller view + smooth bottom fade instead of harsh text clipping */
+  html body #app-shell #view-prestamos :is(#list-dossier-prestamos, #list-dossier-pagos) {
+    max-height: 360px !important;
+    padding-bottom: 22px !important;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 88%, transparent 100%);
+  }
+}
+
+/* iPad Landscape & Portrait (680px–1023px): Clean proportions, zero crushed columns */
+@media (min-width: 768px) and (max-width: 959px) {
+  #view-personal .rev-slide-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+}
+@media (min-width: 680px) and (max-width: 1023px) {
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution > .flex {
+    grid-template-columns: 176px minmax(0, 1fr) !important;
+    gap: 18px !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-shell {
+    width: 158px !important;
+    height: 158px !important;
+  }
+  html body #app-shell #view-prestamos #debtors-directory-card {
+    margin-bottom: 4px;
+  }
+  html body #app-shell #view-prestamos :is(#list-dossier-prestamos, #list-dossier-pagos) {
+    max-height: 290px !important;
+  }
+}
+
+/* Ultra-wide Desktop (>= 1440px): Full 3-column Categories Command Center */
+@media (min-width: 1440px) {
+  html body #app-shell #view-personal #personal-workspace #personal-category-insights #personal-category-breakdown {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
 
 
 

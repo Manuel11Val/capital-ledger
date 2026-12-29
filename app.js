@@ -10387,35 +10387,24 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       .sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0))
       .slice(0, 3);
 
-    let listTitle = 'Próximos fijos pendientes';
-    let listItems = pendingFixed.map((f) => ({
-      title: f.name || f.concept || 'Gasto fijo',
-      meta: f.day ? `Cargo estimado día ${f.day}` : 'Pendiente este ciclo',
-      amount: Number(f.amount || 0),
-      color: '#FF9500'
-    }));
+    const exps = typeof getPersonalExpensesForCycle === 'function' ? getPersonalExpensesForCycle(cyc) : [];
+    const topExpenses = [...exps]
+      .sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0))
+      .slice(0, 3)
+      .map((e) => {
+        const cat = (typeof getExpenseCategoryInfo === 'function' ? getExpenseCategoryInfo(e.concept, e) : {}).category || 'Sin categoría';
+        return {
+          title: e.concept || 'Gasto',
+          meta: `${cat}${e.date ? ' · ' + e.date : ''}`,
+          amount: Number(e.amount || 0),
+          color: CAT_COLORS[cat] || '#007AFF'
+        };
+      });
 
-    if (!listItems.length) {
-      listTitle = 'Mayores gastos del ciclo';
-      const exps = typeof getPersonalExpensesForCycle === 'function' ? getPersonalExpensesForCycle(cyc) : [];
-      listItems = [...exps]
-        .sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0))
-        .slice(0, 3)
-        .map((e) => {
-          const cat = (typeof getExpenseCategoryInfo === 'function' ? getExpenseCategoryInfo(e.concept, e) : {}).category || 'Sin categoría';
-          return {
-            title: e.concept || 'Gasto',
-            meta: `${cat}${e.date ? ' · ' + e.date : ''}`,
-            amount: Number(e.amount || 0),
-            color: CAT_COLORS[cat] || '#007AFF'
-          };
-        });
-    }
-
-    const listMarkup = listItems.length
-      ? listItems
-          .map(
-            (item) => `
+    const renderQuickRows = (items) =>
+      items
+        .map(
+          (item) => `
           <div class="rev-quick-row">
             <div class="rev-quick-left">
               <span class="rev-quick-dot" style="background:${item.color}"></span>
@@ -10426,8 +10415,32 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
             </div>
             <span class="rev-quick-amount">${fmt(item.amount)}</span>
           </div>`
-          )
-          .join('')
+        )
+        .join('');
+
+    let listTitle = 'Próximos fijos pendientes';
+    let listItems = pendingFixed.map((f) => ({
+      title: f.name || f.concept || 'Gasto fijo',
+      meta: f.day ? `Cargo estimado día ${f.day}` : 'Pendiente este ciclo',
+      amount: Number(f.amount || 0),
+      color: '#FF9500'
+    }));
+
+    let secondarySection = '';
+    if (!listItems.length) {
+      listTitle = 'Mayores gastos del ciclo';
+      listItems = topExpenses;
+    } else if (listItems.length < 3 && topExpenses.length) {
+      const extraSlots = Math.max(2, 3 - listItems.length);
+      secondarySection = `
+        <div class="rev-quick-divider"></div>
+        <div class="rev-eyebrow" style="margin-bottom:2px">Mayores gastos del ciclo</div>
+        ${renderQuickRows(topExpenses.slice(0, extraSlots))}
+      `;
+    }
+
+    const listMarkup = listItems.length
+      ? `${renderQuickRows(listItems)}${secondarySection}`
       : `<p class="rev-subcopy" style="margin:6px 0 2px">Todo al día: no hay cargos pendientes ni gastos registrados aún.</p>`;
 
     host.innerHTML = `
