@@ -6676,9 +6676,9 @@ html body #app-shell :is(#view-personal, #view-prestamos) :is(.font-bold, h1, h2
     line-height: 1.2 !important;
   }
 
-  /* Pull sparkline closer to the number & badges */
+  /* Pull sparkline closer to the number & badges with lively peak amplitude */
   html body #app-shell #hero-capital-card .hero-sparkline-backdrop {
-    height: clamp(68px, 6.8vw, 84px) !important;
+    height: clamp(82px, 7.6vw, 96px) !important;
     margin: -2px auto 0 !important;
     width: 98% !important;
   }

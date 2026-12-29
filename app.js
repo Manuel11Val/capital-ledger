@@ -1356,8 +1356,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
       const width = 640;
       const height = 160;
-      const topPad = 42;
-      const bottomPad = 22;
+      const topPad = 18;
+      const bottomPad = 14;
       const leftPad = 14;
       const rightPad = 18;
       const usableW = width - leftPad - rightPad;
