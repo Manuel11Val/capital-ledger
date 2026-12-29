@@ -2844,7 +2844,12 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       item.dataset.expenseRowId = String(exp.id);
       const vis = getExpenseVisualStyle(exp.concept);
       const parsed = parseExpenseConcept(exp.concept);
-      const shownConcept = parsed.description || exp.merchantName || (parsed.category ? parsed.category : (exp.concept || 'Gasto'));
+      const rawConcept = parsed.description || exp.merchantName || (parsed.category ? parsed.category : (exp.concept || 'Gasto'));
+      const shownConcept = String(rawConcept || '')
+        .replace(/^Compra\s+Tarj\.\s*\d+[xX*]+\d+\s*/i, '')
+        .replace(/^Pago\s+m[oó]vil\s+en\s+/i, '')
+        .replace(/^Compra\s+en\s+/i, '')
+        .trim() || rawConcept;
       const catInfo = getExpenseCategoryInfo(exp.concept, exp);
       const hasCategory = catInfo.category && catInfo.category !== 'Sin categoría';
       const hasSubcat = hasCategory && catInfo.subcategory && catInfo.subcategory !== 'Sin subcategoría' && catInfo.subcategory !== 'Otros';
@@ -2882,7 +2887,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           <button type="button" data-expense-split-id="${escapeHTML(String(exp.id))}" class="personal-expense-split-btn ios-tap ${splitActive ? 'is-split' : ''}" aria-label="${splitActive ? 'Editar división del gasto' : 'Dividir gasto'}" title="${splitActive ? 'Dividido (' + formatEUR(origAmt) + ' orig.) — toca para editar' : 'Dividir gasto'}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
           </button>
-          <button type="button" data-expense-delete-id="${escapeHTML(String(exp.id))}" class="hidden sm:inline-flex opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-xl text-apple-gray-400 hover:text-apple-red hover:bg-apple-red/10 transition" aria-label="Eliminar gasto: ${escapeHTML(shownConcept)}" title="Eliminar gasto">
+          <button type="button" data-expense-delete-id="${escapeHTML(String(exp.id))}" class="personal-expense-delete-btn hidden sm:inline-flex items-center justify-center w-7 h-7 rounded-xl text-apple-gray-400 hover:text-apple-red hover:bg-apple-red/10 transition shrink-0" aria-label="Eliminar gasto: ${escapeHTML(shownConcept)}" title="Eliminar gasto">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
           </button>
         </div>

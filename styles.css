@@ -6642,6 +6642,131 @@ html body #app-shell :is(#view-personal, #view-prestamos) :is(.font-bold, h1, h2
   }
 }
 
+/* =========================================================
+   MOVIMIENTOS — RAZOR-SHARP LEFT & RIGHT RAIL ALIGNMENT
+   ========================================================= */
+#view-personal .personal-expense-item .w-9.h-9 {
+  background-color: rgba(120, 140, 172, 0.12) !important;
+  border: 1px solid rgba(120, 140, 172, 0.14) !important;
+  border-radius: 12px !important;
+}
+html.dark #view-personal .personal-expense-item .w-9.h-9 {
+  background-color: rgba(255, 255, 255, 0.055) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+@media (min-width: 640px) {
+  #view-personal .personal-expense-item .personal-expense-delete-btn {
+    display: inline-flex !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+  #view-personal .personal-expense-item:hover .personal-expense-delete-btn,
+  #view-personal .personal-expense-item:focus-within .personal-expense-delete-btn {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* =========================================================
+   IRON MAN 3-PANEL COCKPIT HUD FOR PERSONAL HERO (>= 1180px)
+   Shows Distribution + Pace Curve + Comparison side-by-side!
+   ========================================================= */
+@media (min-width: 1180px) {
+  #view-personal #wallet-v6-title .cycle-nav-group,
+  #view-personal #cycle-carousel-dots {
+    display: none !important;
+  }
+
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-carousel-track {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1.08fr) minmax(0, 0.92fr) !important;
+    gap: 14px !important;
+    overflow: visible !important;
+    scroll-snap-type: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    align-items: stretch !important;
+  }
+
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card .cycle-carousel-slide {
+    flex: none !important;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 14px 15px !important;
+    border-radius: 20px !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.42) 100%) !important;
+    border: 1px solid rgba(15, 23, 42, 0.065) !important;
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.85), 0 6px 18px rgba(15, 23, 42, 0.04) !important;
+  }
+  html.dark body #app-shell #view-personal #personal-workspace #personal-hero-card .cycle-carousel-slide {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.018) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.1), 0 8px 22px rgba(0, 0, 0, 0.24) !important;
+  }
+
+  /* Panel 1 (Distribution): compact ring + daily allowance + 3 KPIs */
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution > .flex {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    align-items: stretch !important;
+    height: 100% !important;
+    justify-content: space-between !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-shell {
+    width: 148px !important;
+    height: 148px !important;
+    margin: 0 auto !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution #personal-disp-eur {
+    font-size: 21px !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution > .flex > .flex-1.w-full {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .grid.grid-cols-3 {
+    gap: 8px !important;
+    margin-top: 0 !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .grid.grid-cols-3 > div {
+    padding: 9px 10px !important;
+    border-radius: 14px !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .grid.grid-cols-3 > div p {
+    font-size: 13.5px !important;
+  }
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution #personal-daily-allowance {
+    font-size: 15px !important;
+  }
+
+  /* Panel 2 & Panel 3: stack vertically inside their own HUD columns */
+  #view-personal #cycle-slide-pace .rev-slide-grid,
+  #view-personal #cycle-slide-pulse .rev-slide-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    height: 100% !important;
+  }
+  #view-personal #cycle-slide-pace .rev-hero-panel {
+    gap: 10px !important;
+    justify-content: flex-start !important;
+  }
+  #view-personal #cycle-slide-pace .rev-big-value {
+    font-size: 24px !important;
+  }
+  #view-personal #cycle-slide-pace .rev-chart-svg {
+    min-height: 118px !important;
+  }
+  #view-personal #cycle-slide-pulse .rev-compare-bars,
+  #view-personal #cycle-slide-pulse .rev-capsule-box,
+  #view-personal #cycle-slide-pulse .rev-quick-list {
+    padding: 10px 12px !important;
+    border-radius: 15px !important;
+  }
+}
+
 
 
 
