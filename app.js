@@ -10054,6 +10054,556 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 })();
 
 
+/* --- [cycle-carousel-revolut-ios] --- */
+(function () {
+  const SLIDE_META = [
+    { eyebrow: 'MI CARTERA · PRESUPUESTO', title: 'Distribución del ciclo' },
+    { eyebrow: 'MI CARTERA · RITMO', title: 'Ritmo y proyección' },
+    { eyebrow: 'MI CARTERA · PULSO', title: 'Comparativa y fijos' }
+  ];
+  const CAT_COLORS = {
+    'Hogar': '#5856D6',
+    'Supermercado': '#34C759',
+    'Comida y Ocio': '#FF9500',
+    'Transporte': '#007AFF',
+    'Salud y Deporte': '#FF2D55',
+    'Compras y Otros': '#AF52DE',
+    'Sin categoría': '#8E8E93'
+  };
+  let activeIndex = 0;
+  let scrollRaf = null;
+
+  const fmt = (v) =>
+    typeof formatEUR === 'function'
+      ? formatEUR(v)
+      : new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(v) || 0);
+
+  const esc = (s) =>
+    typeof escapeHTML === 'function'
+      ? escapeHTML(s)
+      : String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function parseExpenseTs(rawD) {
+    if (!rawD) return NaN;
+    if (typeof rawD === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawD)) {
+      return Date.parse(`${rawD}T12:00:00`);
+    }
+    return Date.parse(rawD);
+  }
+
+  function getPrevCycleKey(activeKey) {
+    const [yr, mo] = String(activeKey || '').split('-').map(Number);
+    if (!yr || !mo) return null;
+    const pMo = mo === 1 ? 12 : mo - 1;
+    const pYr = mo === 1 ? yr - 1 : yr;
+    return `${pYr}-${String(pMo).padStart(2, '0')}`;
+  }
+
+  function computePrevCycleComparison(cyc, elapsedDays, totalDays) {
+    const prevKey = getPrevCycleKey(cyc.activeKey);
+    if (!prevKey) return { prevKey: null, prevTotal: 0, prevVariable: 0, prevFixed: 0 };
+
+    const startDay = (typeof state !== 'undefined' && state.cycleStartDay) || 15;
+    const [pYr, pMo] = prevKey.split('-').map(Number);
+    const prevStart = new Date(pYr, pMo - 1, startDay);
+    const nMo = pMo === 12 ? 1 : pMo + 1;
+    const nYr = pMo === 12 ? pYr + 1 : pYr;
+    const prevEnd = new Date(nYr, nMo - 1, startDay - 1, 23, 59, 59);
+    const startMs = prevStart.getTime();
+    const fullEndMs = prevEnd.getTime();
+    const cutoffMs = cyc.isCurrent
+      ? Math.min(fullEndMs, startMs + elapsedDays * 86400000)
+      : fullEndMs;
+
+    const cycState = (state.fixedExpensesCycleState && state.fixedExpensesCycleState[prevKey]) || {};
+    const fixedExpenseIds = new Set();
+    Object.values(cycState).forEach((info) => {
+      if (info && info.paid && info.expenseId) fixedExpenseIds.add(String(info.expenseId));
+    });
+
+    let prevVariable = 0;
+    (state.personalExpenses || []).forEach((exp) => {
+      if (fixedExpenseIds.has(String(exp.id))) return;
+      const ts = parseExpenseTs(exp.date);
+      if (ts >= startMs && ts <= cutoffMs) {
+        prevVariable += Math.max(0, Number(exp.amount || 0));
+      }
+    });
+
+    let prevFixed = 0;
+    (state.personalFixedExpenses || []).forEach((f) => {
+      const info = cycState[f.id] || cycState[String(f.id)] || null;
+      const isPaid = !!(info && info.paid);
+      const isDue = typeof isFixedExpenseDueInCycle === 'function' ? isFixedExpenseDueInCycle(f, prevKey) : true;
+      if (!isDue && !isPaid) return;
+      const amt = isPaid ? Math.max(0, Number(info.paidAmount ?? f.amount) || 0) : Math.max(0, Number(f.amount || 0));
+      if (isPaid || !cyc.isCurrent || elapsedDays >= totalDays * 0.5) {
+        prevFixed += amt;
+      }
+    });
+
+    return {
+      prevKey,
+      prevVariable,
+      prevFixed,
+      prevTotal: prevVariable + prevFixed
+    };
+  }
+
+  function buildPaceChartSVG(cyc, totalDays, elapsedDays) {
+    const startMs = cyc.cycleStart.getTime();
+    const endMs = cyc.cycleEnd.getTime();
+    const cycState = (state.fixedExpensesCycleState && state.fixedExpensesCycleState[cyc.activeKey]) || {};
+    const fixedIds = new Set();
+    Object.values(cycState).forEach((info) => {
+      if (info && info.paid && info.expenseId) fixedIds.add(String(info.expenseId));
+    });
+
+    // Daily variable spend buckets (0..totalDays)
+    const buckets = new Array(totalDays + 1).fill(0);
+    (state.personalExpenses || []).forEach((exp) => {
+      if (fixedIds.has(String(exp.id))) return;
+      const ts = parseExpenseTs(exp.date);
+      if (ts >= startMs && ts <= endMs) {
+        const dayIdx = Math.min(totalDays, Math.max(0, Math.floor((ts - startMs) / 86400000)));
+        buckets[dayIdx] += Math.max(0, Number(exp.amount || 0));
+      }
+    });
+
+    const baseFixed = Math.max(0, Number(cyc.totalFixed || 0));
+    const budget = Math.max(1, Number(cyc.budget || 1));
+    const actualPoints = [];
+    let running = baseFixed;
+    const stopDay = cyc.isCurrent ? Math.min(totalDays, elapsedDays) : totalDays;
+    for (let d = 0; d <= stopDay; d++) {
+      running += buckets[d] || 0;
+      actualPoints.push({ d, v: running });
+    }
+
+    const projectedEnd = Math.max(
+      running,
+      baseFixed + Number(cyc.totalSpent || 0) + (cyc.isCurrent ? Number(cyc.burnRatePerDay || 0) * Number(cyc.daysRemaining || 0) : 0)
+    );
+    const maxVal = Math.max(budget * 1.08, projectedEnd * 1.06, running * 1.08, 10);
+
+    const W = 320;
+    const H = 104;
+    const padX = 6;
+    const padTop = 10;
+    const padBottom = 10;
+    const plotW = W - padX * 2;
+    const plotH = H - padTop - padBottom;
+
+    const xOf = (d) => padX + (Math.min(totalDays, Math.max(0, d)) / Math.max(1, totalDays)) * plotW;
+    const yOf = (v) => padTop + plotH - (Math.min(maxVal, Math.max(0, v)) / maxVal) * plotH;
+
+    const lineCoords = actualPoints.map((p) => `${xOf(p.d).toFixed(1)},${yOf(p.v).toFixed(1)}`);
+    const lastPt = actualPoints[actualPoints.length - 1] || { d: 0, v: baseFixed };
+    const lastX = xOf(lastPt.d);
+    const lastY = yOf(lastPt.v);
+
+    const areaPath =
+      lineCoords.length > 1
+        ? `M ${xOf(0).toFixed(1)},${(padTop + plotH).toFixed(1)} L ${lineCoords.join(' L ')} L ${lastX.toFixed(1)},${(padTop + plotH).toFixed(1)} Z`
+        : '';
+
+    const idealStartY = yOf(baseFixed);
+    const idealEndY = yOf(budget);
+    const budgetLineY = yOf(budget);
+    const projEndX = xOf(totalDays);
+    const projEndY = yOf(projectedEnd);
+
+    const isOver = projectedEnd > budget;
+    const strokeColor = isOver ? '#FF453A' : '#007AFF';
+    const gradId = 'rev-pace-grad';
+
+    return `
+      <svg class="rev-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Curva de ritmo de gasto del ciclo">
+        <defs>
+          <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.28"></stop>
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.01"></stop>
+          </linearGradient>
+        </defs>
+        <line x1="${padX}" y1="${budgetLineY.toFixed(1)}" x2="${W - padX}" y2="${budgetLineY.toFixed(1)}" stroke="rgba(148,163,184,0.22)" stroke-width="1" stroke-dasharray="2 4"></line>
+        <line x1="${xOf(0).toFixed(1)}" y1="${idealStartY.toFixed(1)}" x2="${projEndX.toFixed(1)}" y2="${idealEndY.toFixed(1)}" stroke="rgba(100,116,139,0.55)" stroke-width="1.5" stroke-dasharray="4 4"></line>
+        ${areaPath ? `<path d="${areaPath}" fill="url(#${gradId})"></path>` : ''}
+        ${lineCoords.length > 1 ? `<polyline points="${lineCoords.join(' ')}" fill="none" stroke="${strokeColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></polyline>` : ''}
+        ${cyc.isCurrent && stopDay < totalDays ? `<line x1="${lastX.toFixed(1)}" y1="${lastY.toFixed(1)}" x2="${projEndX.toFixed(1)}" y2="${projEndY.toFixed(1)}" stroke="${strokeColor}" stroke-width="1.8" stroke-dasharray="3 4" opacity="0.7"></line>` : ''}
+        <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="6" fill="${strokeColor}" opacity="0.22"></circle>
+        <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="3.4" fill="${strokeColor}" stroke="#ffffff" stroke-width="1.4"></circle>
+      </svg>
+    `;
+  }
+
+  function renderSlidePace(cyc) {
+    const host = document.getElementById('cycle-slide-pace');
+    if (!host || !cyc) return;
+
+    const totalDays = Math.max(1, Math.round((cyc.cycleEnd - cyc.cycleStart) / 86400000));
+    const now = new Date();
+    const elapsedDays = cyc.isCurrent
+      ? Math.min(totalDays, Math.max(1, Math.floor((now - cyc.cycleStart) / 86400000) + 1))
+      : totalDays;
+    const progressPct = Math.min(100, Math.round((elapsedDays / totalDays) * 100));
+
+    const diff = Number(cyc.projectedDifference || 0);
+    const budget = Math.max(1, Number(cyc.budget || 1));
+    const burn = Math.max(0, Number(cyc.burnRatePerDay || 0));
+    const daily = Number(cyc.dailyAllowance || 0);
+
+    let pillText = 'En buen ritmo';
+    let pillTone = 'tone-good';
+    if (!cyc.isCurrent) {
+      pillText = diff >= 0 ? 'Ciclo bajo tope' : 'Ciclo excedido';
+      pillTone = diff >= 0 ? 'tone-good' : 'tone-bad';
+    } else if (diff < 0) {
+      pillText = 'Ritmo alto';
+      pillTone = 'tone-bad';
+    } else if (diff < budget * 0.12) {
+      pillText = 'Ritmo ajustado';
+      pillTone = 'tone-warn';
+    }
+
+    const diffPrefix = diff > 0 ? '+' : '';
+    const diffClass = diff >= 0 ? 'is-positive' : 'is-negative';
+    const subcopy = cyc.isCurrent
+      ? (diff >= 0
+          ? `A tu ritmo actual cerrarías con ${fmt(diff)} libres.`
+          : `A este ritmo superarías el tope en ${fmt(Math.abs(diff))}.`)
+      : (diff >= 0
+          ? `Cerraste el ciclo con ${fmt(diff)} por debajo del presupuesto.`
+          : `Superaste el presupuesto del ciclo en ${fmt(Math.abs(diff))}.`);
+
+    const startLabel = cyc.cycleStart.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    const endLabel = cyc.cycleEnd.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    const midLabel = cyc.isCurrent ? `Hoy · Día ${elapsedDays}/${totalDays}` : `${totalDays} días`;
+
+    host.innerHTML = `
+      <div class="rev-slide-grid">
+        <div class="rev-hero-panel">
+          <div class="rev-hero-top">
+            <div class="min-w-0">
+              <div class="rev-eyebrow">${cyc.isCurrent ? 'Proyección de cierre' : 'Balance final del ciclo'}</div>
+              <div class="rev-big-value ${diffClass}">${diffPrefix}${fmt(diff)}</div>
+              <p class="rev-subcopy">${esc(subcopy)}</p>
+            </div>
+            <span class="rev-status-pill ${pillTone}"><i></i>${esc(pillText)}</span>
+          </div>
+          <div class="rev-metrics-strip">
+            <div class="rev-metric-pill">
+              <small>Ritmo diario</small>
+              <strong>${fmt(burn)}</strong>
+            </div>
+            <div class="rev-metric-pill">
+              <small>Límite seguro</small>
+              <strong class="${daily <= 0 ? 'tone-bad' : 'tone-good'}">${fmt(daily)}</strong>
+            </div>
+            <div class="rev-metric-pill">
+              <small>Progreso</small>
+              <strong>${progressPct}% · D${elapsedDays}</strong>
+            </div>
+          </div>
+        </div>
+        <div class="rev-chart-box">
+          <div class="rev-chart-head">
+            <span>Curva de gasto acumulado</span>
+            <div class="rev-chart-legend">
+              <span><i style="background:${diff < 0 ? '#FF453A' : '#007AFF'}"></i>Real</span>
+              <span><i class="is-dashed"></i>Ideal</span>
+            </div>
+          </div>
+          ${buildPaceChartSVG(cyc, totalDays, elapsedDays)}
+          <div class="rev-chart-axis">
+            <span>${esc(startLabel)}</span>
+            <span>${esc(midLabel)}</span>
+            <span>${esc(endLabel)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSlidePulse(cyc) {
+    const host = document.getElementById('cycle-slide-pulse');
+    if (!host || !cyc) return;
+
+    const totalDays = Math.max(1, Math.round((cyc.cycleEnd - cyc.cycleStart) / 86400000));
+    const now = new Date();
+    const elapsedDays = cyc.isCurrent
+      ? Math.min(totalDays, Math.max(1, Math.floor((now - cyc.cycleStart) / 86400000) + 1))
+      : totalDays;
+
+    const currTotal = Math.max(0, Number(cyc.totalFixed || 0) + Number(cyc.totalSpent || 0));
+    const prev = computePrevCycleComparison(cyc, elapsedDays, totalDays);
+    const prevTotal = prev.prevTotal;
+
+    let deltaLabel = 'Sin ciclo previo';
+    let deltaTone = 'tone-neutral';
+    if (prevTotal > 0) {
+      const pctDiff = ((currTotal - prevTotal) / prevTotal) * 100;
+      const sign = pctDiff > 0 ? '+' : '';
+      deltaLabel = `${sign}${pctDiff.toFixed(1)}% vs. anterior`;
+      deltaTone = pctDiff <= 0 ? 'tone-good' : pctDiff <= 10 ? 'tone-warn' : 'tone-bad';
+    }
+
+    const maxBar = Math.max(currTotal, prevTotal, 1);
+    const currW = Math.min(100, Math.round((currTotal / maxBar) * 100));
+    const prevW = Math.min(100, Math.round((prevTotal / maxBar) * 100));
+
+    // Segmented capsule (Fijos vs Variables vs Disponible)
+    const budget = Math.max(1, Number(cyc.budget || 1));
+    const fixedAmt = Math.max(0, Number(cyc.totalFixed || 0));
+    const varAmt = Math.max(0, Number(cyc.totalSpent || 0));
+    const freeAmt = Math.max(0, Number(cyc.availableTotal || 0));
+    const capBase = Math.max(budget, fixedAmt + varAmt, 1);
+    const fixedPct = Math.max(0, (fixedAmt / capBase) * 100);
+    const varPct = Math.max(0, (varAmt / capBase) * 100);
+    const freePct = Math.max(0, (freeAmt / capBase) * 100);
+
+    // Quick list: upcoming pending fixed expenses first, else top 3 expenses in cycle
+    const cycState = (state.fixedExpensesCycleState && state.fixedExpensesCycleState[cyc.activeKey]) || {};
+    const pendingFixed = (state.personalFixedExpenses || [])
+      .filter((f) => {
+        const info = cycState[f.id] || cycState[String(f.id)] || null;
+        const isPaid = !!(info && info.paid);
+        const isDue = typeof isFixedExpenseDueInCycle === 'function' ? isFixedExpenseDueInCycle(f, cyc.activeKey) : true;
+        return !isPaid && isDue && Number(f.amount || 0) > 0;
+      })
+      .sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0))
+      .slice(0, 3);
+
+    let listTitle = 'Próximos fijos pendientes';
+    let listItems = pendingFixed.map((f) => ({
+      title: f.name || f.concept || 'Gasto fijo',
+      meta: f.day ? `Cargo estimado día ${f.day}` : 'Pendiente este ciclo',
+      amount: Number(f.amount || 0),
+      color: '#FF9500'
+    }));
+
+    if (!listItems.length) {
+      listTitle = 'Mayores gastos del ciclo';
+      const exps = typeof getPersonalExpensesForCycle === 'function' ? getPersonalExpensesForCycle(cyc) : [];
+      listItems = [...exps]
+        .sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0))
+        .slice(0, 3)
+        .map((e) => {
+          const cat = (typeof getExpenseCategoryInfo === 'function' ? getExpenseCategoryInfo(e.concept, e) : {}).category || 'Sin categoría';
+          return {
+            title: e.concept || 'Gasto',
+            meta: `${cat}${e.date ? ' · ' + e.date : ''}`,
+            amount: Number(e.amount || 0),
+            color: CAT_COLORS[cat] || '#007AFF'
+          };
+        });
+    }
+
+    const listMarkup = listItems.length
+      ? listItems
+          .map(
+            (item) => `
+          <div class="rev-quick-row">
+            <div class="rev-quick-left">
+              <span class="rev-quick-dot" style="background:${item.color}"></span>
+              <div class="min-w-0">
+                <div class="rev-quick-title">${esc(item.title)}</div>
+                <div class="rev-quick-meta">${esc(item.meta)}</div>
+              </div>
+            </div>
+            <span class="rev-quick-amount">${fmt(item.amount)}</span>
+          </div>`
+          )
+          .join('')
+      : `<p class="rev-subcopy" style="margin:6px 0 2px">Todo al día: no hay cargos pendientes ni gastos registrados aún.</p>`;
+
+    host.innerHTML = `
+      <div class="rev-slide-grid">
+        <div class="rev-hero-panel">
+          <div class="rev-compare-bars">
+            <div class="rev-hero-top" style="align-items:center">
+              <span class="rev-eyebrow">${cyc.isCurrent ? `Comparativa al día ${elapsedDays}` : 'Comparativa del ciclo'}</span>
+              <span class="rev-status-pill ${deltaTone}"><i></i>${esc(deltaLabel)}</span>
+            </div>
+            <div class="rev-bar-row">
+              <div class="rev-bar-meta"><span>Este ciclo</span><strong>${fmt(currTotal)}</strong></div>
+              <div class="rev-bar-track"><div class="rev-bar-fill" style="width:${currW}%;background:#007AFF"></div></div>
+            </div>
+            <div class="rev-bar-row">
+              <div class="rev-bar-meta"><span>Ciclo anterior</span><strong>${fmt(prevTotal)}</strong></div>
+              <div class="rev-bar-track"><div class="rev-bar-fill" style="width:${prevW}%;background:rgba(148,163,184,0.65)"></div></div>
+            </div>
+          </div>
+          <div class="rev-capsule-box">
+            <div class="rev-eyebrow">Estructura del presupuesto</div>
+            <div class="rev-capsule-track" aria-hidden="true">
+              ${fixedPct > 0 ? `<div class="rev-capsule-seg" style="width:${fixedPct.toFixed(1)}%;background:#5856D6"></div>` : ''}
+              ${varPct > 0 ? `<div class="rev-capsule-seg" style="width:${varPct.toFixed(1)}%;background:#007AFF"></div>` : ''}
+              ${freePct > 0 ? `<div class="rev-capsule-seg" style="width:${freePct.toFixed(1)}%;background:#34C759"></div>` : ''}
+            </div>
+            <div class="rev-capsule-legend">
+              <div class="rev-capsule-item"><span><i style="background:#5856D6"></i>Fijos</span><strong>${fmt(fixedAmt)}</strong></div>
+              <div class="rev-capsule-item"><span><i style="background:#007AFF"></i>Variables</span><strong>${fmt(varAmt)}</strong></div>
+              <div class="rev-capsule-item"><span><i style="background:#34C759"></i>Libre</span><strong>${fmt(freeAmt)}</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="rev-quick-list">
+          <div class="rev-eyebrow" style="margin-bottom:2px">${esc(listTitle)}</div>
+          ${listMarkup}
+        </div>
+      </div>
+    `;
+  }
+
+  function updateHeaderAndDots(index) {
+    activeIndex = Math.max(0, Math.min(SLIDE_META.length - 1, index));
+    const head = document.getElementById('wallet-v6-title');
+    if (head) {
+      const eyebrow = head.querySelector(':scope > div > span');
+      const title = head.querySelector(':scope > div > strong');
+      if (eyebrow) eyebrow.textContent = SLIDE_META[activeIndex].eyebrow;
+      if (title) title.textContent = SLIDE_META[activeIndex].title;
+      const prevBtn = head.querySelector('.cycle-nav-prev');
+      const nextBtn = head.querySelector('.cycle-nav-next');
+      if (prevBtn) prevBtn.disabled = activeIndex === 0;
+      if (nextBtn) nextBtn.disabled = activeIndex === SLIDE_META.length - 1;
+    }
+    const dots = document.querySelectorAll('#cycle-carousel-dots .cycle-dot-btn');
+    dots.forEach((dot, i) => {
+      dot.setAttribute('aria-selected', i === activeIndex ? 'true' : 'false');
+    });
+  }
+
+  function goToSlide(index) {
+    const track = document.getElementById('cycle-carousel-track');
+    if (!track) return;
+    const clamped = Math.max(0, Math.min(SLIDE_META.length - 1, index));
+    track.scrollTo({ left: clamped * track.clientWidth, behavior: 'smooth' });
+    updateHeaderAndDots(clamped);
+  }
+
+  function ensureCarousel() {
+    const hero = document.getElementById('personal-hero-card');
+    if (!hero || document.getElementById('cycle-carousel-track')) return;
+
+    const head = document.getElementById('wallet-v6-title');
+    const flexBody = hero.querySelector(':scope > .flex');
+    const mapBody = document.getElementById('wallet-v6-map');
+    if (!flexBody) return;
+
+    // Upgrade header with desktop chevron pills alongside Edit button
+    if (head && !head.querySelector('.cycle-title-actions')) {
+      const editBtn = head.querySelector('button');
+      const actions = document.createElement('div');
+      actions.className = 'cycle-title-actions';
+
+      const navGroup = document.createElement('div');
+      navGroup.className = 'cycle-nav-group';
+      navGroup.innerHTML = `
+        <button type="button" class="cycle-nav-btn cycle-nav-prev" aria-label="Vista anterior" disabled>
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <button type="button" class="cycle-nav-btn cycle-nav-next" aria-label="Siguiente vista">
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+      `;
+      actions.appendChild(navGroup);
+      if (editBtn) actions.appendChild(editBtn);
+      head.appendChild(actions);
+
+      navGroup.querySelector('.cycle-nav-prev').addEventListener('click', () => goToSlide(activeIndex - 1));
+      navGroup.querySelector('.cycle-nav-next').addEventListener('click', () => goToSlide(activeIndex + 1));
+    }
+
+    // Build horizontal scroll-snap track
+    const track = document.createElement('div');
+    track.id = 'cycle-carousel-track';
+    track.setAttribute('aria-label', 'Vistas analíticas del ciclo');
+
+    const slide0 = document.createElement('div');
+    slide0.id = 'cycle-slide-distribution';
+    slide0.className = 'cycle-carousel-slide';
+    slide0.appendChild(flexBody);
+    if (mapBody) slide0.appendChild(mapBody);
+
+    const slide1 = document.createElement('div');
+    slide1.id = 'cycle-slide-pace';
+    slide1.className = 'cycle-carousel-slide';
+
+    const slide2 = document.createElement('div');
+    slide2.id = 'cycle-slide-pulse';
+    slide2.className = 'cycle-carousel-slide';
+
+    track.append(slide0, slide1, slide2);
+    if (head) head.insertAdjacentElement('afterend', track);
+    else hero.appendChild(track);
+
+    // Build iOS / Revolut page control dots
+    const dots = document.createElement('div');
+    dots.id = 'cycle-carousel-dots';
+    dots.setAttribute('role', 'tablist');
+    dots.setAttribute('aria-label', 'Seleccionar vista del ciclo');
+    SLIDE_META.forEach((meta, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cycle-dot-btn';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-label', meta.title);
+      btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
+      btn.addEventListener('click', () => goToSlide(idx));
+      dots.appendChild(btn);
+    });
+    track.insertAdjacentElement('afterend', dots);
+
+    track.addEventListener(
+      'scroll',
+      () => {
+        if (scrollRaf) cancelAnimationFrame(scrollRaf);
+        scrollRaf = requestAnimationFrame(() => {
+          const w = track.clientWidth || 1;
+          const idx = Math.round(track.scrollLeft / w);
+          if (idx !== activeIndex) updateHeaderAndDots(idx);
+        });
+      },
+      { passive: true }
+    );
+  }
+
+  function renderAll(cycleHint) {
+    ensureCarousel();
+    let cyc = cycleHint;
+    if (!cyc && typeof calculatePersonalCycle === 'function') {
+      try {
+        cyc = calculatePersonalCycle();
+      } catch (_) {}
+    }
+    if (!cyc) return;
+    renderSlidePace(cyc);
+    renderSlidePulse(cyc);
+  }
+
+  const prevRender = window.renderPersonalCategoryInsights;
+  if (typeof prevRender === 'function') {
+    window.renderPersonalCategoryInsights = function (cycle) {
+      prevRender(cycle);
+      try {
+        renderAll(cycle);
+      } catch (err) {
+        console.warn('Cycle carousel', err);
+      }
+    };
+  }
+
+  __onLedgerDOMReady(() => {
+    try {
+      renderAll();
+    } catch (err) {
+      console.warn('Cycle carousel boot', err);
+    }
+  });
+})();
+
+
 /* --- Flush DOM-ready initialization queue in deterministic order --- */
 (function __flushLedgerDOMReady() {
   const runAll = () => {
