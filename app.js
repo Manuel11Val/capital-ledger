@@ -10072,29 +10072,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
   };
   let activeIndex = 0;
   let scrollRaf = null;
-  let heightRaf = null;
-  let slideResizeObserver = null;
-
-  function syncTrackHeight(index) {
-    const track = document.getElementById('cycle-carousel-track');
-    if (!track) return;
-    const slides = track.querySelectorAll('.cycle-carousel-slide');
-    const idx = Math.max(0, Math.min(slides.length - 1, typeof index === 'number' ? index : activeIndex));
-    const slide = slides[idx];
-    if (!slide) return;
-    const h = Math.ceil(slide.offsetHeight);
-    if (h > 0) {
-      track.style.height = `${h}px`;
-    }
-  }
-
-  function scheduleSyncTrackHeight(index) {
-    if (heightRaf) cancelAnimationFrame(heightRaf);
-    heightRaf = requestAnimationFrame(() => {
-      heightRaf = null;
-      syncTrackHeight(index);
-    });
-  }
+  let swipeStartIndex = null;
+  let swipeSettleTimer = null;
 
   const fmt = (v) =>
     typeof formatEUR === 'function'
@@ -10495,7 +10474,6 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     dots.forEach((dot, i) => {
       dot.setAttribute('aria-selected', i === activeIndex ? 'true' : 'false');
     });
-    syncTrackHeight(activeIndex);
   }
 
   function goToSlide(index) {
@@ -10580,28 +10558,44 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     track.insertAdjacentElement('afterend', dots);
 
     track.addEventListener(
+      'touchstart',
+      () => {
+        const w = track.clientWidth || 1;
+        swipeStartIndex = Math.max(0, Math.min(SLIDE_META.length - 1, Math.round(track.scrollLeft / w)));
+        if (swipeSettleTimer) {
+          clearTimeout(swipeSettleTimer);
+          swipeSettleTimer = null;
+        }
+      },
+      { passive: true }
+    );
+
+    track.addEventListener(
       'scroll',
       () => {
+        const w = track.clientWidth || 1;
+        if (swipeStartIndex !== null) {
+          const minLeft = Math.max(0, swipeStartIndex - 1) * w;
+          const maxLeft = Math.min(SLIDE_META.length - 1, swipeStartIndex + 1) * w;
+          if (track.scrollLeft > maxLeft + 2) {
+            track.scrollLeft = maxLeft;
+          } else if (track.scrollLeft < minLeft - 2) {
+            track.scrollLeft = minLeft;
+          }
+          if (swipeSettleTimer) clearTimeout(swipeSettleTimer);
+          swipeSettleTimer = setTimeout(() => {
+            swipeStartIndex = null;
+            swipeSettleTimer = null;
+          }, 160);
+        }
         if (scrollRaf) cancelAnimationFrame(scrollRaf);
         scrollRaf = requestAnimationFrame(() => {
-          const w = track.clientWidth || 1;
           const idx = Math.round(track.scrollLeft / w);
           if (idx !== activeIndex) updateHeaderAndDots(idx);
         });
       },
       { passive: true }
     );
-
-    if (typeof ResizeObserver === 'function' && !slideResizeObserver) {
-      slideResizeObserver = new ResizeObserver(() => {
-        scheduleSyncTrackHeight(activeIndex);
-      });
-      slideResizeObserver.observe(slide0);
-      slideResizeObserver.observe(slide1);
-      slideResizeObserver.observe(slide2);
-    }
-    window.addEventListener('resize', () => scheduleSyncTrackHeight(activeIndex), { passive: true });
-    scheduleSyncTrackHeight(activeIndex);
   }
 
   function renderAll(cycleHint) {
@@ -10615,8 +10609,6 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     if (!cyc) return;
     renderSlidePace(cyc);
     renderSlidePulse(cyc);
-    syncTrackHeight(activeIndex);
-    scheduleSyncTrackHeight(activeIndex);
   }
 
   const prevRender = window.renderPersonalCategoryInsights;

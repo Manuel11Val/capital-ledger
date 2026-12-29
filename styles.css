@@ -5634,11 +5634,11 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
 #view-personal #cycle-carousel-track {
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
+  align-items: stretch;
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -5646,7 +5646,6 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
   width: calc(100% + 28px);
   box-sizing: border-box;
   touch-action: pan-x pan-y;
-  transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #view-personal #cycle-carousel-track::-webkit-scrollbar {
   display: none;
@@ -5655,10 +5654,20 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
   flex: 0 0 100%;
   width: 100%;
   min-width: 100%;
+  display: flex;
+  flex-direction: column;
   padding: 4px 14px 10px;
   scroll-snap-align: start;
   scroll-snap-stop: always;
   box-sizing: border-box;
+}
+#view-personal #cycle-slide-distribution #wallet-v6-map {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+#view-personal #cycle-slide-distribution #wallet-v6-footer {
+  margin-top: auto !important;
 }
 @media (max-width: 679px) {
   #view-personal #cycle-carousel-track {
@@ -5832,6 +5841,8 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  flex: 1 1 auto;
+  height: 100%;
 }
 @media (min-width: 960px) {
   #view-personal .rev-slide-grid {
@@ -5967,6 +5978,7 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
   flex-direction: column;
   justify-content: space-between;
   gap: 6px;
+  flex: 1 1 auto;
 }
 #view-personal .rev-chart-head {
   display: flex;
@@ -6000,6 +6012,8 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
 }
 #view-personal .rev-chart-svg {
   width: 100%;
+  flex: 1 1 auto;
+  min-height: 112px;
   height: 112px;
   display: block;
   overflow: visible;
@@ -6181,6 +6195,7 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
   gap: 6px;
   padding: 13px 14px;
   border-radius: 18px;
+  flex: 1 1 auto;
 }
 #view-personal .rev-quick-row {
   display: flex;
