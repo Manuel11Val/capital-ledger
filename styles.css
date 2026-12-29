@@ -5542,9 +5542,32 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after {
   html body #fab-add-personal-expense.ios-personal-fab {
     bottom: 88px !important;
   }
+  /* Compact Slide 0 on mobile so all 3 carousel views share a balanced, uniform height */
+  html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-shell {
+    width: 140px !important;
+    height: 140px !important;
+    margin: 4px auto 6px !important;
+  }
+  #view-personal #cycle-slide-distribution #wallet-v6-legend {
+    margin-top: 8px !important;
+    gap: 6px !important;
+  }
+  #view-personal #cycle-slide-distribution .wallet-v6-legend-item {
+    padding: 7px 9px !important;
+  }
   #view-personal #wallet-v6-footer {
     margin-top: 8px !important;
-    padding-top: 10px !important;
+    padding-top: 8px !important;
+  }
+}
+
+/* Remove redundant projection banner from Slide 0 (dedicated full view lives in Slide 1: Ritmo y proyección) */
+#view-personal #cycle-slide-distribution #personal-projection-banner {
+  display: none !important;
+}
+@media (min-width: 680px) {
+  #view-personal #cycle-slide-distribution .grid.grid-cols-3 {
+    grid-row: 2 !important;
   }
 }
 
