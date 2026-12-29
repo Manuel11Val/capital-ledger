@@ -2195,7 +2195,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
           const daysPill = document.getElementById('personal-days-remaining-pill');
           if (daysPill) {
-            daysPill.textContent = cyc.isCurrent ? `${cyc.daysRemaining} días restantes` : 'Ciclo histórico';
+            daysPill.textContent = cyc.isCurrent ? `${cyc.daysRemaining} días` : 'Histórico';
           }
           const daysPillMob = document.getElementById('personal-days-remaining-pill-mobile');
           if (daysPillMob) {
@@ -2223,7 +2223,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
           const varBudgetMini = document.getElementById('personal-var-budget-mini');
           if (varBudgetMini) {
-            varBudgetMini.textContent = `De ${formatEUR(cyc.variableBudget)} para gastos diarios`;
+            varBudgetMini.textContent = `De ${formatEUR(cyc.variableBudget)}`;
           }
 
           const projBanner = document.getElementById('personal-projection-banner');
@@ -10315,8 +10315,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     const diffClass = diff >= 0 ? 'is-positive' : 'is-negative';
     const subcopy = cyc.isCurrent
       ? (diff >= 0
-          ? `Cerrarías con ${fmt(diff)} libres al ritmo actual.`
-          : `Superarías el tope en ${fmt(Math.abs(diff))} al ritmo actual.`)
+          ? `Cerrarías con ${fmt(diff)} libres.`
+          : `Superarías el tope en ${fmt(Math.abs(diff))}.`)
       : (diff >= 0
           ? `Cerraste con ${fmt(diff)} bajo presupuesto.`
           : `Superaste el presupuesto en ${fmt(Math.abs(diff))}.`);
