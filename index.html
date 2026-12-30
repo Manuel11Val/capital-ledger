@@ -103,7 +103,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261230h">
+  <link rel="stylesheet" href="styles.css?v=20261230i">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -1236,13 +1236,13 @@ Historial
           </div>
 
           <div class="grid grid-cols-2 gap-2">
-            <div>
+            <div class="min-w-0">
               <label for="split-my-amount-input" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-1">Tu gasto (€)</label>
-              <input type="number" step="0.01" min="0.01" id="split-my-amount-input" oninput="onSplitMyAmountInput(this.value)" class="w-full px-2.5 py-2 rounded-xl text-sm font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-gray-900 dark:text-white focus:outline-none focus:border-apple-blue" inputmode="decimal">
+              <input type="number" step="0.01" min="0.01" id="split-my-amount-input" oninput="onSplitMyAmountInput(this.value)" class="w-full min-w-0 px-2.5 py-2 rounded-xl text-sm font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-gray-900 dark:text-white focus:outline-none focus:border-apple-blue" inputmode="decimal">
             </div>
-            <div>
+            <div class="min-w-0">
               <label for="split-other-amount-input" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-1">Su parte (€)</label>
-              <input type="number" step="0.01" min="0" id="split-other-amount-input" oninput="onSplitOtherAmountInput(this.value)" class="w-full px-2.5 py-2 rounded-xl text-sm font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-orange focus:outline-none focus:border-apple-blue" inputmode="decimal">
+              <input type="number" step="0.01" min="0" id="split-other-amount-input" oninput="onSplitOtherAmountInput(this.value)" class="w-full min-w-0 px-2.5 py-2 rounded-xl text-sm font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-orange focus:outline-none focus:border-apple-blue" inputmode="decimal">
             </div>
           </div>
         </div>
@@ -1331,18 +1331,18 @@ Historial
 
           <!-- FILA DOBLE: CONCEPTO (IZQUIERDA) + TARJETA (DERECHA) -->
           <div class="grid grid-cols-12 gap-2">
-            <div class="col-span-7">
+            <div class="col-span-7 min-w-0">
               <label for="expense-concept-input" class="block text-[10px] font-extrabold uppercase tracking-wider text-apple-gray-400 mb-1 px-0.5">Concepto</label>
               <div class="expense-wireframe-field px-3 py-2">
                 <input type="text" id="expense-concept-input" name="concept" placeholder="Ej: Mercadona, Cena..." autocomplete="off"
-                       class="w-full bg-transparent text-xs font-semibold text-apple-gray-900 dark:text-white placeholder-apple-gray-400/60 focus:outline-none">
+                       class="w-full min-w-0 bg-transparent text-xs font-semibold text-apple-gray-900 dark:text-white placeholder-apple-gray-400/60 focus:outline-none">
               </div>
             </div>
-            <div class="col-span-5">
+            <div class="col-span-5 min-w-0">
               <label for="expense-bank-select" class="block text-[10px] font-extrabold uppercase tracking-wider text-apple-gray-400 mb-1 px-0.5">Tarjeta</label>
               <div class="expense-wireframe-field px-2.5 py-2">
                 <select name="bank" id="expense-bank-select"
-                        class="w-full bg-transparent text-xs font-bold text-apple-gray-900 dark:text-white focus:outline-none cursor-pointer">
+                        class="w-full min-w-0 bg-transparent text-xs font-bold text-apple-gray-900 dark:text-white focus:outline-none cursor-pointer">
                   <option class="bg-white dark:bg-[#1c1c1e]" value="N26">N26</option>
                   <option class="bg-white dark:bg-[#1c1c1e]" value="Openbank">Openbank</option>
                   <option class="bg-white dark:bg-[#1c1c1e]" value="Bunq">Bunq</option>
@@ -1440,39 +1440,39 @@ Historial
           <input type="text" required name="concept" placeholder="Ej: Alquiler, Gimnasio, Spotify..." class="w-full px-3 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none">
         </div>
         <div class="grid grid-cols-2 gap-2.5">
-          <div>
+          <div class="min-w-0">
             <label class="block text-xs font-medium text-apple-gray-500 mb-1">Monto (€)</label>
-            <input type="number" step="0.01" required name="amount" placeholder="0.00" class="w-full px-3 py-2 text-sm font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700" inputmode="decimal">
+            <input type="number" step="0.01" required name="amount" placeholder="0.00" class="w-full min-w-0 px-3 py-2 text-sm font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700" inputmode="decimal">
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="block text-xs font-medium text-apple-gray-500 mb-1">Día de Cobro</label>
-            <input type="number" min="1" max="31" required name="chargeDay" value="1" class="w-full px-3 py-2 text-sm font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700" inputmode="numeric">
+            <input type="number" min="1" max="31" required name="chargeDay" value="1" class="w-full min-w-0 px-3 py-2 text-sm font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700" inputmode="numeric">
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
-          <div>
+          <div class="min-w-0">
             <label class="block text-xs font-medium text-apple-gray-500 mb-1">Categoría</label>
-            <select id="fixed-expense-category" name="category" onchange="updateFixedExpenseSubcategories()" class="w-full px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
+            <select id="fixed-expense-category" name="category" onchange="updateFixedExpenseSubcategories()" class="w-full min-w-0 px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
               <option value="">Sin categoría</option>
               <option>Supermercado</option><option>Comida y Ocio</option><option>Transporte</option><option>Hogar</option><option>Salud y Deporte</option><option>Compras y Otros</option>
             </select>
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="block text-xs font-medium text-apple-gray-500 mb-1">Subcategoría</label>
-            <select id="fixed-expense-subcategory" name="subcategory" class="w-full px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700"><option value="">Opcional</option></select>
+            <select id="fixed-expense-subcategory" name="subcategory" class="w-full min-w-0 px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700"><option value="">Opcional</option></select>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
-          <div>
+          <div class="min-w-0">
             <label class="block text-xs font-medium text-apple-gray-500 mb-1">Frecuencia</label>
-            <select id="fixed-expense-frequency" name="frequency" onchange="toggleFixedAnchorVisibility()" class="w-full px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
+            <select id="fixed-expense-frequency" name="frequency" onchange="toggleFixedAnchorVisibility()" class="w-full min-w-0 px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
               <option value="monthly">Cada mes</option>
               <option value="bimonthly">Cada 2 meses</option>
             </select>
           </div>
-          <div id="fixed-anchor-cycle-wrap" class="hidden">
+          <div id="fixed-anchor-cycle-wrap" class="hidden min-w-0">
             <label class="block text-xs font-medium text-apple-gray-500 mb-1">Mes de cobro (ref.)</label>
-            <input type="month" id="fixed-expense-anchor-cycle" name="anchorCycle" class="w-full px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
+            <input type="month" id="fixed-expense-anchor-cycle" name="anchorCycle" class="w-full min-w-0 max-w-full px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
           </div>
         </div>
         <div>
