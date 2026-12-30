@@ -1006,7 +1006,7 @@
       const parsed = parseExpenseConcept(exp.concept);
       const rawConcept = parsed.description || exp.merchantName || (parsed.category ? parsed.category : (exp.concept || 'Gasto'));
       const shownConcept = String(rawConcept || '')
-        .replace(/^Compra\s+Tarj\.\s*\d+[xX*]+\d+\s*/i, '')
+        .replace(/^Compra\s+Tarj\.?\s*[0-9xX*]+\s*/i, '')
         .replace(/^Pago\s+m[oó]vil\s+en\s+/i, '')
         .replace(/^Compra\s+en\s+/i, '')
         .trim() || rawConcept;

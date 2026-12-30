@@ -963,9 +963,14 @@
     try {
       const data = await callBankApi({ action: 'sync_card_expenses', sync_transactions: true, days_back: 14 });
       const imported = Array.isArray(data?.card_expenses?.imported) ? data.card_expenses.imported : [];
+      const txErrors = Array.isArray(data?.tx_errors) ? data.tx_errors : [];
+      const errBanks = Array.from(new Set(txErrors.map((e) => e?.ledger_bank_key || e?.aspsp_name).filter(Boolean)));
       if (imported.length > 0) {
         await (origSyncAllForEB ? origSyncAllForEB.call(window, false) : syncAllFromCloud(false));
-        showToast('Compras con tarjeta importadas', `${imported.length} gasto(s) nuevo(s) añadidos a Personal.`, true);
+        const warnSuffix = errBanks.length ? ` (aviso en ${errBanks.join(', ')})` : '';
+        showToast('Compras con tarjeta importadas', `${imported.length} gasto(s) nuevo(s) añadidos a Personal${warnSuffix}.`, true);
+      } else if (errBanks.length > 0) {
+        showToast('Aviso al leer tarjetas', `No se pudieron leer movimientos de: ${errBanks.join(', ')}.`, false);
       } else {
         showToast('Tarjetas al día', 'No había compras nuevas con tarjeta por importar.', true);
       }

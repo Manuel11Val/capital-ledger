@@ -324,6 +324,7 @@ Deno.serve(async (req: Request) => {
     let syncedCount = 0;
     let txSynced = 0;
     let errors: any[] = [];
+    let txErrors: any[] = [];
     let updatedBancos: Record<string, number> = {};
 
     if (sessionIds.length > 0) {
@@ -336,7 +337,9 @@ Deno.serve(async (req: Request) => {
       syncedCount = res.syncedCount;
       errors = res.errors;
       updatedBancos = await recalculateLedgerBancos(adminClient);
-      txSynced = await syncRecentTransactions(adminClient, ownerId, accounts || [], 7);
+      const txRes = await syncRecentTransactions(adminClient, ownerId, accounts || [], 7);
+      txSynced = txRes.upserted;
+      txErrors = txRes.errors;
     }
 
     const balanceDeltas: Record<string, number> = {};
@@ -361,6 +364,8 @@ Deno.serve(async (req: Request) => {
         synced_count: syncedCount,
         tx_synced: txSynced,
         errors_count: errors.length,
+        tx_errors_count: txErrors.length,
+        tx_errors: txErrors,
         airtm_ecb_sync: airtmEcbSync,
         reconciled,
         card_expenses: cardExpenses,

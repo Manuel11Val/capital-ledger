@@ -249,26 +249,96 @@ export async function syncAccountsBalancesParallel(
   return { syncedCount, errors };
 }
 
+function getMadridTodayDateStr(): string {
+  const parts = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Madrid",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || "01";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
 export async function syncRecentTransactions(
   adminClient: any,
   ownerId: string,
   accounts: any[],
   daysBack = 7,
-): Promise<number> {
+): Promise<{
+  upserted: number;
+  errors: Array<{
+    account_uid: string;
+    aspsp_name: string | null;
+    ledger_bank_key: string | null;
+    status?: number;
+    error: string;
+  }>;
+}> {
   const dateFrom = new Date(Date.now() - daysBack * 86400_000).toISOString().slice(0, 10);
+  const madridToday = getMadridTodayDateStr();
   let totalUpserted = 0;
+  const errors: Array<{
+    account_uid: string;
+    aspsp_name: string | null;
+    ledger_bank_key: string | null;
+    status?: number;
+    error: string;
+  }> = [];
 
   await Promise.allSettled(
     (accounts || []).map(async (acc) => {
       try {
-        const res = await ebFetch(
-          `/accounts/${encodeURIComponent(acc.account_uid)}/transactions?date_from=${encodeURIComponent(dateFrom)}`,
-          { method: "GET" },
-        );
-        if (!res.ok) return;
-        const json = await res.json();
-        const txs = Array.isArray(json?.transactions) ? json.transactions : [];
-        const rows: any[] = [];
+        const txs: any[] = [];
+        let continuationKey: string | null = null;
+        const seenKeys = new Set<string>();
+        const maxPages = 3;
+
+        for (let page = 0; page < maxPages; page++) {
+          const qs = new URLSearchParams({ date_from: dateFrom });
+          if (continuationKey) qs.set("continuation_key", continuationKey);
+          const res = await ebFetch(
+            `/accounts/${encodeURIComponent(acc.account_uid)}/transactions?${qs.toString()}`,
+            { method: "GET" },
+          );
+          if (!res.ok) {
+            const errText = await res.text().catch(() => "");
+            let errMsg = `HTTP ${res.status}`;
+            try {
+              const parsed = JSON.parse(errText);
+              errMsg = String(parsed?.message || parsed?.error || errMsg);
+            } catch {
+              if (errText) errMsg = `${errMsg}: ${errText.slice(0, 160)}`;
+            }
+            console.warn(
+              "syncRecentTransactions HTTP error:",
+              acc.ledger_bank_key || acc.aspsp_name,
+              acc.account_uid,
+              res.status,
+              errMsg,
+            );
+            errors.push({
+              account_uid: acc.account_uid,
+              aspsp_name: acc.aspsp_name || null,
+              ledger_bank_key: acc.ledger_bank_key || null,
+              status: res.status,
+              error: errMsg,
+            });
+            break;
+          }
+          const json = await res.json();
+          const pageTxs = Array.isArray(json?.transactions) ? json.transactions : [];
+          txs.push(...pageTxs);
+
+          const nextKey = typeof json?.continuation_key === "string" && json.continuation_key.trim()
+            ? json.continuation_key.trim()
+            : null;
+          if (!nextKey || seenKeys.has(nextKey)) break;
+          seenKeys.add(nextKey);
+          continuationKey = nextKey;
+        }
+
+        const rowMap = new Map<string, any>();
 
         for (const tx of txs) {
           const rawAmt = Number.parseFloat(String(tx?.transaction_amount?.amount ?? ""));
@@ -279,7 +349,9 @@ export async function syncRecentTransactions(
           if (cdi !== "CRDT" && cdi !== "DBIT") {
             cdi = rawAmt >= 0 ? "CRDT" : "DBIT";
           }
-          const bookingDate = tx?.booking_date || tx?.value_date || tx?.transaction_date || null;
+          const txStatus = tx?.status ? String(tx.status).toUpperCase() : null;
+          const rawBookingDate = tx?.booking_date || tx?.value_date || tx?.transaction_date || null;
+          const bookingDate = rawBookingDate || (txStatus === "PDNG" ? madridToday : null);
           const valueDate = tx?.value_date || bookingDate;
           const entryRef = tx?.entry_reference || tx?.transaction_id || null;
           const counterparty = cdi === "CRDT"
@@ -294,7 +366,7 @@ export async function syncRecentTransactions(
             ? `${acc.account_uid}:${entryRef}`
             : `${acc.account_uid}:${bookingDate || "nd"}:${cdi}:${absAmt}:${(counterparty || remittance || "").slice(0, 40)}`;
 
-          rows.push({
+          rowMap.set(stableKey, {
             id: stableKey,
             account_uid: acc.account_uid,
             owner_id: ownerId,
@@ -305,26 +377,43 @@ export async function syncRecentTransactions(
             amount: absAmt,
             currency,
             credit_debit_indicator: cdi,
-            status: tx?.status ? String(tx.status) : null,
+            status: txStatus,
             counterparty_name: counterparty ? String(counterparty).slice(0, 200) : null,
             remittance_info: remittance,
             raw_transaction: tx,
           });
         }
 
+        const rows = Array.from(rowMap.values());
         if (rows.length > 0) {
           const { error: upErr } = await adminClient
             .from("bank_transactions")
             .upsert(rows, { onConflict: "id" });
-          if (!upErr) totalUpserted += rows.length;
+          if (upErr) {
+            console.warn("syncRecentTransactions upsert error:", acc.ledger_bank_key, upErr);
+            errors.push({
+              account_uid: acc.account_uid,
+              aspsp_name: acc.aspsp_name || null,
+              ledger_bank_key: acc.ledger_bank_key || null,
+              error: String(upErr.message || upErr),
+            });
+          } else {
+            totalUpserted += rows.length;
+          }
         }
-      } catch (e) {
+      } catch (e: any) {
         console.warn("syncRecentTransactions failed for", acc.account_uid, e);
+        errors.push({
+          account_uid: acc.account_uid,
+          aspsp_name: acc.aspsp_name || null,
+          ledger_bank_key: acc.ledger_bank_key || null,
+          error: String(e?.message || e),
+        });
       }
     }),
   );
 
-  return totalUpserted;
+  return { upserted: totalUpserted, errors };
 }
 
 const DIRECT_EUR_METHOD_RULES: Array<[string, RegExp]> = [
@@ -770,6 +859,15 @@ function extractMerchantName(tx: any): string {
   const cp = String(tx?.counterparty_name || "").trim();
   const rem = String(tx?.remittance_info || "").trim();
 
+  const sabadellMatch = rem.match(/^compra\s+tarj\.?\s*[0-9x*]+\s+(.+)$/i);
+  if (sabadellMatch && sabadellMatch[1]) {
+    const strippedCity = sabadellMatch[1]
+      .trim()
+      .replace(/-[A-ZÁÉÍÓÚÑ]{3,}(?:\s+[A-ZÁÉÍÓÚÑ]+)*$/i, (m, offset) => (offset >= 3 ? "" : m))
+      .trim();
+    return titleCaseMerchant(strippedCity.slice(0, 60));
+  }
+
   const openbankMatch = rem.match(/compra\s+en\s+([^,]+?)(?:,\s*con\s+la\s+tarjeta|\s+el\s+\d{4}|$)/i);
   if (openbankMatch && openbankMatch[1]) {
     return titleCaseMerchant(openbankMatch[1]);
@@ -935,7 +1033,9 @@ export async function autoImportCardExpenses(
   ownerId: string,
   daysBack = 14,
 ): Promise<{ imported: any[]; skipped: number }> {
-  const cutoffDate = new Date(Date.now() - daysBack * 86400_000).toISOString().slice(0, 10);
+  const cutoffMs = Date.now() - daysBack * 86400_000;
+  const cutoffDate = new Date(cutoffMs).toISOString().slice(0, 10);
+  const cutoffIso = new Date(cutoffMs).toISOString();
 
   const [
     { data: pendingTxs, error: txErr },
@@ -947,22 +1047,22 @@ export async function autoImportCardExpenses(
   ] = await Promise.all([
     adminClient
       .from("bank_transactions")
-      .select("id, ledger_bank_key, booking_date, value_date, amount, currency, credit_debit_indicator, counterparty_name, remittance_info, raw_transaction")
+      .select("id, ledger_bank_key, booking_date, value_date, amount, currency, credit_debit_indicator, counterparty_name, remittance_info, raw_transaction, created_at")
       .eq("owner_id", ownerId)
       .eq("credit_debit_indicator", "DBIT")
       .is("expense_status", null)
-      .gte("booking_date", cutoffDate)
-      .order("booking_date", { ascending: true }),
+      .or(`booking_date.gte.${cutoffDate},and(booking_date.is.null,created_at.gte.${cutoffIso})`)
+      .order("booking_date", { ascending: true, nullsFirst: false }),
     adminClient
       .from("gastos")
-      .select("id, fecha, monto, original_amount, banco, bank_tx_id, bank_tx_fingerprint")
-      .gte("fecha", new Date(Date.now() - (daysBack + 3) * 86400_000).toISOString().slice(0, 10)),
+      .select("id, fecha, monto, original_amount, merchant_name, banco, bank_tx_id, bank_tx_fingerprint")
+      .gte("fecha", new Date(Date.now() - (daysBack + 5) * 86400_000).toISOString().slice(0, 10)),
     adminClient
       .from("bank_transactions")
       .select("expense_fingerprint, expense_status")
       .eq("owner_id", ownerId)
       .not("expense_fingerprint", "is", null)
-      .gte("booking_date", cutoffDate),
+      .or(`booking_date.gte.${cutoffDate},and(booking_date.is.null,created_at.gte.${cutoffIso})`),
     adminClient
       .from("ledger_airtm_inbox")
       .select("audit")
@@ -1051,7 +1151,19 @@ export async function autoImportCardExpenses(
       const gDateStr = String(g.fecha || "").slice(0, 10);
       if (!gDateStr) return false;
       const gMs = new Date(`${gDateStr}T12:00:00Z`).getTime();
-      return Number.isFinite(gMs) && Math.abs(gMs - txMs) <= 2 * 86400_000;
+      if (!Number.isFinite(gMs)) return false;
+      const diffMs = Math.abs(gMs - txMs);
+      if (diffMs <= 2 * 86400_000) return true;
+      if (diffMs <= 4 * 86400_000 && normMerchant.length >= 3) {
+        const gMerchantNorm = normalizeTextForMatch(String(g.merchant_name || "")).slice(0, 40);
+        if (
+          gMerchantNorm &&
+          (gMerchantNorm === normMerchant || gMerchantNorm.includes(normMerchant) || normMerchant.includes(gMerchantNorm))
+        ) {
+          return true;
+        }
+      }
+      return false;
     });
 
     if (matchesExistingManual) {

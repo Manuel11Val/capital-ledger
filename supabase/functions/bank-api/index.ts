@@ -256,14 +256,15 @@ Deno.serve(async (req: Request) => {
         if (Math.abs(diff) >= 0.01) balanceDeltas[k] = diff;
       }
 
-      const txSynced = await syncRecentTransactions(adminClient, ownerId, accounts || [], 7);
+      const txRes = await syncRecentTransactions(adminClient, ownerId, accounts || [], 7);
       const reconciled = await reconcilePendingAirtm(adminClient, ownerId, balanceDeltas);
       const cardExpenses = await autoImportCardExpenses(adminClient, ownerId);
 
       return jsonResponse(req, {
         ok: true,
         synced_count: syncedCount,
-        tx_synced: txSynced,
+        tx_synced: txRes.upserted,
+        tx_errors: txRes.errors,
         updated_bancos: updatedBancos,
         reconciled,
         card_expenses: cardExpenses,
@@ -275,6 +276,7 @@ Deno.serve(async (req: Request) => {
       const daysBack = Math.min(30, Math.max(1, Number(body?.days_back || 14)));
       const syncFirst = body?.sync_transactions === true;
       let txSynced = 0;
+      let txErrors: any[] = [];
       if (syncFirst) {
         const { data: activeSessions } = await adminClient
           .from("bank_sessions")
@@ -287,11 +289,13 @@ Deno.serve(async (req: Request) => {
             .from("bank_accounts")
             .select("*")
             .in("session_id", sessionIds);
-          txSynced = await syncRecentTransactions(adminClient, ownerId, accounts || [], daysBack);
+          const txRes = await syncRecentTransactions(adminClient, ownerId, accounts || [], daysBack);
+          txSynced = txRes.upserted;
+          txErrors = txRes.errors;
         }
       }
       const cardExpenses = await autoImportCardExpenses(adminClient, ownerId, daysBack);
-      return jsonResponse(req, { ok: true, tx_synced: txSynced, card_expenses: cardExpenses });
+      return jsonResponse(req, { ok: true, tx_synced: txSynced, tx_errors: txErrors, card_expenses: cardExpenses });
     }
 
     if (action === "reconcile_airtm") {
@@ -302,16 +306,19 @@ Deno.serve(async (req: Request) => {
         .eq("status", "AUTHORIZED");
       const sessionIds = (activeSessions || []).map((s: any) => s.session_id);
       let txSynced = 0;
+      let txErrors: any[] = [];
       if (sessionIds.length > 0 && body?.sync_transactions !== false) {
         const { data: accounts } = await adminClient
           .from("bank_accounts")
           .select("*")
           .in("session_id", sessionIds);
-        txSynced = await syncRecentTransactions(adminClient, ownerId, accounts || [], 7);
+        const txRes = await syncRecentTransactions(adminClient, ownerId, accounts || [], 7);
+        txSynced = txRes.upserted;
+        txErrors = txRes.errors;
       }
       const reconciled = await reconcilePendingAirtm(adminClient, ownerId, {});
       const cardExpenses = await autoImportCardExpenses(adminClient, ownerId);
-      return jsonResponse(req, { ok: true, tx_synced: txSynced, reconciled, card_expenses: cardExpenses });
+      return jsonResponse(req, { ok: true, tx_synced: txSynced, tx_errors: txErrors, reconciled, card_expenses: cardExpenses });
     }
 
     if (action === "toggle_account") {
