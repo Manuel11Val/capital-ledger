@@ -143,7 +143,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     const LOCAL_STORAGE_BACKUP = 'CAPITAL_LEDGER_APPLE_LOCAL_FALLBACK_V8';
 
     const DEFAULT_SEED = {
-      fxRates: { PEN: 3.88, USD: 1.08, lastUpdated: 'En vivo' },
+      fxRates: { PEN: 3.88, USD: 1.08, ECB_USD: 0, ECB_DATE: '', ECB_LIVE: false, lastUpdated: 'En vivo' },
       cycleStartDay: 15,
       cycleBudgets: { '2026-09': 600.00, '2026-10': 600.00 },
       acciones: 0,
@@ -346,24 +346,71 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       return parts.length ? parts.join(' + ') : formatEUR(0);
     }
 
+    async function fetchEcbEurUsdRate() {
+      const endpoints = [
+        'https://api.frankfurter.dev/v1/latest?symbols=USD',
+        'https://api.frankfurter.app/latest?from=EUR&to=USD'
+      ];
+      for (const url of endpoints) {
+        try {
+          const res = await fetch(url, { headers: { Accept: 'application/json' } });
+          if (!res.ok) continue;
+          const json = await res.json();
+          const usd = parseFloat(json?.rates?.USD);
+          if (Number.isFinite(usd) && usd > 0.5 && usd < 2.5) {
+            return {
+              usd: Number(usd.toFixed(4)),
+              date: String(json?.date || '')
+            };
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
     async function fetchLiveFxRates(notifyUser = false) {
       const dot = document.getElementById('fx-indicator-dot');
       if (dot) dot.classList.add('animate-spin');
 
       try {
-        const response = await fetch('https://open.er-api.com/v6/latest/EUR');
-        if (response.ok) {
-          const data = await response.json();
-          if (data && data.rates) {
-            state.fxRates.PEN = Number((parseFloat(data.rates.PEN) || 3.88).toFixed(4));
-            state.fxRates.USD = Number((parseFloat(data.rates.USD) || 1.08).toFixed(4));
-            state.fxRates.lastUpdated = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            updateFxUI();
-            if (notifyUser) {
-              showToast("Tipo de Cambio Verificado", `1€ = ${state.fxRates.PEN.toFixed(2)} S/. | ${state.fxRates.USD.toFixed(2)} $`, true);
-            }
-            return state.fxRates;
+        const [erResult, ecbResult] = await Promise.allSettled([
+          fetch('https://open.er-api.com/v6/latest/EUR').then(r => (r.ok ? r.json() : null)),
+          fetchEcbEurUsdRate()
+        ]);
+
+        let updated = false;
+        if (erResult.status === 'fulfilled' && erResult.value && erResult.value.rates) {
+          const pen = parseFloat(erResult.value.rates.PEN);
+          const usd = parseFloat(erResult.value.rates.USD);
+          if (Number.isFinite(pen) && pen > 0) {
+            state.fxRates.PEN = Number(pen.toFixed(4));
+            updated = true;
           }
+          if (Number.isFinite(usd) && usd > 0) {
+            state.fxRates.USD = Number(usd.toFixed(4));
+            updated = true;
+          }
+        }
+
+        if (ecbResult.status === 'fulfilled' && ecbResult.value && ecbResult.value.usd > 0) {
+          state.fxRates.ECB_USD = ecbResult.value.usd;
+          state.fxRates.ECB_DATE = ecbResult.value.date;
+          state.fxRates.ECB_LIVE = true;
+          state.fxRates.USD = ecbResult.value.usd;
+          updated = true;
+        }
+
+        if (updated) {
+          state.fxRates.lastUpdated = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          updateFxUI();
+          if (typeof window.syncAirtmAutoEcbBalance === 'function') {
+            window.syncAirtmAutoEcbBalance({ persist: true, silent: true });
+          }
+          if (notifyUser) {
+            const usdLabel = state.fxRates.ECB_LIVE ? `${state.fxRates.ECB_USD.toFixed(4)} $ (BCE)` : `${state.fxRates.USD.toFixed(2)} $`;
+            showToast("Tipo de Cambio Verificado", `1€ = ${state.fxRates.PEN.toFixed(2)} S/. | ${usdLabel}`, true);
+          }
+          return state.fxRates;
         }
       } catch (err) {
         console.warn("Fallo temporal de API FX, usando tasa cached:", err);

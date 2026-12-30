@@ -21,27 +21,67 @@ function jsonResp(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), { status, headers: SECURITY_HEADERS });
 }
 
-async function fetchLiveFx(): Promise<{ PEN: number; USD: number }> {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    const res = await fetch("https://open.er-api.com/v6/latest/EUR", {
-      headers: { Accept: "application/json" },
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-    if (res.ok) {
+async function fetchEcbEurUsd(): Promise<{ usd: number; date: string } | null> {
+  const endpoints = [
+    "https://api.frankfurter.dev/v1/latest?symbols=USD",
+    "https://api.frankfurter.app/latest?from=EUR&to=USD",
+  ];
+  for (const url of endpoints) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      const res = await fetch(url, {
+        headers: { Accept: "application/json" },
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (!res.ok) continue;
       const json = await res.json();
-      const pen = Number.parseFloat(String(json?.rates?.PEN ?? ""));
       const usd = Number.parseFloat(String(json?.rates?.USD ?? ""));
-      if (Number.isFinite(pen) && pen > 0 && Number.isFinite(usd) && usd > 0) {
-        return { PEN: Number(pen.toFixed(4)), USD: Number(usd.toFixed(4)) };
+      if (Number.isFinite(usd) && usd > 0.5 && usd < 2.5) {
+        return { usd: Number(usd.toFixed(4)), date: String(json?.date || "") };
       }
+    } catch (_) {
+      // Try next endpoint
     }
-  } catch (_) {
-    // Fallback below
   }
-  return { PEN: 3.88, USD: 1.08 };
+  return null;
+}
+
+async function fetchLiveFx(): Promise<{ PEN: number; USD: number; ECB_USD: number | null; ECB_DATE: string }> {
+  const [erResult, ecbResult] = await Promise.allSettled([
+    (async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      const res = await fetch("https://open.er-api.com/v6/latest/EUR", {
+        headers: { Accept: "application/json" },
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      return await res.json();
+    })(),
+    fetchEcbEurUsd(),
+  ]);
+
+  let pen = 3.88;
+  let usd = 1.08;
+  if (erResult.status === "fulfilled" && erResult.value?.rates) {
+    const p = Number.parseFloat(String(erResult.value.rates.PEN ?? ""));
+    const u = Number.parseFloat(String(erResult.value.rates.USD ?? ""));
+    if (Number.isFinite(p) && p > 0) pen = Number(p.toFixed(4));
+    if (Number.isFinite(u) && u > 0) usd = Number(u.toFixed(4));
+  }
+
+  let ecbUsd: number | null = null;
+  let ecbDate = "";
+  if (ecbResult.status === "fulfilled" && ecbResult.value && ecbResult.value.usd > 0) {
+    ecbUsd = ecbResult.value.usd;
+    ecbDate = ecbResult.value.date;
+    usd = ecbUsd;
+  }
+
+  return { PEN: pen, USD: usd, ECB_USD: ecbUsd, ECB_DATE: ecbDate };
 }
 
 function getMadridParts(date: Date): { year: string; month: string; day: string; hour: string; minute: string } {
@@ -207,20 +247,24 @@ Deno.serve(async (req: Request) => {
     const yesterdayStr = shiftDateStr(todayStr, -1);
     const gastosSince = shiftDateStr(todayStr, -45);
 
-    const [{ data: mainRow }, { data: loansRows }, { data: arqueosRows }, { data: gastosRows }, liveFx] = await Promise.all([
-      adminClient.from("app_config").select("value").eq("key", "main_state").maybeSingle(),
+    const [{ data: configRows }, { data: loansRows }, { data: arqueosRows }, { data: gastosRows }, liveFx] = await Promise.all([
+      adminClient.from("app_config").select("key, value").in("key", ["main_state", "airtm_usdc_meta"]),
       adminClient.from("prestamos").select("categoria, moneda, monto"),
       adminClient.from("arqueos").select("id, fecha, suma").order("fecha", { ascending: false }).limit(60),
       adminClient.from("gastos").select("id, fecha, monto").gte("fecha", gastosSince),
       fetchLiveFx(),
     ]);
 
+    const mainRow = (configRows || []).find((r: any) => r.key === "main_state");
+    const airtmMetaRow = (configRows || []).find((r: any) => r.key === "airtm_usdc_meta");
     const main = mainRow?.value || {};
+    const airtmMeta = airtmMetaRow?.value || {};
     const b = main.bancos || {};
     const n = (k: string) => Number(b[k] || 0);
 
     const fxPen = liveFx.PEN;
     const fxUsd = liveFx.USD;
+    const fxEcbUsd = liveFx.ECB_USD;
 
     const NEG_CATS = new Set(["Me pagaron", "Me devolvió", "Me prestaron", "Me prestó"]);
     let netEur = 0;
@@ -237,7 +281,10 @@ Deno.serve(async (req: Request) => {
 
     const eurBankKeys = ["N26", "Openbank", "BBVA", "Imagin", "Santander", "Bunq", "Trade", "Wise", "ING", "Vivid", "Sabadell", "Monzo"];
     const bancosEur = eurBankKeys.reduce((acc, k) => acc + n(k), 0);
-    const airtm = n("Airtm");
+    const airtmUsdc = finiteOr(airtmMeta.usdc, 0);
+    const airtm = airtmUsdc > 0 && fxEcbUsd && fxEcbUsd > 0
+      ? Number((airtmUsdc * Number((1 / fxEcbUsd).toFixed(6))).toFixed(2))
+      : n("Airtm");
     const acciones = finiteOr(main.acciones, 0);
     const capitalSoles = finiteOr(main.capitalSolesMadre, 1365);
     const bancosSoles = n("BCP") + n("Interbank");
@@ -408,6 +455,7 @@ Deno.serve(async (req: Request) => {
         liquidez_eur: liquidezEur,
         bancos_eur: Number(bancosEur.toFixed(2)),
         airtm_eur: Number(airtm.toFixed(2)),
+        airtm_usdc: Number(airtmUsdc.toFixed(2)),
         acciones_eur: Number(acciones.toFixed(2)),
         liquidez_pen: liquidezPen,
         capital_madre_pen: Number(capitalSoles.toFixed(2)),

@@ -237,19 +237,126 @@
     hero.insertAdjacentElement('afterend', panel);
   }
 
-  function updateAirtmUsdcCalculation() {
+  function getLiveEcbUsdRate() {
+    const rate = Number(state?.fxRates?.ECB_USD || 0);
+    return (state?.fxRates?.ECB_LIVE && Number.isFinite(rate) && rate > 0.5 && rate < 2.5) ? rate : 0;
+  }
+
+  function computeAirtmEurFromUsdc(usdc, ecbUsdPerEur) {
+    const u = Number(usdc || 0);
+    const r = Number(ecbUsdPerEur || 0);
+    if (!(u > 0) || !(r > 0)) return null;
+    const rateEurPerUsdc = Number((1 / r).toFixed(6));
+    const rateUsdcPerEur = Number(r.toFixed(6));
+    const eur = Number((u * rateEurPerUsdc).toFixed(2));
+    return { eur, rateEurPerUsdc, rateUsdcPerEur };
+  }
+
+  let __airtmEcbPersisting = false;
+  async function syncAirtmAutoEcbBalance({ persist = true, silent = true } = {}) {
+    const ecbRate = getLiveEcbUsdRate();
+    if (!ecbRate) return false;
+    const meta = state.airtmUsdcMeta || loadAirtmMeta();
+    const usdc = Number(meta?.usdc || 0);
+    if (!(usdc > 0)) return false;
+
+    const calc = computeAirtmEurFromUsdc(usdc, ecbRate);
+    if (!calc) return false;
+
+    const currentEur = Number(state?.bancos?.Airtm || 0);
+    const prevRate = Number(meta?.rateUsdcPerEur || 0);
+    const fxDate = String(state?.fxRates?.ECB_DATE || '');
+    const eurChanged = Math.abs(calc.eur - currentEur) >= 0.01;
+    const rateChanged = Math.abs(calc.rateUsdcPerEur - prevRate) >= 0.00005;
+    const sourceChanged = meta?.fxSource !== 'BCE' || (fxDate && meta?.fxDate !== fxDate);
+
+    if (!eurChanged && !rateChanged && !sourceChanged) {
+      refreshAirtmSubtitleDisplay();
+      return false;
+    }
+
+    const nextMeta = {
+      ...meta,
+      usdc: Number(usdc.toFixed(2)),
+      eurSnapshot: calc.eur,
+      rateUsdcPerEur: calc.rateUsdcPerEur,
+      rateEurPerUsdc: calc.rateEurPerUsdc,
+      fxSource: 'BCE',
+      fxDate,
+      updatedAt: new Date().toISOString()
+    };
+
+    state.bancos['Airtm'] = calc.eur;
+    saveAirtmMeta(nextMeta);
+    try {
+      if (typeof saveStateLocal === 'function') saveStateLocal();
+    } catch (_) {}
+    if (typeof renderAirtmModule === 'function') renderAirtmModule();
+    refreshAirtmSubtitleDisplay();
+
+    // Update modal fields if Airtm modal is currently open and user hasn't started editing
+    const modal = document.getElementById('modal-quick-balance');
+    if (modal && !modal.classList.contains('hidden') && state.quickBalanceBank === 'Airtm') {
+      const eurInput = document.getElementById('bank-interactive-input');
+      if (eurInput && document.activeElement !== eurInput) {
+        eurInput.value = calc.eur.toFixed(2);
+      }
+      updateAirtmUsdcCalculation();
+    }
+
+    if (persist && window.__ledgerAuthUnlocked && !__airtmEcbPersisting) {
+      __airtmEcbPersisting = true;
+      try {
+        if (typeof window.saveGlobalConfigToCloud === 'function') {
+          await window.saveGlobalConfigToCloud();
+        }
+      } catch (e) {
+        console.warn('No se pudo persistir Airtm BCE automático:', e);
+      } finally {
+        __airtmEcbPersisting = false;
+      }
+    }
+
+    if (!silent && eurChanged && typeof showToast === 'function') {
+      const diff = calc.eur - currentEur;
+      const sign = diff >= 0 ? '+' : '';
+      showToast('Airtm sincronizado (BCE)', `${formatEUR(calc.eur)} (${sign}${formatEUR(diff)} · 1€ = ${ecbRate.toFixed(4)} $)`, true);
+    }
+    return true;
+  }
+  window.syncAirtmAutoEcbBalance = syncAirtmAutoEcbBalance;
+
+  function updateAirtmUsdcCalculation(source = 'manual') {
     const eurInput = document.getElementById('bank-interactive-input');
     const usdcInput = document.getElementById('airtm-usdc-input');
     const badge = document.getElementById('airtm-usdc-rate-badge');
-    const invDetail = document.getElementById('airtm-usdc-inverse-detail');
     if (!eurInput || !usdcInput) return;
 
-    const eur = parseLocaleNumber(eurInput.value);
+    const ecbRate = getLiveEcbUsdRate();
     const usdc = parseLocaleNumber(usdcInput.value);
+
+    // When editing USDC directly, automatically compute EUR using official BCE rate
+    if (source === 'usdc' && usdc > 0 && ecbRate > 0) {
+      const calc = computeAirtmEurFromUsdc(usdc, ecbRate);
+      if (calc) {
+        eurInput.value = calc.eur.toFixed(2);
+        if (typeof updateBankEditorDeltaBadge === 'function') updateBankEditorDeltaBadge();
+      }
+    }
+
+    const eur = parseLocaleNumber(eurInput.value);
 
     if (eur > 0 && usdc > 0) {
       const eurPerUsdc = eur / usdc;
-      if (badge) badge.textContent = `1 USDC = ${eurPerUsdc.toFixed(3)} €`;
+      const impliedUsdPerEur = usdc / eur;
+      const matchesEcb = ecbRate > 0 && Math.abs(impliedUsdPerEur - ecbRate) < 0.0015;
+      if (badge) {
+        badge.textContent = matchesEcb
+          ? `BCE · 1€ = ${ecbRate.toFixed(4)} $`
+          : `1 USDC = ${eurPerUsdc.toFixed(3)} €`;
+      }
+    } else if (ecbRate > 0) {
+      if (badge) badge.textContent = `BCE · 1€ = ${ecbRate.toFixed(4)} $`;
     } else {
       if (badge) badge.textContent = '1 USDC = — €';
     }
@@ -260,9 +367,16 @@
     const eurRate = meta && meta.rateEurPerUsdc > 0
       ? Number(meta.rateEurPerUsdc)
       : (meta && meta.usdc > 0 && meta.eurSnapshot > 0 ? Number(meta.eurSnapshot) / Number(meta.usdc) : 0);
+    const usdPerEur = meta && meta.rateUsdcPerEur > 0
+      ? Number(meta.rateUsdcPerEur)
+      : (eurRate > 0 ? 1 / eurRate : 0);
     const shareAirtm = document.getElementById('stat-airtm-share');
     if (shareAirtm && meta && meta.usdc > 0 && eurRate > 0) {
-      shareAirtm.textContent = `${meta.usdc.toFixed(2)} USDC · 1 USDC = ${eurRate.toFixed(3)} €`;
+      if (meta.fxSource === 'BCE' && usdPerEur > 0) {
+        shareAirtm.textContent = `${meta.usdc.toFixed(2)} USDC · BCE 1€ = ${usdPerEur.toFixed(4)} $`;
+      } else {
+        shareAirtm.textContent = `${meta.usdc.toFixed(2)} USDC · 1 USDC = ${eurRate.toFixed(3)} €`;
+      }
     }
     // Eliminar cualquier chip inferior en la bóveda de Airtm para mantener las 15 tarjetas con idéntica altura
     document.querySelectorAll('#bank-cards-grid .airtm-usdc-chip').forEach(el => el.remove());
@@ -302,6 +416,7 @@
       try {
         if (state.airtmUsdcMeta && typeof state.airtmUsdcMeta === 'object') {
           saveAirtmMeta(state.airtmUsdcMeta);
+          await syncAirtmAutoEcbBalance({ persist: true, silent: true });
           refreshAirtmSubtitleDisplay();
         }
       } catch (e) {
@@ -327,16 +442,16 @@
             const meta = state.airtmUsdcMeta || loadAirtmMeta();
             if (usdcInput) {
               usdcInput.value = meta && meta.usdc > 0 ? Number(meta.usdc).toFixed(2) : '';
-              usdcInput.oninput = updateAirtmUsdcCalculation;
+              usdcInput.oninput = () => updateAirtmUsdcCalculation('usdc');
             }
             if (eurInput) {
               const prevHandler = eurInput.oninput;
               eurInput.oninput = function(ev) {
                 if (typeof prevHandler === 'function') prevHandler.call(this, ev);
-                updateAirtmUsdcCalculation();
+                updateAirtmUsdcCalculation('eur');
               };
             }
-            updateAirtmUsdcCalculation();
+            updateAirtmUsdcCalculation('init');
           } else {
             panel.classList.add('hidden');
           }
@@ -357,16 +472,23 @@
       if (selected === 'Airtm' && eurInput && usdcInput) {
         const eur = parseLocaleNumber(eurInput.value);
         const usdc = parseLocaleNumber(usdcInput.value);
+        const ecbRate = getLiveEcbUsdRate();
         if (usdc > 0 && eur > 0) {
+          const impliedUsdPerEur = usdc / eur;
+          const isBceMatch = ecbRate > 0 && Math.abs(impliedUsdPerEur - ecbRate) < 0.0015;
+          const finalRateUsd = isBceMatch ? Number(ecbRate.toFixed(6)) : Number(impliedUsdPerEur.toFixed(6));
+          const finalRateEur = isBceMatch ? Number((1 / ecbRate).toFixed(6)) : Number((eur / usdc).toFixed(6));
           saveAirtmMeta({
             usdc: Number(usdc.toFixed(2)),
             eurSnapshot: Number(eur.toFixed(2)),
-            rateUsdcPerEur: Number((usdc / eur).toFixed(6)),
-            rateEurPerUsdc: Number((eur / usdc).toFixed(6)),
+            rateUsdcPerEur: finalRateUsd,
+            rateEurPerUsdc: finalRateEur,
+            fxSource: isBceMatch ? 'BCE' : 'manual',
+            fxDate: isBceMatch ? String(state?.fxRates?.ECB_DATE || '') : '',
             updatedAt: new Date().toISOString()
           });
         } else if (usdc === 0) {
-          saveAirtmMeta({ usdc: 0, rateUsdcPerEur: 0, rateEurPerUsdc: 0, updatedAt: new Date().toISOString() });
+          saveAirtmMeta({ usdc: 0, rateUsdcPerEur: 0, rateEurPerUsdc: 0, fxSource: 'manual', updatedAt: new Date().toISOString() });
         }
       }
       const res = await origHandleSaveBanks.apply(this, arguments);

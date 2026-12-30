@@ -17,27 +17,126 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-async function fetchLiveFxAtSnapshot(): Promise<{ PEN: number; USD: number; live: boolean }> {
-  try {
-    const res = await fetch("https://open.er-api.com/v6/latest/EUR", {
-      headers: { Accept: "application/json" },
-    });
-    if (res.ok) {
+async function fetchEcbEurUsd(): Promise<{ usd: number; date: string } | null> {
+  const endpoints = [
+    "https://api.frankfurter.dev/v1/latest?symbols=USD",
+    "https://api.frankfurter.app/latest?from=EUR&to=USD",
+  ];
+  for (const url of endpoints) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      const res = await fetch(url, {
+        headers: { Accept: "application/json" },
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (!res.ok) continue;
       const json = await res.json();
-      const pen = Number.parseFloat(String(json?.rates?.PEN ?? ""));
       const usd = Number.parseFloat(String(json?.rates?.USD ?? ""));
-      if (Number.isFinite(pen) && pen > 0 && Number.isFinite(usd) && usd > 0) {
-        return {
-          PEN: Number(pen.toFixed(4)),
-          USD: Number(usd.toFixed(4)),
-          live: true,
-        };
+      if (Number.isFinite(usd) && usd > 0.5 && usd < 2.5) {
+        return { usd: Number(usd.toFixed(4)), date: String(json?.date || "") };
       }
+    } catch (_) {
+      // Try next endpoint
     }
-  } catch (e) {
-    console.warn("Live FX fetch failed, falling back:", e);
   }
-  return { PEN: 3.88, USD: 1.08, live: false };
+  return null;
+}
+
+async function syncAirtmToEcbRate(adminClient: any): Promise<any> {
+  const ecb = await fetchEcbEurUsd();
+  if (!ecb || !(ecb.usd > 0)) {
+    return { status: "skipped_no_ecb" };
+  }
+
+  const { data: rows } = await adminClient
+    .from("app_config")
+    .select("key, value")
+    .in("key", ["main_state", "airtm_usdc_meta"]);
+
+  const mainVal = (rows || []).find((r: any) => r.key === "main_state")?.value;
+  const metaVal = (rows || []).find((r: any) => r.key === "airtm_usdc_meta")?.value;
+  const usdc = Number(metaVal?.usdc || 0);
+  if (!mainVal || !metaVal || !(usdc > 0)) {
+    return { status: "skipped_no_usdc" };
+  }
+
+  const rateEurPerUsdc = Number((1 / ecb.usd).toFixed(6));
+  const rateUsdcPerEur = Number(ecb.usd.toFixed(6));
+  const nextEur = Number((usdc * rateEurPerUsdc).toFixed(2));
+  const prevEur = Number(mainVal?.bancos?.Airtm ?? 0);
+  const prevRate = Number(metaVal?.rateUsdcPerEur ?? 0);
+
+  if (
+    Math.abs(nextEur - prevEur) < 0.01 &&
+    Math.abs(rateUsdcPerEur - prevRate) < 0.00005 &&
+    metaVal?.fxSource === "BCE" &&
+    (!ecb.date || metaVal?.fxDate === ecb.date)
+  ) {
+    return { status: "unchanged", eur: nextEur, usdc, ecb_usd: ecb.usd, date: ecb.date };
+  }
+
+  const nowIso = new Date().toISOString();
+  const nextMain = {
+    ...mainVal,
+    bancos: { ...(mainVal.bancos || {}), Airtm: nextEur },
+  };
+  const nextMeta = {
+    ...metaVal,
+    usdc: Number(usdc.toFixed(2)),
+    eurSnapshot: nextEur,
+    rateUsdcPerEur,
+    rateEurPerUsdc,
+    fxSource: "BCE",
+    fxDate: ecb.date,
+    updatedAt: nowIso,
+  };
+
+  await Promise.all([
+    adminClient.from("app_config").upsert({ key: "main_state", value: nextMain }),
+    adminClient.from("app_config").upsert({ key: "airtm_usdc_meta", value: nextMeta }),
+  ]);
+
+  return {
+    status: "updated",
+    prev_eur: prevEur,
+    eur: nextEur,
+    diff_eur: Number((nextEur - prevEur).toFixed(2)),
+    usdc,
+    ecb_usd: ecb.usd,
+    date: ecb.date,
+  };
+}
+
+async function fetchLiveFxAtSnapshot(): Promise<{ PEN: number; USD: number; live: boolean }> {
+  const [erResult, ecbResult] = await Promise.allSettled([
+    fetch("https://open.er-api.com/v6/latest/EUR", { headers: { Accept: "application/json" } }).then((r) =>
+      r.ok ? r.json() : null
+    ),
+    fetchEcbEurUsd(),
+  ]);
+
+  let pen = 3.88;
+  let usd = 1.08;
+  let live = false;
+  if (erResult.status === "fulfilled" && erResult.value?.rates) {
+    const p = Number.parseFloat(String(erResult.value.rates.PEN ?? ""));
+    const u = Number.parseFloat(String(erResult.value.rates.USD ?? ""));
+    if (Number.isFinite(p) && p > 0) {
+      pen = Number(p.toFixed(4));
+      live = true;
+    }
+    if (Number.isFinite(u) && u > 0) {
+      usd = Number(u.toFixed(4));
+      live = true;
+    }
+  }
+  if (ecbResult.status === "fulfilled" && ecbResult.value && ecbResult.value.usd > 0) {
+    usd = ecbResult.value.usd;
+    live = true;
+  }
+  return { PEN: pen, USD: usd, live };
 }
 
 function formatMadridDateTime(date: Date): { dateStr: string; fechaStr: string } {
@@ -241,6 +340,7 @@ Deno.serve(async (req: Request) => {
       if (Math.abs(diff) >= 0.01) balanceDeltas[k] = diff;
     }
 
+    const airtmEcbSync = await syncAirtmToEcbRate(adminClient);
     const reconciled = await reconcilePendingAirtm(adminClient, ownerId, balanceDeltas);
     const cardExpenses = await autoImportCardExpenses(adminClient, ownerId);
 
@@ -255,6 +355,7 @@ Deno.serve(async (req: Request) => {
         synced_count: syncedCount,
         tx_synced: txSynced,
         errors_count: errors.length,
+        airtm_ecb_sync: airtmEcbSync,
         reconciled,
         card_expenses: cardExpenses,
         snapshot: snapshotResult,

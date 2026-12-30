@@ -103,7 +103,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261230b">
+  <link rel="stylesheet" href="styles.css?v=20261230c">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -112,14 +112,14 @@
   <script>
     document.documentElement.classList.add('auth-gate-pending');
   </script>
-  <script src="js/01-core.js?v=20261230b" defer></script>
-  <script src="js/02-sync-auth.js?v=20261230b" defer></script>
-  <script src="js/03-airtm.js?v=20261230b" defer></script>
-  <script src="js/04-personal.js?v=20261230b" defer></script>
-  <script src="js/05-loans.js?v=20261230b" defer></script>
-  <script src="js/06-modals-ui.js?v=20261230b" defer></script>
-  <script src="js/07-enhancements.js?v=20261230b" defer></script>
-  <script src="js/08-integrations.js?v=20261230b" defer></script>
+  <script src="js/01-core.js?v=20261230c" defer></script>
+  <script src="js/02-sync-auth.js?v=20261230c" defer></script>
+  <script src="js/03-airtm.js?v=20261230c" defer></script>
+  <script src="js/04-personal.js?v=20261230c" defer></script>
+  <script src="js/05-loans.js?v=20261230c" defer></script>
+  <script src="js/06-modals-ui.js?v=20261230c" defer></script>
+  <script src="js/07-enhancements.js?v=20261230c" defer></script>
+  <script src="js/08-integrations.js?v=20261230c" defer></script>
 </head>
 
 <body class="h-full bg-apple-gray-100 dark:bg-apple-gray-900 text-apple-gray-800 dark:text-apple-gray-100 font-sans select-none selection:bg-apple-blue selection:text-white transition-colors duration-300">
@@ -411,10 +411,10 @@
               <span class="sm:hidden">Bóvedas &amp; Cuentas</span>
               <span class="hidden sm:inline">Bóvedas &amp; Cuentas de Operación</span>
             </h2>
-            <span class="text-[10px] font-medium text-apple-gray-400 whitespace-nowrap flex items-center gap-1">
-              <i data-lucide="touchpad" class="w-3 h-3 opacity-60"></i>
-              <span class="sm:hidden">Toca para editar</span>
-              <span class="hidden sm:inline">Toca cualquier cuenta para editar su saldo</span>
+            <span id="banks-last-sync-badge" class="text-[10px] font-medium text-apple-gray-400 whitespace-nowrap flex items-center gap-1.5" title="Última sincronización automática de bancos">
+              <span id="banks-last-sync-dot" class="w-1.5 h-1.5 rounded-full bg-apple-gray-400/60 shrink-0"></span>
+              <span id="banks-last-sync-mobile" class="sm:hidden">Bancos · --:--</span>
+              <span id="banks-last-sync-desktop" class="hidden sm:inline">Última sync bancaria · --:--</span>
             </span>
           </div>
 

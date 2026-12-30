@@ -638,6 +638,77 @@
     return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
   }
 
+  function formatSyncTimestamp(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const hhmm = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    const now = new Date();
+    const sameDay = (a, b) =>
+      a.getFullYear() === b.getFullYear() &&
+      a.getMonth() === b.getMonth() &&
+      a.getDate() === b.getDate();
+    if (sameDay(d, now)) return `hoy ${hhmm}`;
+    const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    if (sameDay(d, yest)) return `ayer ${hhmm}`;
+    const dayStr = d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+    return `${dayStr} ${hhmm}`;
+  }
+
+  function updateBanksLastSyncBadge() {
+    const badge = document.getElementById('banks-last-sync-badge');
+    const dot = document.getElementById('banks-last-sync-dot');
+    const mob = document.getElementById('banks-last-sync-mobile');
+    const desk = document.getElementById('banks-last-sync-desktop');
+    if (!badge || !mob || !desk) return;
+
+    const sessions = Array.isArray(ebState.sessions) ? ebState.sessions : [];
+    const active = sessions.filter((s) => s.status === 'AUTHORIZED');
+    const expired = sessions.filter((s) => s.status === 'EXPIRED');
+    const syncedDates = active
+      .map((s) => ({ key: s.ledger_bank_key, iso: s.last_synced_at, ms: s.last_synced_at ? new Date(s.last_synced_at).getTime() : NaN }))
+      .filter((x) => Number.isFinite(x.ms))
+      .sort((a, b) => b.ms - a.ms);
+
+    if (active.length === 0) {
+      if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-apple-gray-400/60 shrink-0';
+      mob.textContent = 'Toca para editar';
+      desk.textContent = 'Toca cualquier cuenta para editar su saldo';
+      badge.title = 'Sin bancos conectados con sincronización automática';
+      return;
+    }
+
+    if (syncedDates.length === 0) {
+      if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-apple-orange shrink-0';
+      mob.textContent = `${active.length} bancos · sin sync`;
+      desk.textContent = `${active.length} bancos conectados · pendiente de sync`;
+      badge.title = 'Aún no se ha registrado sincronización de saldos';
+      return;
+    }
+
+    const latest = syncedDates[0];
+    const oldest = syncedDates[syncedDates.length - 1];
+    const latestLabel = formatSyncTimestamp(latest.iso);
+    const oldestLabel = formatSyncTimestamp(oldest.iso);
+    const hasWarn = expired.length > 0 || active.some((s) => !!s.last_error);
+
+    if (dot) {
+      dot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${hasWarn ? 'bg-apple-orange' : 'bg-apple-green'}`;
+    }
+
+    mob.textContent = `Sync ${latestLabel}`;
+    desk.textContent = `Bancos actualizados · ${latestLabel} (${syncedDates.length}/${active.length})`;
+
+    const parts = [`Última sincronización: ${latestLabel} (${syncedDates.length}/${active.length} bancos)`];
+    if (Math.abs(latest.ms - oldest.ms) > 15 * 60 * 1000) {
+      parts.push(`Lote completo anterior: ${oldestLabel}`);
+    }
+    if (expired.length > 0) {
+      parts.push(`Caducados: ${expired.map((s) => s.ledger_bank_key).filter(Boolean).join(', ')}`);
+    }
+    badge.title = parts.join(' · ');
+  }
+
   async function callBankApi(payload) {
     if (!supabaseClient) throw new Error('Supabase no está disponible.');
     const { data: sessData } = await supabaseClient.auth.getSession();
@@ -739,12 +810,13 @@
         `
         : '';
 
+      const syncSuffix = sess.last_synced_at ? ` · Sync ${formatSyncTimestamp(sess.last_synced_at)}` : '';
       bar.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-2 h-2 rounded-full bg-apple-green shrink-0"></span>
             <span class="text-[11px] font-medium text-apple-gray-600 dark:text-apple-gray-300 truncate">
-              Conectado${sess.valid_until ? ' · ' + formatShortDate(sess.valid_until) : ''}
+              Conectado${syncSuffix}${sess.valid_until ? ' · vto ' + formatShortDate(sess.valid_until) : ''}
             </span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
@@ -782,12 +854,14 @@
       ebState.accounts = data.accounts || [];
       ebState.loaded = true;
       applyEnableBankingRings();
+      updateBanksLastSyncBadge();
       const editorModal = document.getElementById('modal-quick-balance');
       if (editorModal && !editorModal.classList.contains('hidden') && state?.quickBalanceBank) {
         renderBankEditorEbBar(state.quickBalanceBank);
       }
     } catch (_) {
       applyEnableBankingRings();
+      updateBanksLastSyncBadge();
     }
   };
 
@@ -978,6 +1052,10 @@
     window.syncAllFromCloud = async function wrappedSyncAllForEB(manualTrigger = false) {
       const res = await origSyncAllForEB.apply(this, arguments);
       applyEnableBankingRings();
+      // Read-only DB status check (0 Enable Banking API calls) so last_synced_at badge stays fresh after cron runs
+      if (ebState.loaded && window.__ledgerAuthUnlocked) {
+        window.refreshEnableBankingStatus().catch(() => {});
+      }
       return res;
     };
   }
