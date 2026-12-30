@@ -1,0 +1,20 @@
+{
+  "name": "Capital & Ledger — Cloud Apple Edition",
+  "short_name": "Capital",
+  "description": "Control de patrimonio operativo, finanzas personales y préstamos con sincronización en la nube.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070B12",
+  "theme_color": "#007AFF",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "assets/apple-touch-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

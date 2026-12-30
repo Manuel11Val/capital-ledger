@@ -15,7 +15,8 @@
 
   <!-- Native Cupertino Icon & Favicon -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231C1C1E'/%3E%3Cstop offset='100%25' stop-color='%23000000'/%3E%3C/linearGradient%3E%3ClinearGradient id='accent' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23007AFF'/%3E%3Cstop offset='100%25' stop-color='%2334C759'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='128' fill='url(%23bg)'/%3E%3Crect x='80' y='140' width='352' height='190' rx='28' fill='%232C2C2E' stroke='rgba(255,255,255,0.1)' stroke-width='6'/%3E%3Crect x='80' y='190' width='352' height='190' rx='28' fill='url(%23accent)'/%3E%3Ccircle cx='140' cy='245' r='20' fill='white' opacity='0.9'/%3E%3Crect x='180' y='235' width='160' height='20' rx='10' fill='white' opacity='0.85'/%3E%3C/svg%3E">
-  <link rel="apple-touch-icon" id="dynamic-apple-icon">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" id="dynamic-apple-icon" href="assets/apple-touch-icon.svg">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +27,6 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="preconnect" href="https://cdn.brandfetch.io" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.brandfetch.io">
-  <link rel="dns-prefetch" href="https://joseolaya.com">
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -34,6 +34,15 @@
     if (typeof tailwind !== "undefined") tailwind.config = {
       darkMode: 'class',
       theme: {
+        screens: {
+          'xs': '420px',
+          'sm': '640px',
+          'ipad': '680px',
+          'md': '768px',
+          'lg': '1024px',
+          'xl': '1280px',
+          '2xl': '1536px'
+        },
         extend: {
           fontFamily: {
             sans: [
@@ -47,14 +56,6 @@
               'sans-serif'
             ],
             mono: ['"SF Mono"', 'ui-monospace', 'Menlo', 'monospace']
-          },
-          screens: {
-            'xs': '420px',
-            'ipad': '680px',
-            'sm': '640px',
-            'md': '768px',
-            'lg': '1024px',
-            'xl': '1280px'
           },
           colors: {
             apple: {
@@ -102,7 +103,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261230a">
+  <link rel="stylesheet" href="styles.css?v=20261230b">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -111,7 +112,14 @@
   <script>
     document.documentElement.classList.add('auth-gate-pending');
   </script>
-  <script src="app.js?v=20261230a" defer></script>
+  <script src="js/01-core.js?v=20261230b" defer></script>
+  <script src="js/02-sync-auth.js?v=20261230b" defer></script>
+  <script src="js/03-airtm.js?v=20261230b" defer></script>
+  <script src="js/04-personal.js?v=20261230b" defer></script>
+  <script src="js/05-loans.js?v=20261230b" defer></script>
+  <script src="js/06-modals-ui.js?v=20261230b" defer></script>
+  <script src="js/07-enhancements.js?v=20261230b" defer></script>
+  <script src="js/08-integrations.js?v=20261230b" defer></script>
 </head>
 
 <body class="h-full bg-apple-gray-100 dark:bg-apple-gray-900 text-apple-gray-800 dark:text-apple-gray-100 font-sans select-none selection:bg-apple-blue selection:text-white transition-colors duration-300">
@@ -643,7 +651,7 @@
 <div class="flex items-center justify-between gap-2 mb-2.5">
 <div class="flex items-center gap-2 min-w-0">
 <div class="w-7 h-7 rounded-xl overflow-hidden shadow-ios-sm shrink-0 flex items-center justify-center bg-white">
-<img alt="BCP" class="bank-mini-logo-img" decoding="async" fetchpriority="low" height="28" loading="lazy" referrerpolicy="no-referrer" src="https://joseolaya.com/wp-content/uploads/2022/01/bcp-logo.png" width="28"/>
+<img alt="BCP" class="bank-mini-logo-img" decoding="async" fetchpriority="low" height="28" loading="lazy" src="assets/bcp-logo.svg" width="28"/>
 </div>
 <div class="min-w-0">
 <h3 class="text-xs font-bold text-apple-gray-900 dark:text-white leading-tight truncate">Crédito BCP</h3>
@@ -1943,40 +1951,6 @@ Historial
       </div>
     </div>
   </div>
-
-  <!-- ========================================================== -->
-  <!-- JAVASCRIPT LOGIC ENGINE WITH SUPABASE SYNC                 -->
-  <!-- ========================================================== -->
-
-<!-- ========================================================== -->
-<!-- CUPERTINO PRO MOTION, FLUIDITY & DESKTOP ANALYTICS v11     -->
-<!-- ========================================================== -->
-
-<!-- ========================================================== -->
-<!-- UPGRADE V11: COPILOT PERSONAL STUDIO, AIRTM USDC COMPACT & UI FIXES -->
-<!-- ========================================================== -->
-
-<!-- ================================================================ -->
-<!-- PERSONAL ONLY · PREMIUM FINANCE DASHBOARD REFRESH v12             -->
-<!-- Inspired by modern personal-finance patterns; calculations intact. -->
-<!-- ================================================================ -->
-
-<!-- ===================================================================== -->
-<!-- CAPITAL & LEDGER · ENGINE UNIFICADO v17 (MONZO + 3-COL MOBILE CLARITY) -->
-<!-- ===================================================================== -->
-
-<!-- V11 · MICROANIMACIONES AMBIENTALES (solo presentación, sin cambios financieros) -->
-
-<!-- V14 / Hero full-width, inspired by selected composition without redundant cycle-alert sidebar -->
-
-<!-- V15: ajuste exclusivo de patrimonio móvil. No modifica escritorio ni cálculos. -->
-
-<!-- V16 · Patrimonio responsive polish. Existing data, callbacks and cards unchanged. -->
-
-<!-- ===================================================================== -->
-<!-- V23 · MOBILE EDITORIAL FINISH (OPEN METRICS + BLUE DARK CHART)        -->
-<!-- ===================================================================== -->
-
 </body>
 
 </html>

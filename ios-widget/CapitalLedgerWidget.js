@@ -12,9 +12,7 @@ const DEFAULT_WIDGET_URL = "https://twslpgpawqrxpadrrshb.supabase.co/functions/v
 const DEFAULT_WIDGET_TOKEN = "PEGA_TU_TOKEN_AQUI";
 const DEFAULT_APP_URL = "https://manuel11val.github.io/capital-ledger/";
 
-const BANK_CUSTOM_LOGOS = {
-  "BCP": "https://joseolaya.com/wp-content/uploads/2022/01/bcp-logo.png",
-};
+const BANK_CUSTOM_LOGOS = {};
 
 const BANK_DOMAINS = {
   "N26":        "n26.com",

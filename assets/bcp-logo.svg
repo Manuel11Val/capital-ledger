@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="BCP">
+  <rect width="128" height="128" rx="28" fill="#002A8D"/>
+  <path d="M84 22h22L72 106H50L84 22z" fill="#FF7800"/>
+  <text x="58" y="82" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display',Arial,sans-serif" font-size="38" font-weight="900" letter-spacing="-1.5">BCP</text>
+</svg>

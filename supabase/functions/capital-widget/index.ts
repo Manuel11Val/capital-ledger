@@ -1,0 +1,420 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+const SECURITY_HEADERS: Record<string, string> = {
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+};
+
+function jsonResp(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), { status, headers: SECURITY_HEADERS });
+}
+
+async function fetchLiveFx(): Promise<{ PEN: number; USD: number }> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const res = await fetch("https://open.er-api.com/v6/latest/EUR", {
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (res.ok) {
+      const json = await res.json();
+      const pen = Number.parseFloat(String(json?.rates?.PEN ?? ""));
+      const usd = Number.parseFloat(String(json?.rates?.USD ?? ""));
+      if (Number.isFinite(pen) && pen > 0 && Number.isFinite(usd) && usd > 0) {
+        return { PEN: Number(pen.toFixed(4)), USD: Number(usd.toFixed(4)) };
+      }
+    }
+  } catch (_) {
+    // Fallback below
+  }
+  return { PEN: 3.88, USD: 1.08 };
+}
+
+function getMadridParts(date: Date): { year: string; month: string; day: string; hour: string; minute: string } {
+  const parts = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Madrid",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || "00";
+  return {
+    year: get("year"),
+    month: get("month"),
+    day: get("day"),
+    hour: get("hour"),
+    minute: get("minute"),
+  };
+}
+
+function getMadridDateStr(date: Date): string {
+  const p = getMadridParts(date);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+function getMadridDateTimeClean(date: Date): string {
+  const p = getMadridParts(date);
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
+
+function shiftDateStr(dateStr: string, deltaDays: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays, 12, 0, 0));
+  return dt.toISOString().slice(0, 10);
+}
+
+function getCycleKeyForDate(dateStr: string, startDay: number): string {
+  const [y0, m0, d] = dateStr.split("-").map(Number);
+  let y = y0;
+  let m = m0;
+  if (d < startDay) {
+    m -= 1;
+    if (m === 0) {
+      m = 12;
+      y -= 1;
+    }
+  }
+  return `${y}-${String(m).padStart(2, "0")}`;
+}
+
+function isFixedDueInCycle(f: any, cycleKey: string): boolean {
+  if (!f || f.frequency !== "bimonthly") return true;
+  const anchor = /^\d{4}-\d{2}$/.test(String(f.anchorCycle || "")) ? String(f.anchorCycle) : "2026-12";
+  const [ay, am] = anchor.split("-").map(Number);
+  const [ty, tm] = cycleKey.split("-").map(Number);
+  const diff = (ty - ay) * 12 + (tm - am);
+  return Math.abs(diff) % 2 === 0;
+}
+
+function finiteOr(val: unknown, fallback: number): number {
+  if (val === null || val === undefined || val === "") return fallback;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+const ALLOWED_ORIGIN = "https://manuel11val.github.io";
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", {
+      headers: {
+        "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+        "Access-Control-Allow-Headers": "x-widget-token, x-widget-write-token, content-type",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Vary": "Origin",
+      },
+    });
+  }
+  if (req.method !== "GET" && req.method !== "POST") {
+    return jsonResp({ error: "Method not allowed" }, 405);
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const url = new URL(req.url);
+  const { data: secretRows } = await adminClient
+    .from("bank_cron_secrets")
+    .select("id, secret")
+    .in("id", ["capital_widget", "capital_widget_write"]);
+
+  const secretMap = new Map<string, string>();
+  for (const row of secretRows || []) {
+    if (row?.id && row?.secret) secretMap.set(String(row.id), String(row.secret));
+  }
+
+  const readSecret = secretMap.get("capital_widget") || "";
+  const writeSecret = secretMap.get("capital_widget_write") || "";
+
+  if (req.method === "POST") {
+    // Prefer dedicated write token (capital_widget_write) when configured;
+    // gracefully fall back to capital_widget only if no dedicated write token exists yet.
+    const expectedWriteSecret = writeSecret || readSecret;
+    const providedWriteToken = (
+      req.headers.get("x-widget-write-token") ||
+      req.headers.get("x-widget-token") ||
+      url.searchParams.get("token") ||
+      ""
+    ).trim();
+
+    if (!providedWriteToken || !expectedWriteSecret || !constantTimeEqual(providedWriteToken, expectedWriteSecret)) {
+      return jsonResp({ error: "Unauthorized" }, 401);
+    }
+
+    try {
+      const body = await req.json();
+      const rawAmt = String(body?.amount ?? "").replace(",", ".").trim();
+      const amount = Math.round(Number.parseFloat(rawAmt) * 100) / 100;
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) {
+        return jsonResp({ error: "Monto inválido" }, 400);
+      }
+      const merchant = String(body?.merchant || body?.concept || "Gasto rápido").trim().slice(0, 80) || "Gasto rápido";
+      const category = String(body?.category || "Compras y Otros").trim().slice(0, 48) || "Compras y Otros";
+      const bank = String(body?.bank || "Efectivo").trim().slice(0, 40) || "Efectivo";
+      const todayStr = getMadridDateStr(new Date());
+      const gastoId = `g_sc_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+      const concepto = `${category} · ${merchant}`;
+
+      const { error: insErr } = await adminClient.from("gastos").insert({
+        id: gastoId,
+        fecha: todayStr,
+        monto: amount,
+        original_amount: amount,
+        merchant_name: merchant,
+        concepto,
+        banco: bank,
+        descontar_cuenta: false,
+        monto_debitado: 0,
+        source: "shortcut",
+      });
+      if (insErr) throw insErr;
+
+      return jsonResp({ ok: true, id: gastoId, fecha: todayStr, monto: amount, concepto, banco: bank }, 200);
+    } catch (err: any) {
+      return jsonResp({ error: String(err?.message || err) }, 500);
+    }
+  }
+
+  // GET (Read-only widget payload)
+  const providedReadToken = (req.headers.get("x-widget-token") || url.searchParams.get("token") || "").trim();
+  if (!providedReadToken || !readSecret || !constantTimeEqual(providedReadToken, readSecret)) {
+    return jsonResp({ error: "Unauthorized" }, 401);
+  }
+
+  try {
+    const now = new Date();
+    const todayStr = getMadridDateStr(now);
+    const yesterdayStr = shiftDateStr(todayStr, -1);
+    const gastosSince = shiftDateStr(todayStr, -45);
+
+    const [{ data: mainRow }, { data: loansRows }, { data: arqueosRows }, { data: gastosRows }, liveFx] = await Promise.all([
+      adminClient.from("app_config").select("value").eq("key", "main_state").maybeSingle(),
+      adminClient.from("prestamos").select("categoria, moneda, monto"),
+      adminClient.from("arqueos").select("id, fecha, suma").order("fecha", { ascending: false }).limit(60),
+      adminClient.from("gastos").select("id, fecha, monto").gte("fecha", gastosSince),
+      fetchLiveFx(),
+    ]);
+
+    const main = mainRow?.value || {};
+    const b = main.bancos || {};
+    const n = (k: string) => Number(b[k] || 0);
+
+    const fxPen = liveFx.PEN;
+    const fxUsd = liveFx.USD;
+
+    const NEG_CATS = new Set(["Me pagaron", "Me devolvió", "Me prestaron", "Me prestó"]);
+    let netEur = 0;
+    let netPen = 0;
+    let netUsd = 0;
+    for (const p of loansRows || []) {
+      const factor = NEG_CATS.has(String(p.categoria || "")) ? -1 : 1;
+      const amt = Number(p.monto || 0) * factor;
+      if (p.moneda === "PEN") netPen += amt;
+      else if (p.moneda === "USD") netUsd += amt;
+      else netEur += amt;
+    }
+    const porCobrar = Number((netEur + netPen / fxPen + netUsd / fxUsd).toFixed(2));
+
+    const eurBankKeys = ["N26", "Openbank", "BBVA", "Imagin", "Santander", "Bunq", "Trade", "Wise", "ING", "Vivid", "Sabadell", "Monzo"];
+    const bancosEur = eurBankKeys.reduce((acc, k) => acc + n(k), 0);
+    const airtm = n("Airtm");
+    const acciones = finiteOr(main.acciones, 0);
+    const capitalSoles = finiteOr(main.capitalSolesMadre, 1365);
+    const bancosSoles = n("BCP") + n("Interbank");
+    const solesAdj = (bancosSoles - capitalSoles) / fxPen;
+
+    const capitalTotal = Number((bancosEur + airtm + acciones + porCobrar + solesAdj).toFixed(2));
+    const liquidezEur = Number((bancosEur + airtm).toFixed(2));
+    const liquidezPen = Number(bancosSoles.toFixed(2));
+
+    const accountList: Array<{ name: string; amount: number; currency: string; group: string; eur: number }> = [];
+    for (const k of [...eurBankKeys, "Airtm"]) {
+      const val = n(k);
+      if (Math.abs(val) > 0.01) {
+        accountList.push({
+          name: k === "Trade" ? "Trade Rep." : k,
+          amount: Number(val.toFixed(2)),
+          currency: "EUR",
+          group: "es",
+          eur: Number(val.toFixed(2)),
+        });
+      }
+    }
+    for (const k of ["BCP", "Interbank"]) {
+      const val = n(k);
+      if (Math.abs(val) > 0.01) {
+        accountList.push({
+          name: k,
+          amount: Number(val.toFixed(2)),
+          currency: "PEN",
+          group: "pe",
+          eur: Number((val / fxPen).toFixed(2)),
+        });
+      }
+    }
+    accountList.sort((a, b) => b.eur - a.eur);
+    const topAccounts = accountList.slice(0, 5);
+
+    const sortedArq = [...(arqueosRows || [])].sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
+    const todaySnaps = sortedArq.filter((a) => String(a.fecha || "").slice(0, 10) === todayStr);
+    const yestSnaps = sortedArq.filter((a) => String(a.fecha || "").slice(0, 10) === yesterdayStr);
+    const firstTodaySnap = todaySnaps.length > 0 ? todaySnaps[0] : null;
+    const lastYestSnap = yestSnaps.length > 0 ? yestSnaps[yestSnaps.length - 1] : null;
+    const openingBaseline = (main.dailyOpeningBaseline && typeof main.dailyOpeningBaseline === "object")
+      ? main.dailyOpeningBaseline
+      : null;
+
+    let refCapital = capitalTotal;
+    let refTimestamp = "";
+    let refSource = "opening";
+
+    if (firstTodaySnap) {
+      const firstClean = String(firstTodaySnap.fecha || "").replace("T", " ").slice(0, 16);
+      const lockedClean = openingBaseline?.lockedAt ? getMadridDateTimeClean(new Date(openingBaseline.lockedAt)) : "";
+      if (
+        openingBaseline &&
+        openingBaseline.date === todayStr &&
+        openingBaseline.locked &&
+        lockedClean &&
+        firstClean &&
+        lockedClean < firstClean &&
+        Number.isFinite(Number(openingBaseline.capital))
+      ) {
+        refCapital = Number(openingBaseline.capital);
+        refSource = "today_locked_opening";
+      } else {
+        refCapital = finiteOr(firstTodaySnap.suma, capitalTotal);
+        refTimestamp = String(firstTodaySnap.fecha || "");
+        refSource = "today_first_arqueo";
+      }
+    } else if (lastYestSnap) {
+      refCapital = finiteOr(lastYestSnap.suma, capitalTotal);
+      refTimestamp = String(lastYestSnap.fecha || "");
+      refSource = "yesterday_close";
+    } else if (openingBaseline && openingBaseline.date === todayStr && Number.isFinite(Number(openingBaseline.capital))) {
+      refCapital = Number(openingBaseline.capital);
+      refSource = "today_opening";
+    }
+
+    let gastosHoy = 0;
+    const refTimeClean = refSource === "today_first_arqueo" ? refTimestamp.replace("T", " ").slice(0, 16) : "";
+    const refHour = refTimeClean.slice(11, 13);
+    const refIsEarlyMorning = refHour >= "00" && refHour <= "05";
+    for (const g of gastosRows || []) {
+      const rawDate = String(g.fecha || "");
+      if (rawDate.slice(0, 10) !== todayStr) continue;
+      if (refTimeClean && !refIsEarlyMorning && rawDate.length >= 16) {
+        const expClean = rawDate.replace("T", " ").slice(0, 16);
+        if (expClean <= refTimeClean) continue;
+      }
+      gastosHoy += Number(g.monto || 0);
+    }
+    const rawProfit = Number((capitalTotal - refCapital + gastosHoy).toFixed(2));
+    const profitHoy = Math.abs(rawProfit) < 0.005 ? 0 : rawProfit;
+
+    const startDay = Math.min(28, Math.max(1, Math.trunc(finiteOr(main.cycleStartDay, 15))));
+    const cycleKey = getCycleKeyForDate(todayStr, startDay);
+    const [cYr, cMo] = cycleKey.split("-").map(Number);
+    const cycleStart = new Date(Date.UTC(cYr, cMo - 1, startDay, 0, 0, 0));
+    const nextMo = cMo === 12 ? 1 : cMo + 1;
+    const nextYr = cMo === 12 ? cYr + 1 : cYr;
+    const cycleEnd = new Date(Date.UTC(nextYr, nextMo - 1, startDay - 1, 23, 59, 59));
+
+    const budget = finiteOr(main.cycleBudgets?.[cycleKey], finiteOr(main.personalBudget, 600));
+    const cycState = main.fixedExpensesCycleState?.[cycleKey] || {};
+    const fixedExpenseIds = new Set<string>();
+    for (const info of Object.values(cycState) as any[]) {
+      if (info?.paid && info?.expenseId) fixedExpenseIds.add(String(info.expenseId));
+    }
+
+    const gastosById = new Map<string, any>();
+    for (const g of gastosRows || []) {
+      gastosById.set(String(g.id), g);
+    }
+
+    let totalFixed = 0;
+    for (const f of main.personalFixedExpenses || []) {
+      const info = cycState[f.id] || cycState[String(f.id)] || null;
+      const isPaid = !!(info && info.paid);
+      if (!isFixedDueInCycle(f, cycleKey) && !isPaid) continue;
+      const linked = info?.expenseId ? gastosById.get(String(info.expenseId)) : null;
+      totalFixed += isPaid
+        ? Math.max(0, Number(info.paidAmount ?? linked?.monto ?? f.amount) || 0)
+        : Math.max(0, Number(f.amount || 0));
+    }
+
+    let totalSpent = 0;
+    const startMs = cycleStart.getTime();
+    const endMs = cycleEnd.getTime();
+    for (const g of gastosRows || []) {
+      if (fixedExpenseIds.has(String(g.id))) continue;
+      const dStr = String(g.fecha || "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dStr)) continue;
+      const ts = Date.parse(`${dStr}T12:00:00Z`);
+      if (ts >= startMs && ts <= endMs) totalSpent += Number(g.monto || 0);
+    }
+
+    const variableBudget = Math.max(0, budget - totalFixed);
+    const disponiblePersonal = Number(Math.max(0, variableBudget - totalSpent).toFixed(2));
+
+    const [tY, tM, tD] = todayStr.split("-").map(Number);
+    const todayNoonUtc = Date.UTC(tY, tM - 1, tD, 12, 0, 0);
+    const endNoonUtc = Date.UTC(cycleEnd.getUTCFullYear(), cycleEnd.getUTCMonth(), cycleEnd.getUTCDate(), 12, 0, 0);
+    const daysRemaining = Math.max(1, Math.round((endNoonUtc - todayNoonUtc) / 86400_000) + 1);
+    const limiteDiario = Number((disponiblePersonal / daysRemaining).toFixed(2));
+
+    const byDay = new Map<string, number>();
+    for (const a of sortedArq) {
+      const d = String(a.fecha || "").slice(0, 10);
+      if (d) byDay.set(d, Number(a.suma || 0));
+    }
+    byDay.set(todayStr, capitalTotal);
+    const sparkline = Array.from(byDay.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(-24)
+      .map(([, v]) => Number(v.toFixed(2)));
+
+    return jsonResp(
+      {
+        ok: true,
+        capital_total: capitalTotal,
+        liquidez_eur: liquidezEur,
+        liquidez_pen: liquidezPen,
+        profit_hoy: profitHoy,
+        disponible_personal: disponiblePersonal,
+        limite_diario: limiteDiario,
+        por_cobrar: porCobrar,
+        top_accounts: topAccounts,
+        accounts: accountList,
+        fx: liveFx,
+        cycle_key: cycleKey,
+        sparkline,
+        updated_at: now.toISOString(),
+      },
+      200,
+    );
+  } catch (err: any) {
+    console.error("capital-widget error:", err);
+    return jsonResp({ error: String(err?.message || err) }, 500);
+  }
+});
