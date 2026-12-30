@@ -90,7 +90,7 @@ async function preloadBankLogos(accounts) {
     for (const url of candidates) {
       try {
         const req = new Request(url);
-        req.timeoutInterval = 4;
+        req.timeoutInterval = 2.5;
         const img = await req.loadImage();
         if (img) {
           logoImages[name] = img;
@@ -116,7 +116,7 @@ function getBankIcon(name, size = 14) {
     txt: String(name || "?").slice(0, 2).toUpperCase(),
   };
 
-  const s = size * 2;
+  const s = Math.max(12, Math.round(size));
   const dc = new DrawContext();
   dc.size = new Size(s, s);
   dc.opaque = false;
@@ -143,7 +143,8 @@ function getBankIcon(name, size = 14) {
 }
 
 function formatNum(val, decimals = 2) {
-  const num = Number(val || 0);
+  const raw = Number(val);
+  const num = Number.isFinite(raw) ? raw : 0;
   const abs = Math.abs(num);
   const [intPart, decPart] = abs.toFixed(decimals).split(".");
   const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -151,24 +152,42 @@ function formatNum(val, decimals = 2) {
 }
 
 function formatEUR(val, showSign = false) {
-  const num = Number(val || 0);
-  const sign = num < -0.004 ? "-" : (showSign && num > 0.004 ? "+" : "");
-  return `${sign}${formatNum(num, 2)} €`;
+  const raw = Number(val);
+  const num = Number.isFinite(raw) ? raw : 0;
+  const roundedCents = Math.round(num * 100);
+  const sign = roundedCents < 0 ? "-" : (showSign && roundedCents > 0 ? "+" : "");
+  return `${sign}${formatNum(Math.abs(roundedCents) / 100, 2)} €`;
+}
+
+function formatPEN(val) {
+  const raw = Number(val);
+  const num = Number.isFinite(raw) ? raw : 0;
+  const roundedCents = Math.round(num * 100);
+  const sign = roundedCents < 0 ? "-" : "";
+  return `${sign}S/. ${formatNum(Math.abs(roundedCents) / 100, 2)}`;
 }
 
 function formatAccountAmt(acc, compact = false) {
-  const dec = 2;
+  const raw = Number(acc?.amount);
+  const num = Number.isFinite(raw) ? raw : 0;
+  const roundedCents = Math.round(num * 100);
+  const sign = roundedCents < 0 ? "-" : "";
+  const dec = compact && Math.abs(num) >= 1000 ? 0 : 2;
   if (acc.currency === "PEN") {
-    return `S/. ${formatNum(acc.amount, dec)}`;
+    return `${sign}S/. ${formatNum(Math.abs(roundedCents) / 100, dec)}`;
   }
-  return `${formatNum(acc.amount, dec)} €`;
+  return `${sign}${formatNum(Math.abs(roundedCents) / 100, dec)} €`;
 }
 
 function formatCompactEUR(val) {
-  const num = Number(val || 0);
+  const raw = Number(val);
+  const num = Number.isFinite(raw) ? raw : 0;
   const abs = Math.abs(num);
-  const sign = num < -0.004 ? "-" : "";
-  if (abs >= 1000) {
+  const sign = num <= -0.005 ? "-" : "";
+  if (abs >= 999500) {
+    return `${sign}${(abs / 1000000).toFixed(2).replace(".", ",")}M€`;
+  }
+  if (abs >= 999.5) {
     return `${sign}${(abs / 1000).toFixed(2).replace(".", ",")}k€`;
   }
   return `${sign}${Math.round(abs)}€`;
@@ -207,28 +226,35 @@ function getWidgetMode(overrideConfig) {
 async function fetchWidgetData(widgetUrl, widgetToken) {
   const fm = FileManager.local();
   const cachePath = fm.joinPath(fm.cacheDirectory(), "capital_ledger_widget_cache.json");
+  let errorReason = "network";
+  if (!widgetToken || widgetToken === "PEGA_TU_TOKEN_AQUI") {
+    return { data: null, cached: false, errorReason: "missing_token" };
+  }
   try {
     const req = new Request(widgetUrl);
     req.method = "GET";
-    req.timeoutInterval = 12;
+    req.timeoutInterval = 8;
     req.headers = {
       "x-widget-token": widgetToken,
       "Accept": "application/json",
     };
     const json = await req.loadJSON();
-    if (json && json.ok) {
-      fm.writeString(cachePath, JSON.stringify(json));
-      return { data: json, cached: false };
+    const status = Number(req.response?.statusCode || 200);
+    if (status === 401 || status === 403) {
+      errorReason = "unauthorized";
+    } else if (json && json.ok) {
+      try { fm.writeString(cachePath, JSON.stringify(json)); } catch (_) {}
+      return { data: json, cached: false, errorReason: null };
     }
   } catch (e) {
-    // Fallback to last cached snapshot if offline
+    errorReason = "offline";
   }
-  if (fm.fileExists(cachePath)) {
+  if (errorReason !== "unauthorized" && fm.fileExists(cachePath)) {
     try {
-      return { data: JSON.parse(fm.readString(cachePath)), cached: true };
+      return { data: JSON.parse(fm.readString(cachePath)), cached: true, errorReason };
     } catch (_) {}
   }
-  return { data: null, cached: false };
+  return { data: null, cached: false, errorReason };
 }
 
 function drawSparkline(points, isPositive, width = 320, height = 84, subtle = false) {
@@ -239,12 +265,17 @@ function drawSparkline(points, isPositive, width = 320, height = 84, subtle = fa
 
   if (!Array.isArray(points) || points.length < 2) return dc.getImage();
 
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const span = Math.max(1, max - min);
-  const padX = subtle ? 6 : 8;
-  const padTop = subtle ? Math.round(height * 0.22) : 7;
-  const padBottom = subtle ? Math.round(height * 0.14) : 8;
+  const rawMin = Math.min(...points);
+  const rawMax = Math.max(...points);
+  const lastVal = points[points.length - 1];
+  const minSpan = Math.max(Math.abs(lastVal) * 0.02, 10);
+  const center = (rawMin + rawMax) / 2;
+  const halfSpan = Math.max((rawMax - rawMin) / 2, minSpan / 2);
+  const min = center - halfSpan;
+  const span = Math.max(1, halfSpan * 2);
+  const padX = subtle ? 4 : 6;
+  const padTop = subtle ? Math.round(height * 0.22) : 6;
+  const padBottom = subtle ? Math.round(height * 0.14) : 6;
   const usableW = width - padX * 2;
   const usableH = height - padTop - padBottom;
 
@@ -270,25 +301,25 @@ function drawSparkline(points, isPositive, width = 320, height = 84, subtle = fa
   if (subtle) {
     dc.addPath(path);
     dc.setStrokeColor(new Color(hex, 0.11));
-    dc.setLineWidth(12);
+    dc.setLineWidth(6.5);
     dc.strokePath();
 
     dc.addPath(path);
     dc.setStrokeColor(new Color(hex, 0.22));
-    dc.setLineWidth(6.5);
+    dc.setLineWidth(3.6);
     dc.strokePath();
   }
 
   dc.addPath(path);
   dc.setStrokeColor(strokeColor);
-  dc.setLineWidth(subtle ? 3.6 : 2.8);
+  dc.setLineWidth(subtle ? 2.0 : 1.8);
   dc.strokePath();
 
   const last = coords[coords.length - 1];
   dc.setFillColor(new Color(hex, subtle ? 0.24 : 0.25));
-  dc.fillEllipse(new Rect(last.x - 6.5, last.y - 6.5, 13, 13));
+  dc.fillEllipse(new Rect(last.x - 3.6, last.y - 3.6, 7.2, 7.2));
   dc.setFillColor(strokeColor);
-  dc.fillEllipse(new Rect(last.x - 3.2, last.y - 3.2, 6.4, 6.4));
+  dc.fillEllipse(new Rect(last.x - 1.8, last.y - 1.8, 3.6, 3.6));
 
   return dc.getImage();
 }
@@ -333,7 +364,9 @@ function addHeroWithSparklineBehind(parent, data, profit, isPos, opts = {}) {
   box.centerAlignContent();
   box.cornerRadius = opts.radius || 14;
   box.setPadding(opts.padV ?? 8, 6, opts.padV ?? 8, 6);
-  box.backgroundImage = drawSparkline(data.sparkline || [], isPos, wPt * 2, hPt * 2, true);
+  const sparkPoints = Array.isArray(data.sparkline) ? data.sparkline : [];
+  const sparkIsPos = sparkPoints.length >= 2 ? sparkPoints[sparkPoints.length - 1] >= sparkPoints[0] : isPos;
+  box.backgroundImage = drawSparkline(sparkPoints, sparkIsPos, wPt, hPt, true);
   if (opts.fixedSize) {
     box.size = new Size(wPt, hPt);
   }
@@ -592,7 +625,7 @@ function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen
     pLbl.font = Font.boldSystemFont(opts.headSize || 8);
     pLbl.textColor = new Color("#8E95A5");
     pHead.addSpacer();
-    const pTot = pHead.addText(`S/. ${formatNum(totalPen, 2)}`);
+    const pTot = pHead.addText(formatPEN(totalPen));
     pTot.font = Font.boldMonospacedSystemFont(opts.headSize || 8.5);
     pTot.textColor = new Color("#FFD180");
 
@@ -616,6 +649,7 @@ function addSplitBanksPanel(parent, eurAccounts, penAccounts, totalEur, totalPen
 
 function formatTimeHHMM(iso) {
   const d = iso ? new Date(iso) : new Date();
+  if (Number.isNaN(d.getTime())) return "--:--";
   const hh = String(d.getHours()).padStart(2, "0");
   const mm = String(d.getMinutes()).padStart(2, "0");
   return `${hh}:${mm}`;
@@ -664,7 +698,7 @@ function addCenteredPenCards(parent, accounts, opts = {}) {
 
     const amtRow = card.addStack();
     amtRow.addSpacer();
-    const amt = amtRow.addText(`S/. ${formatNum(acc.amount, 2)}`);
+    const amt = amtRow.addText(formatPEN(acc.amount));
     amt.font = Font.boldRoundedSystemFont(opts.amtSize ?? 18);
     amt.textColor = new Color("#FFD180");
     amt.lineLimit = 1;
@@ -703,12 +737,14 @@ function buildBanksWidget(w, data, cached, family, mode) {
       ? penAccounts
       : allAccounts;
 
-  const totalEur = eurAccounts.reduce((acc, a) => acc + Number(a.eur || 0), 0);
-  const totalPen = penAccounts.reduce((acc, a) => acc + Number(a.amount || 0), 0);
-  const filteredEur = filtered.reduce((acc, a) => acc + Number(a.eur || 0), 0);
+  const totalEur = data.liquidez_eur ?? eurAccounts.reduce((acc, a) => acc + Number(a.eur || 0), 0);
+  const totalPen = data.liquidez_pen ?? penAccounts.reduce((acc, a) => acc + Number(a.amount || 0), 0);
+  const filteredEur = mode.filter === "es"
+    ? totalEur
+    : filtered.reduce((acc, a) => acc + Number(a.eur || 0), 0);
   const headerTotal =
     mode.filter === "pe"
-      ? `S/. ${formatNum(totalPen, 2)}`
+      ? formatPEN(totalPen)
       : mode.filter === "es"
       ? formatEUR(totalEur)
       : formatEUR(filteredEur);
@@ -731,7 +767,14 @@ function buildBanksWidget(w, data, cached, family, mode) {
 
     w.addSpacer(8);
 
-    if (mode.filter !== "pe") {
+    if (filtered.length === 0) {
+      w.addSpacer();
+      const empty = w.addText("Sin cuentas con saldo");
+      empty.font = Font.mediumSystemFont(10.5);
+      empty.textColor = new Color("#8E95A5");
+      empty.centerAlignText();
+      w.addSpacer();
+    } else if (mode.filter !== "pe") {
       addMultiColBankGrid(w, filtered.slice(0, 8), 2, {
         hideName: true,
         rowMajor: true,
@@ -790,6 +833,16 @@ function buildBanksWidget(w, data, cached, family, mode) {
 
     w.addSpacer(8);
 
+    if (filtered.length === 0) {
+      w.addSpacer();
+      const empty = w.addText("Sin cuentas con saldo en este grupo");
+      empty.font = Font.mediumSystemFont(11);
+      empty.textColor = new Color("#8E95A5");
+      empty.centerAlignText();
+      w.addSpacer();
+      return w;
+    }
+
     if (mode.filter === "pe" && filtered.length <= 3) {
       addCenteredPenCards(w, filtered, {
         gap: 10,
@@ -806,7 +859,7 @@ function buildBanksWidget(w, data, cached, family, mode) {
       w.addSpacer();
       const fxRow = w.addStack();
       fxRow.addSpacer();
-      const fx = fxRow.addText(`≈ ${formatEUR(filteredEur)}  ·  1€ = ${Number(data.fx?.PEN || 3.73).toFixed(2)} S/.  ·  ${timeStr}`);
+      const fx = fxRow.addText(`≈ ${formatEUR(filteredEur)}  ·  1€ = ${Number(data.fx?.PEN || 3.88).toFixed(2)} S/.  ·  ${timeStr}`);
       fx.font = Font.mediumMonospacedSystemFont(9);
       fx.textColor = new Color("#6E7687");
       fxRow.addSpacer();
@@ -918,8 +971,8 @@ function buildBanksWidget(w, data, cached, family, mode) {
 
   w.addSpacer();
 
-  const fxPen = Number(data.fx?.PEN || 3.73).toFixed(2);
-  const fxUsd = Number(data.fx?.USD || 1.07).toFixed(2);
+  const fxPen = Number(data.fx?.PEN || 3.88).toFixed(2);
+  const fxUsd = Number(data.fx?.USD || 1.08).toFixed(2);
   const foot = w.addStack();
   foot.centerAlignContent();
   const f1 = foot.addText(`${filtered.length} cuentas activas`);
@@ -936,7 +989,7 @@ function buildBanksWidget(w, data, cached, family, mode) {
 // ============================================================================
 // MAIN WIDGET BUILDER
 // ============================================================================
-function buildWidget(data, cached, tapUrl, overrideConfig) {
+function buildWidget(data, cached, tapUrl, overrideConfig, errorReason = null) {
   const w = new ListWidget();
   if (tapUrl) {
     w.url = tapUrl;
@@ -962,14 +1015,32 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
   }
 
   if (!data) {
-    w.setPadding(14, 14, 14, 14);
+    const errMsg = errorReason === "unauthorized"
+      ? "Token inválido o revocado."
+      : errorReason === "offline"
+      ? "Sin conexión y sin caché."
+      : "Configura tu WIDGET_TOKEN en Scriptable.";
+    if (family === "accessoryInline") {
+      const t = w.addText(errorReason === "offline" ? "Capital · Sin red" : "Capital · Token");
+      t.font = Font.mediumSystemFont(12);
+      return w;
+    }
+    if (family === "accessoryCircular") {
+      w.setPadding(4, 4, 4, 4);
+      const t = w.addText(errorReason === "offline" ? "OFF" : "KEY");
+      t.font = Font.boldSystemFont(11);
+      t.centerAlignText();
+      return w;
+    }
+    w.setPadding(isLockScreen ? 4 : 14, isLockScreen ? 4 : 14, isLockScreen ? 4 : 14, isLockScreen ? 4 : 14);
     const err = w.addText("Capital & Ledger");
-    err.font = Font.boldSystemFont(13);
+    err.font = Font.boldSystemFont(isLockScreen ? 11 : 13);
     err.textColor = Color.white();
     w.addSpacer(4);
-    const sub = w.addText("Configura tu WIDGET_TOKEN en Scriptable.");
-    sub.font = Font.systemFont(11);
+    const sub = w.addText(errMsg);
+    sub.font = Font.systemFont(isLockScreen ? 9.5 : 11);
     sub.textColor = new Color("#8E8E93");
+    sub.lineLimit = 2;
     return w;
   }
 
@@ -984,8 +1055,8 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
   const profitColor = new Color(profitHex);
   const statusColor = cached ? new Color("#FF9F0A") : new Color("#30D158");
   const timeStr = formatTimeHHMM(data.updated_at);
-  const fxPen = data.fx && data.fx.PEN ? Number(data.fx.PEN).toFixed(2) : "3.73";
-  const fxUsd = data.fx && data.fx.USD ? Number(data.fx.USD).toFixed(2) : "1.07";
+  const fxPen = data.fx && data.fx.PEN ? Number(data.fx.PEN).toFixed(2) : "3.88";
+  const fxUsd = data.fx && data.fx.USD ? Number(data.fx.USD).toFixed(2) : "1.08";
 
   const allAccounts = getAllAccounts(data);
   const eurAccounts = allAccounts.filter((a) => a.group === "es" || a.currency === "EUR");
@@ -1202,7 +1273,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     // COL 1: Header arriba, Saldo + Hoy centrados, FX abajo
     const leftCol = mainRow.addStack();
     leftCol.layoutVertically();
-    leftCol.size = new Size(222, colH);
+    leftCol.size = new Size(206, colH);
 
     const head = leftCol.addStack();
     head.centerAlignContent();
@@ -1251,7 +1322,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
     // COL 2: EUROS + SOLES a altura completa con iconos más grandes
     addSplitBanksPanel(mainRow, eurAccounts.slice(0, 12), penAccounts, totalEur, totalPen, {
-      width: 326,
+      width: 306,
       height: colH,
       flexSplit: true,
       radius: 16,
@@ -1273,9 +1344,9 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
     // COL 3: 3 tarjetas apiladas
     const rightCol = mainRow.addStack();
     rightCol.layoutVertically();
-    rightCol.size = new Size(148, colH);
+    rightCol.size = new Size(140, colH);
     const cardOpts = {
-      width: 148,
+      width: 140,
       height: 90,
       radius: 14,
       padV: 12,
@@ -1388,7 +1459,15 @@ function buildWidget(data, cached, tapUrl, overrideConfig) {
 
 async function runCapitalWidget(overrideConfig = {}) {
   const widgetUrl = overrideConfig.endpoint || DEFAULT_WIDGET_URL;
-  const widgetToken = overrideConfig.token || DEFAULT_WIDGET_TOKEN;
+  let widgetToken = String(overrideConfig.token || "").trim();
+  if (!widgetToken || widgetToken === "PEGA_TU_TOKEN_AQUI") {
+    try {
+      if (typeof Keychain !== "undefined" && Keychain.contains("CAPITAL_LEDGER_WIDGET_TOKEN")) {
+        widgetToken = String(Keychain.get("CAPITAL_LEDGER_WIDGET_TOKEN") || "").trim();
+      }
+    } catch (_) {}
+  }
+  if (!widgetToken) widgetToken = DEFAULT_WIDGET_TOKEN;
   const appUrl = overrideConfig.appUrl || DEFAULT_APP_URL;
   const openInFullscreen = overrideConfig.openInFullscreen === true;
 
@@ -1405,7 +1484,7 @@ async function runCapitalWidget(overrideConfig = {}) {
     return;
   }
 
-  const tapToOpen = overrideConfig.tapToOpen === true;
+  const tapToOpen = overrideConfig.tapToOpen !== false;
   let tapUrl = null;
   if (tapToOpen) {
     tapUrl = openInFullscreen && typeof URLScheme !== "undefined"
@@ -1413,17 +1492,30 @@ async function runCapitalWidget(overrideConfig = {}) {
       : appUrl;
   }
 
-  const { data, cached } = await fetchWidgetData(widgetUrl, widgetToken);
-  if (data) {
+  const family = config.widgetFamily || "medium";
+  const isLockScreen =
+    family === "accessoryCircular" ||
+    family === "accessoryRectangular" ||
+    family === "accessoryInline";
+  const mode = getWidgetMode(overrideConfig);
+  const needsBankLogos =
+    !isLockScreen &&
+    (mode.type === "banks" || family === "large" || family === "extraLarge");
+
+  const { data, cached, errorReason } = await fetchWidgetData(widgetUrl, widgetToken);
+  if (data && needsBankLogos) {
     await preloadBankLogos(getAllAccounts(data));
   }
 
-  const widget = buildWidget(data, cached, tapUrl, overrideConfig);
+  const widget = buildWidget(data, cached, tapUrl, overrideConfig, errorReason);
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 
   Script.setWidget(widget);
   if (!config.runsInWidget) {
-    await widget.presentLarge();
+    if (family === "small") await widget.presentSmall();
+    else if (family === "large") await widget.presentLarge();
+    else if (family === "extraLarge") await widget.presentExtraLarge();
+    else await widget.presentMedium();
   }
   Script.complete();
 }

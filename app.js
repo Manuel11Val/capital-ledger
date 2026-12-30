@@ -246,16 +246,18 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const tIcon = document.getElementById('toast-icon-wrapper');
 
       if (!toast) return;
-      tTitle.innerText = title;
-      tMsg.innerText = message;
-      if (isSuccess) {
-        tIcon.className = 'w-7 h-7 rounded-xl bg-apple-green/15 text-apple-green flex items-center justify-center';
-        tIcon.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i>';
-      } else {
-        tIcon.className = 'w-7 h-7 rounded-xl bg-apple-orange/15 text-apple-orange flex items-center justify-center';
-        tIcon.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i>';
+      if (tTitle) tTitle.innerText = title;
+      if (tMsg) tMsg.innerText = message;
+      if (tIcon) {
+        if (isSuccess) {
+          tIcon.className = 'w-7 h-7 rounded-xl bg-apple-green/15 text-apple-green flex items-center justify-center';
+          tIcon.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i>';
+        } else {
+          tIcon.className = 'w-7 h-7 rounded-xl bg-apple-orange/15 text-apple-orange flex items-center justify-center';
+          tIcon.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i>';
+        }
+        refreshIcons(tIcon);
       }
-      refreshIcons(tIcon);
 
       toast.classList.remove('translate-y-[-100px]', 'opacity-0');
       toast.classList.add('translate-y-0', 'opacity-100');
@@ -287,7 +289,45 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       return `S/. ${new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }).format(Number(val) || 0)}`;
     }
     function formatUSD(val) {
-      return `$ ${(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      return `$ ${(Number(val) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    function parseLedgerTimestamp(raw) {
+      if (raw instanceof Date) return raw.getTime();
+      const s = String(raw || '').trim();
+      if (!s) return NaN;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return Date.parse(`${s}T12:00:00`);
+      if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s)) return Date.parse(s.replace(' ', 'T'));
+      return Date.parse(s);
+    }
+    function getCapitalSolesMadre(overrideVal) {
+      const candidate = overrideVal !== undefined ? overrideVal : state.capitalSolesMadre;
+      if (candidate === null || candidate === undefined || candidate === '') return 1365;
+      const num = Number(candidate);
+      return Number.isFinite(num) ? num : 1365;
+    }
+    function safeLocalStorageSet(key, value) {
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch (err) {
+        console.warn(`localStorage.setItem(${key}) omitido:`, err);
+        return false;
+      }
+    }
+    function clearLocalLedgerCaches() {
+      const keys = [
+        LOCAL_STORAGE_BACKUP,
+        'capitalLedger.personalCategoryBudgets.v1',
+        'CAPITAL_LEDGER_DAILY_OPENING_V1',
+        'CAPITAL_LEDGER_AIRTM_USDC_META_V1',
+        'CAPITAL_LEDGER_BANK_LAST_INFLOW_V1',
+        'CAPITAL_LEDGER_MAIN_PRIVACY_V1'
+      ];
+      keys.forEach((k) => { try { localStorage.removeItem(k); } catch (_) {} });
+    }
+    window.clearLocalLedgerCaches = clearLocalLedgerCaches;
+    function getLocalMonthKey(date = new Date()) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
     }
     function escapeHTML(str) {
       return String(str ?? '').replace(/[&<>"']/g, m => ({
@@ -416,12 +456,12 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
             if (state.bancos['Sabadell'] === undefined) state.bancos['Sabadell'] = 0.00;
             if (state.bancos['Monzo'] === undefined) state.bancos['Monzo'] = 0.00;
             if (state.bancos['Openbank'] === undefined) state.bancos['Openbank'] = 0.00;
-            state.acciones = mainState.value.acciones !== undefined ? mainState.value.acciones : state.acciones;
+            state.acciones = mainState.value.acciones !== undefined && mainState.value.acciones !== null ? Number(mainState.value.acciones) : state.acciones;
             state.accionesLog = mainState.value.accionesLog || state.accionesLog || [];
-            state.capitalSolesMadre = mainState.value.capitalSolesMadre || state.capitalSolesMadre;
+            state.capitalSolesMadre = mainState.value.capitalSolesMadre !== undefined && mainState.value.capitalSolesMadre !== null ? Number(mainState.value.capitalSolesMadre) : state.capitalSolesMadre;
             state.capitalMadreLog = mainState.value.capitalMadreLog || state.capitalMadreLog || [];
-            state.personalBudget = mainState.value.personalBudget || state.personalBudget;
-            state.cycleStartDay = mainState.value.cycleStartDay || state.cycleStartDay;
+            state.personalBudget = mainState.value.personalBudget !== undefined && mainState.value.personalBudget !== null ? Number(mainState.value.personalBudget) : state.personalBudget;
+            state.cycleStartDay = mainState.value.cycleStartDay !== undefined && mainState.value.cycleStartDay !== null ? Number(mainState.value.cycleStartDay) : state.cycleStartDay;
             state.cycleBudgets = mainState.value.cycleBudgets || state.cycleBudgets;
             state.personalFixedExpenses = mainState.value.personalFixedExpenses || state.personalFixedExpenses;
             state.fixedExpensesCycleState = mainState.value.fixedExpensesCycleState || state.fixedExpensesCycleState || {};
@@ -481,36 +521,45 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           // La respuesta de Supabase es la fuente de verdad: si no hay filas,
           // también debemos vaciar el estado local para que una fila borrada
           // no reaparezca después de sincronizar.
-          state.arqueoHistory = arqueosRows.map(a => ({
-            id: a.id,
-            timestamp: a.fecha,
-            capitalTotal: parseFloat(a.suma) || 0,
-            dif: parseFloat(a.dif) || 0,
-            gastosDia: parseFloat(a.gasto_personal_dia) || 0,
-            profitHoy: parseFloat(a.profit) || 0,
-            fxPen: 3.88,
-            fxUsd: 1.08,
-            bancos: {
-              'Airtm': parseFloat(a.airtm) || 0,
-              'N26': parseFloat(a.n26) || 0,
-              'Openbank': parseFloat(a.openbank) || 0,
-              'BBVA': parseFloat(a.bbva) || 0,
-              'Imagin': parseFloat(a.imagin) || 0,
-              'Santander': parseFloat(a.santander) || 0,
-              'Bunq': parseFloat(a.bunq) || 0,
-              'Trade': parseFloat(a.trade) || 0,
-              'Wise': parseFloat(a.wise) || 0,
-              'ING': parseFloat(a.ing) || 0,
-              'Vivid': parseFloat(a.vivid) || 0,
-              'Sabadell': parseFloat(a.sabadell) || 0,
-              'Monzo': parseFloat(a.monzo) || 0,
-              'BCP': parseFloat(a.bcp) || 0,
-              'Interbank': parseFloat(a.interbank) || 0
-            },
-            porCobrarEur: parseFloat(a.por_cobrar) || 0,
-            accionesEur: parseFloat(a.acciones) || 0,
-            capitalSolesMadre: parseFloat(a.capital_soles) || 1365
-          }));
+          state.arqueoHistory = arqueosRows.map(a => {
+            const dbDif = parseFloat(a.dif) || 0;
+            const dbGastosDia = parseFloat(a.gasto_personal_dia) || 0;
+            const dbProfitHoy = parseFloat(a.profit) || 0;
+            const parsedCapSoles = (a.capital_soles !== null && a.capital_soles !== undefined && a.capital_soles !== '' && Number.isFinite(Number(a.capital_soles)))
+              ? Number(a.capital_soles)
+              : 1365;
+            return {
+              id: a.id,
+              timestamp: a.fecha,
+              capitalTotal: parseFloat(a.suma) || 0,
+              dif: dbDif,
+              gastosDia: dbGastosDia,
+              profitHoy: dbProfitHoy,
+              _dbSig: `${dbDif.toFixed(2)}|${dbProfitHoy.toFixed(2)}|${dbGastosDia.toFixed(2)}`,
+              fxPen: 3.88,
+              fxUsd: 1.08,
+              bancos: {
+                'Airtm': parseFloat(a.airtm) || 0,
+                'N26': parseFloat(a.n26) || 0,
+                'Openbank': parseFloat(a.openbank) || 0,
+                'BBVA': parseFloat(a.bbva) || 0,
+                'Imagin': parseFloat(a.imagin) || 0,
+                'Santander': parseFloat(a.santander) || 0,
+                'Bunq': parseFloat(a.bunq) || 0,
+                'Trade': parseFloat(a.trade) || 0,
+                'Wise': parseFloat(a.wise) || 0,
+                'ING': parseFloat(a.ing) || 0,
+                'Vivid': parseFloat(a.vivid) || 0,
+                'Sabadell': parseFloat(a.sabadell) || 0,
+                'Monzo': parseFloat(a.monzo) || 0,
+                'BCP': parseFloat(a.bcp) || 0,
+                'Interbank': parseFloat(a.interbank) || 0
+              },
+              porCobrarEur: parseFloat(a.por_cobrar) || 0,
+              accionesEur: parseFloat(a.acciones) || 0,
+              capitalSolesMadre: parsedCapSoles
+            };
+          });
 
           // Si aún no existe app_config/main_state, el último arqueo de
           // Supabase es la fuente de verdad para arrancar en cualquier
@@ -521,14 +570,14 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
             if (latest) {
               state.bancos = { ...(latest.bancos || {}) };
               state.acciones = Number(latest.accionesEur || 0);
-              state.capitalSolesMadre = Number(latest.capitalSolesMadre || state.capitalSolesMadre || 1365);
+              state.capitalSolesMadre = getCapitalSolesMadre(latest.capitalSolesMadre);
               if (state.bancos['Sabadell'] === undefined) state.bancos['Sabadell'] = 0;
-      if (state.bancos['Monzo'] === undefined) state.bancos['Monzo'] = 0;
+              if (state.bancos['Monzo'] === undefined) state.bancos['Monzo'] = 0;
               if (state.bancos['Openbank'] === undefined) state.bancos['Openbank'] = 0;
 
               // Creamos también main_state para que a partir de ahora PC,
               // iPhone e iPad compartan exactamente el mismo estado base.
-              await supabaseClient.from('app_config').upsert({
+              const { error: seedError } = await supabaseClient.from('app_config').upsert({
                 key: 'main_state',
                 value: {
                   bancos: state.bancos,
@@ -544,7 +593,17 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
                   bcp: state.bcp
                 }
               });
+              if (seedError) console.warn('No se pudo inicializar main_state:', seedError);
             }
+          }
+        }
+
+        // Cacheamos airtm_usdc_meta de la misma consulta de app_config para evitar un segundo round-trip
+        if (configRows && configRows.length > 0) {
+          const airtmMetaRow = configRows.find(r => r.key === 'airtm_usdc_meta');
+          if (airtmMetaRow && airtmMetaRow.value && typeof airtmMetaRow.value === 'object') {
+            state.airtmUsdcMeta = airtmMetaRow.value;
+            safeLocalStorageSet('CAPITAL_LEDGER_AIRTM_USDC_META_V1', JSON.stringify(airtmMetaRow.value));
           }
         }
 
@@ -556,7 +615,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         if (typeof __syncTodayOpeningBaselineFromCloud === 'function') {
           __syncTodayOpeningBaselineFromCloud();
         }
-        localStorage.setItem(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
+        safeLocalStorageSet(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
         setCloudStatus(true, "En línea");
 
         // Renderizamos primero la pestaña activa para respuesta inmediata en iPhone
@@ -597,38 +656,39 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     }
 
     async function saveGlobalConfigToCloud() {
-      try {
-        localStorage.setItem(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
-        if (!supabaseClient) return;
+      safeLocalStorageSet(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
+      if (!supabaseClient) return;
 
-        const configPayload = {
-          bancos: state.bancos,
-          acciones: state.acciones,
-          accionesLog: state.accionesLog,
-          capitalSolesMadre: state.capitalSolesMadre,
-          capitalMadreLog: state.capitalMadreLog,
-          personalBudget: state.personalBudget,
-          cycleStartDay: state.cycleStartDay,
-          cycleBudgets: state.cycleBudgets,
-          personalFixedExpenses: state.personalFixedExpenses,
-          fixedExpensesCycleState: state.fixedExpensesCycleState,
-          personalCategoryBudgets: state.personalCategoryBudgets || {},
-          personalCategoryBudgetsByCycle: state.personalCategoryBudgetsByCycle || {},
-          dailyOpeningBaseline: state.dailyOpeningBaseline || null,
-          bcp: state.bcp
-        };
+      const configPayload = {
+        bancos: state.bancos,
+        acciones: state.acciones,
+        accionesLog: state.accionesLog,
+        capitalSolesMadre: state.capitalSolesMadre,
+        capitalMadreLog: state.capitalMadreLog,
+        personalBudget: state.personalBudget,
+        cycleStartDay: state.cycleStartDay,
+        cycleBudgets: state.cycleBudgets,
+        personalFixedExpenses: state.personalFixedExpenses,
+        fixedExpensesCycleState: state.fixedExpensesCycleState,
+        personalCategoryBudgets: state.personalCategoryBudgets || {},
+        personalCategoryBudgetsByCycle: state.personalCategoryBudgetsByCycle || {},
+        dailyOpeningBaseline: state.dailyOpeningBaseline || null,
+        bcp: state.bcp
+      };
 
-        await supabaseClient.from('app_config').upsert({
-          key: 'main_state',
-          value: configPayload
-        });
-      } catch (e) {
-        console.warn("No se pudo guardar la configuración en la nube:", e);
+      const { error } = await supabaseClient.from('app_config').upsert({
+        key: 'main_state',
+        value: configPayload
+      });
+      if (error) {
+        console.error("No se pudo guardar la configuración en la nube:", error);
+        throw error;
       }
     }
 
     /* --- Acceso: sesión de Supabase + bloqueo opcional con Face ID en este dispositivo --- */
     const FACE_ID_KEY = 'CAPITAL_LEDGER_FACEID_V1';
+    window.__ledgerAuthUnlocked = false;
 
     async function ledgerAuthGate(onReady) {
       const gate = document.createElement('div');
@@ -658,9 +718,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       };
       const say = (t) => { const m = gate.querySelector('[data-msg]'); if (m) m.textContent = t; };
       const enter = () => {
+        window.__ledgerAuthUnlocked = true;
         document.documentElement.classList.remove('auth-gate-pending');
         gate.classList.add('is-unlocking');
         onReady();
+        try { window.dispatchEvent(new CustomEvent('ledger-auth-unlocked')); } catch (_) {}
         setTimeout(() => { gate.remove(); }, 290);
       };
 
@@ -744,6 +806,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         form.querySelector('[data-out]').onclick = async () => {
           try { unlockAbort?.abort(); } catch (_) {}
           try { localStorage.removeItem(FACE_ID_KEY); } catch (_) {}
+          clearLocalLedgerCaches();
           await supabaseClient.auth.signOut({ scope: 'local' });
           location.reload();
         };
@@ -804,7 +867,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           .on('postgres_changes', { event: '*', schema: 'public', table: 'arqueos' }, scheduleRealtimeCloudSync)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'app_config' }, scheduleRealtimeCloudSync)
           .subscribe((status) => {
-            if (status === 'SUBSCRUBED' || status === 'SUBSCRIBED') {
+            if (status === 'SUBSCRIBED') {
               setCloudStatus(true, "En línea");
             }
           });
@@ -882,12 +945,13 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const cycState = (state.fixedExpensesCycleState && state.fixedExpensesCycleState[cycleKey]) || {};
       let pendingSum = 0;
       (state.personalFixedExpenses || []).forEach(f => {
-        const isPaid = cycState[f.id] && cycState[f.id].paid;
+        if (typeof isFixedExpenseDueInCycle === 'function' && !isFixedExpenseDueInCycle(f, cycleKey)) return;
+        const isPaid = !!(cycState[f.id] || cycState[String(f.id)])?.paid;
         if (!isPaid) {
           pendingSum += Number(f.amount || 0);
         }
       });
-      return pendingSum;
+      return Number(pendingSum.toFixed(2));
     }
 
     function calculateLiveCapitalTotal() {
@@ -896,7 +960,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         bancos: state.bancos,
         acciones: state.acciones || 0,
         loansEur: calculateConsolidatedLoansNetEUR(),
-        capitalMadre: Number(state.capitalSolesMadre || 1365),
+        capitalMadre: getCapitalSolesMadre(),
         fx
       });
     }
@@ -1045,9 +1109,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
       if (firstTodaySnap) {
         // 1. Prioridad máxima: apertura automática/primer arqueo de hoy (ej. arq_auto_YYYY-MM-DD 00:00)
-        // o apertura manual bloqueada hoy antes de ese primer snapshot
-        const firstTs = String(firstTodaySnap.timestamp || '').replace(' ', 'T');
-        if (openingBaseline && openingBaseline.date === todayStr && openingBaseline.locked && openingBaseline.lockedAt && openingBaseline.lockedAt < firstTs) {
+        // o apertura manual bloqueada hoy antes de ese primer snapshot (comparado en epoch ms para evitar desfase UTC vs local)
+        const firstTsMs = parseLedgerTimestamp(firstTodaySnap.timestamp);
+        const lockedAtMs = openingBaseline?.lockedAt ? Date.parse(openingBaseline.lockedAt) : NaN;
+        if (openingBaseline && openingBaseline.date === todayStr && openingBaseline.locked && Number.isFinite(lockedAtMs) && Number.isFinite(firstTsMs) && lockedAtMs < firstTsMs) {
           refCapital = Number(openingBaseline.capital || 0);
           refBancos = openingBaseline.bancos || {};
           source = 'today_locked_opening';
@@ -1120,7 +1185,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const totalBancos = calculateTotalBancosEuro();
       const bancosSoles = calculateTotalBancosSoles();
       const loansEur = calculateConsolidatedLoansNetEUR();
-      const capMadre = Number(state.capitalSolesMadre || 1365);
+      const capMadre = getCapitalSolesMadre();
       const difMadre = capMadre - bancosSoles;
 
       const cyc = calculatePersonalCycle();
@@ -1153,12 +1218,17 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const statMadreCount = document.getElementById('stat-madre-count');
       if (statMadreCount) statMadreCount.innerText = `${(state.capitalMadreLog || []).length} movs registrados`;
 
-      // Actualizar barra de distribución patrimonial estilo Apple Wallet
-      const positiveTotal = Math.max(1, Math.max(0, airtm) + Math.max(0, totalBancos) + Math.max(0, loansEur) + Math.max(0, state.acciones || 0));
-      const pAirtm = Math.max(3, Math.round((Math.max(0, airtm) / positiveTotal) * 100));
-      const pEur = Math.max(3, Math.round((Math.max(0, totalBancos) / positiveTotal) * 100));
-      const pLoans = Math.max(3, Math.round((Math.max(0, loansEur) / positiveTotal) * 100));
-      const pAcc = Math.max(3, Math.round((Math.max(0, state.acciones || 0) / positiveTotal) * 100));
+      // Actualizar barra de distribución patrimonial estilo Apple Wallet (normalizada a 100%)
+      const posAirtm = Math.max(0, airtm);
+      const posEur = Math.max(0, totalBancos);
+      const posLoans = Math.max(0, loansEur);
+      const posAcc = Math.max(0, Number(state.acciones || 0));
+      const positiveTotal = Math.max(1, posAirtm + posEur + posLoans + posAcc);
+      const rawShares = [posAirtm, posEur, posLoans, posAcc].map(v => v > 0 ? Math.max(3, Math.round((v / positiveTotal) * 100)) : 0);
+      const shareSum = rawShares.reduce((a, b) => a + b, 0);
+      const [pAirtm, pEur, pLoans, pAcc] = shareSum > 100
+        ? rawShares.map(v => Number(((v / shareSum) * 100).toFixed(2)))
+        : rawShares;
 
       const segAirtm = document.getElementById('alloc-seg-airtm');
       const segEur = document.getElementById('alloc-seg-eur');
@@ -1288,7 +1358,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
               ${logo}
               <div class="vault-capsule-info">
                 <div class="vault-capsule-idle-slot"></div>
-                <span class="vault-bank-name">${name}</span>
+                <span class="vault-bank-name">${escapeHTML(name)}</span>
                 <span class="vault-bank-currency">${isSoles ? 'PEN' : 'EUR'}</span>
               </div>
             </div>
@@ -1462,7 +1532,6 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         const longPressIndicator = document.createElement('span');
         longPressIndicator.className = 'longpress-indicator';
         longPressIndicator.setAttribute('aria-hidden', 'true');
-        tr.appendChild(longPressIndicator);
 
         let pressTimer = null;
         let pressStartX = 0;
@@ -1534,7 +1603,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         const b = item.bancos || {};
 
         tr.innerHTML = `
-          <td class="arqueo-sticky-col py-3 px-3 font-semibold text-apple-gray-800 dark:text-gray-200">${item.timestamp}</td>
+          <td class="arqueo-sticky-col py-3 px-3 font-semibold text-apple-gray-800 dark:text-gray-200">${escapeHTML(item.timestamp)}</td>
           <td class="py-3 px-3 text-right font-black text-apple-gray-900 dark:text-white">${formatEUR(item.capitalTotal)}</td>
           <td class="py-3 px-3 text-right" title="Capital actual − cierre anterior registrado">${difBadge}</td>
           <td class="py-3 px-3 text-right text-apple-gray-400">${gastosBadge}</td>
@@ -1556,12 +1625,15 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           <td class="py-3 px-2 text-right">${b['Interbank'] !== undefined ? formatPEN(b['Interbank']) : '—'}</td>
           <td class="py-3 px-2 text-right text-apple-blue">${formatEUR(item.porCobrarEur || 0)}</td>
           <td class="py-3 px-3 text-center">
-            <button onclick="openEditArqueoModal('${item.id}')" class="ios-tap px-2.5 py-1 rounded-lg text-apple-blue hover:bg-apple-blue/10 border border-apple-blue/20 transition flex items-center gap-1 mx-auto text-[11px] font-semibold" title="Editar snapshot o eliminarlo">
+            <button type="button" data-arqueo-edit-id="${escapeHTML(item.id)}" class="ios-tap px-2.5 py-1 rounded-lg text-apple-blue hover:bg-apple-blue/10 border border-apple-blue/20 transition flex items-center gap-1 mx-auto text-[11px] font-semibold" title="Editar snapshot o eliminarlo">
               <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
               <span>Editar</span>
             </button>
           </td>
         `;
+        tr.firstElementChild?.appendChild(longPressIndicator);
+        const editBtn = tr.querySelector('[data-arqueo-edit-id]');
+        if (editBtn) editBtn.addEventListener('click', (ev) => { ev.stopPropagation(); openEditArqueoModal(item.id); });
         tbody.appendChild(tr);
       });
       refreshIcons(tbody);
@@ -1628,12 +1700,12 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const prevMap = new Map(
         (state.arqueoHistory || []).map(item => [
           item.id,
-          `${Number(item.dif || 0).toFixed(2)}|${Number(item.profitHoy || 0).toFixed(2)}|${Number(item.gastosDia || 0).toFixed(2)}`
+          item._dbSig || `${Number(item.dif || 0).toFixed(2)}|${Number(item.profitHoy || 0).toFixed(2)}|${Number(item.gastosDia || 0).toFixed(2)}`
         ])
       );
 
       recalculateArqueoMetrics();
-      localStorage.setItem(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
+      safeLocalStorageSet(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
       if (!supabaseClient) return;
 
       const changedItems = (state.arqueoHistory || []).filter(item => {
@@ -1646,13 +1718,18 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       isPersistingArqueoMetrics = true;
       try {
         await Promise.all(changedItems.map(async (item) => {
+          const difVal = Number(item.dif || 0);
+          const profitVal = Number(item.profitHoy || 0);
+          const gastoVal = Number(item.gastosDia || 0);
           const { error } = await supabaseClient.from('arqueos').update({
-            dif: Number(item.dif || 0),
-            profit: Number(item.profitHoy || 0),
-            gasto_personal_dia: Number(item.gastosDia || 0)
+            dif: difVal,
+            profit: profitVal,
+            gasto_personal_dia: gastoVal
           }).eq('id', item.id);
           if (error) throw error;
+          item._dbSig = `${difVal.toFixed(2)}|${profitVal.toFixed(2)}|${gastoVal.toFixed(2)}`;
         }));
+        safeLocalStorageSet(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
       } finally {
         isPersistingArqueoMetrics = false;
       }
@@ -1663,93 +1740,107 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const label = document.getElementById('snapshot-btn-label');
       if (btn && label) {
         btn.classList.add('opacity-75');
+        btn.disabled = true;
         label.innerText = 'Verificando FX en vivo...';
       }
 
-      await fetchLiveFxRates();
+      try {
+        await fetchLiveFxRates();
 
-      const liveCap = calculateLiveCapitalTotal();
-      const now = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      const timeStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        const liveCap = calculateLiveCapitalTotal();
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const timeStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 
-      const sortedSnapshots = [...(state.arqueoHistory || [])]
-        .sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
-      const previousSnap = sortedSnapshots.length ? sortedSnapshots[sortedSnapshots.length - 1] : null;
-      const dif = previousSnap
-        ? Number((liveCap - Number(previousSnap.capitalTotal || 0)).toFixed(2))
-        : 0;
+        const sortedSnapshots = [...(state.arqueoHistory || [])]
+          .sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
+        const previousSnap = sortedSnapshots.length ? sortedSnapshots[sortedSnapshots.length - 1] : null;
+        const dif = previousSnap
+          ? Number((liveCap - Number(previousSnap.capitalTotal || 0)).toFixed(2))
+          : 0;
 
-      const gastosDia = 0;
-      const profitHoy = 0;
-      const snapId = 'arq_' + Date.now();
+        const gastosDia = 0;
+        const profitHoy = 0;
+        const snapId = 'arq_' + Date.now();
+        const capMadre = getCapitalSolesMadre();
 
-      const newSnap = {
-        id: snapId,
-        fecha: timeStr,
-        airtm: state.bancos['Airtm'] || 0,
-        n26: state.bancos['N26'] || 0,
-        openbank: state.bancos['Openbank'] || 0,
-        bbva: state.bancos['BBVA'] || 0,
-        imagin: state.bancos['Imagin'] || 0,
-        santander: state.bancos['Santander'] || 0,
-        bunq: state.bancos['Bunq'] || 0,
-        trade: state.bancos['Trade'] || 0,
-        wise: state.bancos['Wise'] || 0,
-        ing: state.bancos['ING'] || 0,
-        vivid: state.bancos['Vivid'] || 0,
-        sabadell: state.bancos['Sabadell'] || 0,
-        monzo: state.bancos['Monzo'] || 0,
-        bcp: state.bancos['BCP'] || 0,
-        interbank: state.bancos['Interbank'] || 0,
-        por_cobrar: calculateConsolidatedLoansNetEUR(),
-        deudas: 0,
-        suma: Number(liveCap.toFixed(2)),
-        profit: Number(profitHoy.toFixed(2)),
-        acciones: Number((state.acciones || 0).toFixed(2)),
-        capital_soles: Number((state.capitalSolesMadre || 1365).toFixed(2)),
-        gasto_personal_dia: Number(gastosDia.toFixed(2)),
-        dif: Number(dif.toFixed(2))
-      };
+        const newSnap = {
+          id: snapId,
+          fecha: timeStr,
+          airtm: state.bancos['Airtm'] || 0,
+          n26: state.bancos['N26'] || 0,
+          openbank: state.bancos['Openbank'] || 0,
+          bbva: state.bancos['BBVA'] || 0,
+          imagin: state.bancos['Imagin'] || 0,
+          santander: state.bancos['Santander'] || 0,
+          bunq: state.bancos['Bunq'] || 0,
+          trade: state.bancos['Trade'] || 0,
+          wise: state.bancos['Wise'] || 0,
+          ing: state.bancos['ING'] || 0,
+          vivid: state.bancos['Vivid'] || 0,
+          sabadell: state.bancos['Sabadell'] || 0,
+          monzo: state.bancos['Monzo'] || 0,
+          bcp: state.bancos['BCP'] || 0,
+          interbank: state.bancos['Interbank'] || 0,
+          por_cobrar: calculateConsolidatedLoansNetEUR(),
+          deudas: 0,
+          suma: Number(liveCap.toFixed(2)),
+          profit: Number(profitHoy.toFixed(2)),
+          acciones: Number((state.acciones || 0).toFixed(2)),
+          capital_soles: Number(capMadre.toFixed(2)),
+          gasto_personal_dia: Number(gastosDia.toFixed(2)),
+          dif: Number(dif.toFixed(2))
+        };
 
-      if (supabaseClient) {
-        let { error } = await supabaseClient.from('arqueos').insert(newSnap);
-        if (error && String(error.message || '').toLowerCase().includes('monzo')) {
-          const { monzo, ...snapCompat } = newSnap;
-          const retry = await supabaseClient.from('arqueos').insert(snapCompat);
-          error = retry.error;
+        if (supabaseClient) {
+          let { error } = await supabaseClient.from('arqueos').insert(newSnap);
+          if (error && String(error.message || '').toLowerCase().includes('monzo')) {
+            const { monzo, ...snapCompat } = newSnap;
+            const retry = await supabaseClient.from('arqueos').insert(snapCompat);
+            error = retry.error;
+          }
+          if (error) throw error;
+        } else {
+          state.arqueoHistory.unshift({
+            id: newSnap.id, timestamp: newSnap.fecha, capitalTotal: newSnap.suma, dif: newSnap.dif,
+            gastosDia: newSnap.gasto_personal_dia, profitHoy: newSnap.profit,
+            _dbSig: `${newSnap.dif.toFixed(2)}|${newSnap.profit.toFixed(2)}|${newSnap.gasto_personal_dia.toFixed(2)}`,
+            fxPen: state.fxRates?.PEN || 3.88,
+            fxUsd: state.fxRates?.USD || 1.08, bancos: {
+              Airtm:newSnap.airtm,N26:newSnap.n26,Openbank:newSnap.openbank,BBVA:newSnap.bbva,Imagin:newSnap.imagin,Santander:newSnap.santander,
+              Bunq:newSnap.bunq,Trade:newSnap.trade,Wise:newSnap.wise,ING:newSnap.ing,Vivid:newSnap.vivid,Sabadell:newSnap.sabadell,Monzo:newSnap.monzo,
+              BCP:newSnap.bcp,Interbank:newSnap.interbank
+            }, porCobrarEur:newSnap.por_cobrar, accionesEur:newSnap.acciones, capitalSolesMadre:newSnap.capital_soles
+          });
         }
-        if (error) throw error;
-      } else {
-        state.arqueoHistory.unshift({
-          id: newSnap.id, timestamp: newSnap.fecha, capitalTotal: newSnap.suma, dif: newSnap.dif,
-          gastosDia: newSnap.gasto_personal_dia, profitHoy: newSnap.profit, fxPen: state.fxRates?.PEN || 3.88,
-          fxUsd: state.fxRates?.USD || 1.08, bancos: {
-            Airtm:newSnap.airtm,N26:newSnap.n26,Openbank:newSnap.openbank,BBVA:newSnap.bbva,Imagin:newSnap.imagin,Santander:newSnap.santander,
-            Bunq:newSnap.bunq,Trade:newSnap.trade,Wise:newSnap.wise,ING:newSnap.ing,Vivid:newSnap.vivid,Sabadell:newSnap.sabadell,Monzo:newSnap.monzo,
-            BCP:newSnap.bcp,Interbank:newSnap.interbank
-          }, porCobrarEur:newSnap.por_cobrar, accionesEur:newSnap.acciones, capitalSolesMadre:newSnap.capital_soles
-        });
+        await syncAllFromCloud();
+        await persistArqueoMetrics();
+        renderArqueoHistoryTable(document.getElementById('arqueo-search')?.value || '');
+        showToast('Snapshot Guardado', `Arqueo subido con FX ${state.fxRates.PEN.toFixed(2)} S/.: ${formatEUR(liveCap)}`, true);
+      } catch (err) {
+        console.error('Error guardando snapshot:', err);
+        showToast('No se guardó el snapshot', err?.message || 'Error al registrar el arqueo en la nube.', false);
+      } finally {
+        if (btn && label) {
+          btn.classList.remove('opacity-75');
+          btn.disabled = false;
+          label.innerText = 'Registrar Snapshot';
+        }
       }
-      await syncAllFromCloud();
-      await persistArqueoMetrics();
-      renderArqueoHistoryTable(document.getElementById('arqueo-search')?.value || '');
-
-      if (btn && label) {
-        btn.classList.remove('opacity-75');
-        label.innerText = 'Registrar Snapshot';
-      }
-      showToast('Snapshot Guardado', `Arqueo subido con FX ${state.fxRates.PEN.toFixed(2)} S/.: ${formatEUR(liveCap)}`, true);
     }
 
     function openEditArqueoModal(id) {
       const snap = (state.arqueoHistory || []).find(x => x.id === id);
       if (!snap) return;
 
-      document.getElementById('edit-arq-id').value = snap.id;
-      document.getElementById('edit-arq-timestamp').value = snap.timestamp;
-      document.getElementById('edit-arq-gastos').value = snap.gastosDia || 0;
-      document.getElementById('edit-arq-profit').value = Number(snap.profitHoy || 0).toFixed(2);
+      const idEl = document.getElementById('edit-arq-id');
+      const tsEl = document.getElementById('edit-arq-timestamp');
+      const gastosEl = document.getElementById('edit-arq-gastos');
+      const profitEl = document.getElementById('edit-arq-profit');
+      if (idEl) idEl.value = snap.id;
+      if (tsEl) tsEl.value = snap.timestamp;
+      if (gastosEl) gastosEl.value = snap.gastosDia || 0;
+      if (profitEl) profitEl.value = Number(snap.profitHoy || 0).toFixed(2);
 
       const grid = document.getElementById('edit-arq-bancos-grid');
       if (grid) {
@@ -1758,11 +1849,12 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
         banksList.forEach(bName => {
           const isSoles = (bName === 'BCP' || bName === 'Interbank');
-          const val = snap.bancos ? (snap.bancos[bName] || 0) : 0;
+          const val = Number(snap.bancos ? (snap.bancos[bName] || 0) : 0);
+          const safeBank = escapeHTML(bName);
           const col = document.createElement('div');
           col.innerHTML = `
-            <label class="block text-[10px] font-semibold text-apple-gray-500 mb-0.5">${bName} (${isSoles ? 'S/.' : '€'})</label>
-            <input type="number" step="0.01" name="edit_b_${bName}" value="${val}" inputmode="decimal" class="w-full px-2 py-1.5 text-xs font-mono font-bold rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none focus:border-apple-blue">
+            <label class="block text-[10px] font-semibold text-apple-gray-500 mb-0.5">${safeBank} (${isSoles ? 'S/.' : '€'})</label>
+            <input type="number" step="0.01" name="edit_b_${safeBank}" value="${Number.isFinite(val) ? val : 0}" inputmode="decimal" class="w-full px-2 py-1.5 text-xs font-mono font-bold rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none focus:border-apple-blue">
           `;
           grid.appendChild(col);
         });
@@ -1778,21 +1870,14 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const snap = (state.arqueoHistory || []).find(x => x.id === id);
       if (!snap) return;
 
-      snap.timestamp = form.get('timestamp');
-      const editReference = getPreviousArqueoReference(snap.timestamp, snap.id);
-      snap.gastosDia = getExpensesForArqueoClosure(
-        snap.timestamp,
-        editReference ? getArqueoDateOnly(editReference.timestamp) : null
-      );
-
+      const nextTimestamp = form.get('timestamp');
       const updatedBanks = {};
       const banksList = getOrderedBankNames(snap.bancos || state.bancos);
       banksList.forEach(bName => {
         updatedBanks[bName] = parseFloat(form.get(`edit_b_${bName}`)) || 0;
       });
-      snap.bancos = updatedBanks;
 
-      const capMadre = Number(snap.capitalSolesMadre || state.capitalSolesMadre || 1365);
+      const capMadre = getCapitalSolesMadre(snap.capitalSolesMadre !== undefined ? snap.capitalSolesMadre : state.capitalSolesMadre);
       const fx = Number(snap.fxPen || state.fxRates?.PEN || 3.88);
       const newTotal = calculateCapitalFromComponents({
         bancos: updatedBanks,
@@ -1801,47 +1886,67 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         capitalMadre: capMadre,
         fx
       });
-      snap.capitalTotal = Number(newTotal.toFixed(2));
-
-      const referenceSnap = getPreviousArqueoReference(snap.timestamp, snap.id);
-      snap.dif = Number(((referenceSnap ? snap.capitalTotal - Number(referenceSnap.capitalTotal || 0) : 0)).toFixed(2));
-      const editDate = getArqueoDateOnly(snap.timestamp);
+      const capitalTotal = Number(newTotal.toFixed(2));
+      const referenceSnap = getPreviousArqueoReference(nextTimestamp, snap.id);
+      const dif = Number(((referenceSnap ? capitalTotal - Number(referenceSnap.capitalTotal || 0) : 0)).toFixed(2));
+      const editDate = getArqueoDateOnly(nextTimestamp);
       const editPreviousDate = referenceSnap ? getArqueoDateOnly(referenceSnap.timestamp) : null;
-      snap.gastosDia = getExpensesForArqueoClosure(editDate, editPreviousDate);
-      snap.profitHoy = Number((snap.dif + snap.gastosDia).toFixed(2));
+      const gastosDia = getExpensesForArqueoClosure(editDate, editPreviousDate);
+      const profitHoy = Number((dif + gastosDia).toFixed(2));
 
-      if (supabaseClient) {
-        await supabaseClient.from('arqueos').update({
-          fecha: snap.timestamp,
-          airtm: updatedBanks['Airtm'] || 0,
-          n26: updatedBanks['N26'] || 0,
-          openbank: updatedBanks['Openbank'] || 0,
-          bbva: updatedBanks['BBVA'] || 0,
-          imagin: updatedBanks['Imagin'] || 0,
-          santander: updatedBanks['Santander'] || 0,
-          bunq: updatedBanks['Bunq'] || 0,
-          trade: updatedBanks['Trade'] || 0,
-          wise: updatedBanks['Wise'] || 0,
-          ing: updatedBanks['ING'] || 0,
-          vivid: updatedBanks['Vivid'] || 0,
-          sabadell: updatedBanks['Sabadell'] || 0,
-          bcp: updatedBanks['BCP'] || 0,
-          interbank: updatedBanks['Interbank'] || 0,
-          gasto_personal_dia: snap.gastosDia,
-          profit: snap.profitHoy,
-          suma: snap.capitalTotal
-        }).eq('id', id);
+      try {
+        if (supabaseClient) {
+          const updatePayload = {
+            fecha: nextTimestamp,
+            airtm: updatedBanks['Airtm'] || 0,
+            n26: updatedBanks['N26'] || 0,
+            openbank: updatedBanks['Openbank'] || 0,
+            bbva: updatedBanks['BBVA'] || 0,
+            imagin: updatedBanks['Imagin'] || 0,
+            santander: updatedBanks['Santander'] || 0,
+            bunq: updatedBanks['Bunq'] || 0,
+            trade: updatedBanks['Trade'] || 0,
+            wise: updatedBanks['Wise'] || 0,
+            ing: updatedBanks['ING'] || 0,
+            vivid: updatedBanks['Vivid'] || 0,
+            sabadell: updatedBanks['Sabadell'] || 0,
+            monzo: updatedBanks['Monzo'] || 0,
+            bcp: updatedBanks['BCP'] || 0,
+            interbank: updatedBanks['Interbank'] || 0,
+            gasto_personal_dia: gastosDia,
+            profit: profitHoy,
+            dif: dif,
+            suma: capitalTotal
+          };
+          let { error } = await supabaseClient.from('arqueos').update(updatePayload).eq('id', id);
+          if (error && String(error.message || '').toLowerCase().includes('monzo')) {
+            const { monzo, ...compatPayload } = updatePayload;
+            const retry = await supabaseClient.from('arqueos').update(compatPayload).eq('id', id);
+            error = retry.error;
+          }
+          if (error) throw error;
+        }
+
+        snap.timestamp = nextTimestamp;
+        snap.bancos = updatedBanks;
+        snap.capitalTotal = capitalTotal;
+        snap.dif = dif;
+        snap.gastosDia = gastosDia;
+        snap.profitHoy = profitHoy;
+
+        await syncAllFromCloud();
+        await persistArqueoMetrics();
+        renderArqueoHistoryTable(document.getElementById('arqueo-search')?.value || '');
+        closeModal('modal-edit-arqueo');
+        showToast('Snapshot Actualizado', 'Capital, variación, gastos y profit han quedado recalculados.', true);
+      } catch (err) {
+        console.error('Error actualizando snapshot:', err);
+        showToast('No se actualizó el snapshot', err?.message || 'Supabase rechazó la actualización.', false);
       }
-
-      await syncAllFromCloud();
-      await persistArqueoMetrics();
-      renderArqueoHistoryTable(document.getElementById('arqueo-search')?.value || '');
-      closeModal('modal-edit-arqueo');
-      showToast('Snapshot Actualizado', 'Capital, variación, gastos y profit han quedado recalculados.', true);
     }
 
     async function confirmDeleteFromEditModal() {
-      const id = document.getElementById('edit-arq-id').value;
+      const id = document.getElementById('edit-arq-id')?.value;
       if (!id) return;
 
       try {
@@ -1855,7 +1960,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         if (typeof __syncTodayOpeningBaselineFromCloud === 'function') {
           __syncTodayOpeningBaselineFromCloud();
         }
-        localStorage.setItem(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
+        safeLocalStorageSet(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
 
         if (supabaseClient) {
           for (const item of state.arqueoHistory || []) {
@@ -2033,10 +2138,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       for (let i = 0; i < expList.length; i++) {
         const exp = expList[i];
         if (fixedExpenseIdsInCycle.has(String(exp.id))) continue;
-        const rawD = exp.date;
-        const ts = typeof rawD === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawD)
-          ? Date.parse(`${rawD}T12:00:00`)
-          : Date.parse(rawD);
+        const ts = parseLedgerTimestamp(exp.date);
         if (ts >= startMs && ts <= endMs) {
           totalSpent += Number(exp.amount || 0);
         }
@@ -2274,8 +2376,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         const bcpCountdown = document.getElementById('bcp-days-countdown');
         if (bcpCountdown) {
           const cut = state.bcp?.cutDay || 20;
+          const nowRef = new Date();
+          const daysInMonth = new Date(nowRef.getFullYear(), nowRef.getMonth() + 1, 0).getDate();
           let daysToCut = cut - todayDay;
-          if (daysToCut < 0) daysToCut += 30;
+          if (daysToCut < 0) daysToCut += daysInMonth;
           bcpCountdown.textContent = daysToCut === 0 ? '¡Corte hoy!' : `Corte en ${daysToCut} días`;
         }
       }
@@ -2347,18 +2451,18 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         card.className = `p-2.5 sm:p-3.5 rounded-2xl apple-card shadow-ios-sm border flex sm:flex-col items-center sm:items-stretch justify-between gap-2.5 ${isPaid ? 'border-apple-green/30 bg-apple-green/5 dark:bg-apple-green/5' : (isOffCycle ? 'opacity-55 border-apple-gray-200/40 dark:border-apple-gray-700/40' : 'border-apple-gray-200/50 dark:border-apple-gray-700/50 hover:border-apple-blue/40')}`;
 
         const checkHtml = isPaid
-          ? `<button onclick="openUnpayFixedModal(${f.id})" class="ios-tap w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-apple-green text-white flex items-center justify-center shadow-ios-sm shrink-0" title="Gasto pagado. Pulsa para desmarcar.">
+          ? `<button type="button" data-fixed-unpay-id="${escapeHTML(f.id)}" class="ios-tap w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-apple-green text-white flex items-center justify-center shadow-ios-sm shrink-0" title="Gasto pagado. Pulsa para desmarcar." aria-label="Desmarcar pago de ${escapeHTML(displayConcept)}">
                <i data-lucide="check" class="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]"></i>
              </button>`
           : (isOffCycle
               ? `<span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-dashed border-apple-gray-400/50 text-apple-gray-400 flex items-center justify-center shrink-0 text-[9px] font-bold" title="Bimestral: no toca en este ciclo">2M</span>`
-              : `<button onclick="openPayFixedModal(${f.id})" class="ios-tap w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-apple-gray-400/80 hover:border-apple-blue hover:bg-apple-blue/10 flex items-center justify-center shrink-0 transition" title="Toca para confirmar pago">
+              : `<button type="button" data-fixed-pay-id="${escapeHTML(f.id)}" class="ios-tap w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-apple-gray-400/80 hover:border-apple-blue hover:bg-apple-blue/10 flex items-center justify-center shrink-0 transition" title="Toca para confirmar pago" aria-label="Pagar ${escapeHTML(displayConcept)}">
                  </button>`);
 
         const freqTag = isBimonthly ? ' · Cada 2 meses' : '';
         const subtitleLine = isPaid
           ? `Pagado (${escapeHTML(paymentInfo.bank || f.bank)})${recurringDetailsChanged ? ` · Próximo: ${escapeHTML(f.concept)} · ${formatEUR(f.amount)}` : ''}`
-          : (isOffCycle ? `No toca este ciclo · Día ${f.chargeDay} • ${escapeHTML(f.bank)}` : `Día ${f.chargeDay} • ${escapeHTML(f.bank)}${freqTag}`);
+          : (isOffCycle ? `No toca este ciclo · Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}` : `Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}${freqTag}`);
 
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2 flex-1 min-w-0">
@@ -2381,14 +2485,18 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
             <span class="font-mono font-bold text-xs sm:text-sm whitespace-nowrap ${isPaid ? 'text-apple-gray-400 line-through' : (isOffCycle ? 'text-apple-gray-400' : 'text-apple-gray-900 dark:text-white')}">
               ${formatEUR(cycleAmount)}
             </span>
-            <button data-fixed-edit-id="${escapeHTML(f.id)}" onclick="editFixedExpense(${f.id})" class="ios-tap text-apple-blue hover:bg-apple-blue/10 rounded-lg p-1.5 shrink-0 transition" title="${isPaid ? 'Editar los siguientes cargos; el pago del ciclo actual se conserva' : 'Editar gasto fijo'}" aria-label="Editar ${escapeHTML(f.concept)}">
+            <button type="button" data-fixed-edit-id="${escapeHTML(f.id)}" class="ios-tap text-apple-blue hover:bg-apple-blue/10 rounded-lg p-1.5 shrink-0 transition" title="${isPaid ? 'Editar los siguientes cargos; el pago del ciclo actual se conserva' : 'Editar gasto fijo'}" aria-label="Editar ${escapeHTML(f.concept)}">
               <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
             </button>
-            <button onclick="deleteFixedExpense(${f.id})" class="text-apple-gray-300 hover:text-apple-red p-1.5 shrink-0 transition" title="Eliminar gasto fijo recurrente" aria-label="Eliminar ${escapeHTML(f.concept)}">
+            <button type="button" data-fixed-delete-id="${escapeHTML(f.id)}" class="text-apple-gray-300 hover:text-apple-red p-1.5 shrink-0 transition" title="Eliminar gasto fijo recurrente" aria-label="Eliminar ${escapeHTML(f.concept)}">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           </div>
         `;
+        card.querySelector('[data-fixed-unpay-id]')?.addEventListener('click', () => openUnpayFixedModal(f.id));
+        card.querySelector('[data-fixed-pay-id]')?.addEventListener('click', () => openPayFixedModal(f.id));
+        card.querySelector('[data-fixed-edit-id]')?.addEventListener('click', () => editFixedExpense(f.id));
+        card.querySelector('[data-fixed-delete-id]')?.addEventListener('click', () => deleteFixedExpense(f.id));
         frag.appendChild(card);
       });
       list.replaceChildren(frag);
@@ -2396,15 +2504,27 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     }
 
     function openPayFixedModal(fixedId) {
-      const f = (state.personalFixedExpenses || []).find(x => x.id === fixedId);
+      const f = (state.personalFixedExpenses || []).find(x => String(x.id) === String(fixedId));
       if (!f) return;
 
-      document.getElementById('pay-fixed-id').value = f.id;
-      document.getElementById('pay-fixed-concept').innerText = f.concept;
-      document.getElementById('pay-fixed-amount').innerText = formatEUR(f.amount);
+      const idEl = document.getElementById('pay-fixed-id');
+      const conceptEl = document.getElementById('pay-fixed-concept');
+      const amtLabelEl = document.getElementById('pay-fixed-amount');
       const amtInput = document.getElementById('pay-fixed-amount-input');
+      const dateInput = document.getElementById('pay-fixed-date');
+      if (idEl) idEl.value = f.id;
+      if (conceptEl) conceptEl.innerText = f.concept;
+      if (amtLabelEl) amtLabelEl.innerText = formatEUR(f.amount);
       if (amtInput) amtInput.value = Number(f.amount || 0).toFixed(2);
-      document.getElementById('pay-fixed-date').value = getLocalDateISO(new Date());
+      if (dateInput) {
+        const cyc = calculatePersonalCycle();
+        const now = new Date();
+        let defaultDate = now;
+        if (!cyc.isCurrent && cyc.cycleStart && cyc.cycleEnd) {
+          defaultDate = now < cyc.cycleStart ? cyc.cycleStart : (now > cyc.cycleEnd ? cyc.cycleEnd : now);
+        }
+        dateInput.value = getLocalDateISO(defaultDate);
+      }
 
       const selBank = document.getElementById('pay-fixed-bank-select');
       if (selBank) {
@@ -2430,10 +2550,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     async function handleConfirmPayFixed(e) {
       e.preventDefault();
       __lockTodayOpeningBaseline();
-      const fixedId = parseInt(document.getElementById('pay-fixed-id').value);
-      const bank = document.getElementById('pay-fixed-bank-select').value;
-      const date = document.getElementById('pay-fixed-date').value;
-      const autodebit = document.getElementById('pay-fixed-autodebit').checked;
+      const fixedId = parseInt(document.getElementById('pay-fixed-id')?.value, 10);
+      const bank = document.getElementById('pay-fixed-bank-select')?.value || 'N26';
+      const date = document.getElementById('pay-fixed-date')?.value || getLocalDateISO(new Date());
+      const autodebit = !!document.getElementById('pay-fixed-autodebit')?.checked;
 
       const f = (state.personalFixedExpenses || []).find(x => x.id === fixedId);
       if (!f) return;
@@ -2454,23 +2574,42 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         return;
       }
 
+      const curBal = Number(state.bancos?.[bank] || 0);
+      const nextBal = autodebit ? Number(Math.max(0, curBal - amount).toFixed(2)) : curBal;
+      const actualDebited = autodebit ? Number(Math.max(0, curBal - nextBal).toFixed(2)) : 0;
+
       try {
         const expenseObj = {
           id: fixedExpenseId,
           fecha: date,
           monto: amount,
           concepto: f.concept,
-          banco: bank
+          banco: bank,
+          descontar_cuenta: actualDebited > 0,
+          monto_debitado: actualDebited
         };
 
         if (supabaseClient) {
-          const { error } = await supabaseClient.from('gastos').insert(expenseObj);
+          let { error } = await supabaseClient.from('gastos').insert(expenseObj);
+          if (error && /descontar_cuenta|monto_debitado/i.test(String(error.message || ''))) {
+            const { descontar_cuenta, monto_debitado, ...basicExpenseObj } = expenseObj;
+            const retry = await supabaseClient.from('gastos').insert(basicExpenseObj);
+            error = retry.error;
+          }
           if (error) throw error;
         }
 
         if (!state.personalExpenses) state.personalExpenses = [];
         state.personalExpenses = [
-          { id: expenseObj.id, date: expenseObj.fecha, amount: expenseObj.monto, concept: expenseObj.concepto, bank: expenseObj.banco },
+          {
+            id: expenseObj.id,
+            date: expenseObj.fecha,
+            amount: expenseObj.monto,
+            concept: expenseObj.concepto,
+            bank: expenseObj.banco,
+            autoDebit: actualDebited > 0,
+            debitAmount: actualDebited
+          },
           ...state.personalExpenses.filter(x => String(x.id) !== String(expenseObj.id))
         ];
 
@@ -2489,20 +2628,19 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           paidRecurringSubcategory: f.subcategory || '',
           paidChargeDay: Number(f.chargeDay || 1),
           paidRecurringBank: f.bank || '',
-          amountDebited: autodebit ? amount : 0,
+          amountDebited: actualDebited,
           expenseId: fixedExpenseId
         };
 
-        if (autodebit) {
-          const curBal = Number(state.bancos[bank] || 0);
-          state.bancos[bank] = Math.max(0, curBal - amount);
+        if (autodebit && actualDebited > 0) {
+          state.bancos[bank] = nextBal;
         }
 
         await saveGlobalConfigToCloud();
         renderPersonalModule();
         renderAirtmModule();
         closeModal('modal-pay-fixed');
-        showToast('Gasto Fijo Pagado', `"${f.concept}" añadido a Gastos Personales${autodebit ? ` y debitado de ${bank}` : ''}.`, true);
+        showToast('Gasto Fijo Pagado', `"${f.concept}" añadido a Gastos Personales${actualDebited > 0 ? ` y debitado (${formatEUR(actualDebited)}) de ${bank}` : ''}.`, true);
       } catch (error) {
         console.error('Error registrando gasto fijo:', error);
         showToast('No se registró el gasto fijo', error?.message || 'La operación no pudo completarse.', false);
@@ -2510,18 +2648,20 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     }
 
     function openUnpayFixedModal(fixedId) {
-      const f = (state.personalFixedExpenses || []).find(x => x.id === fixedId);
+      const f = (state.personalFixedExpenses || []).find(x => String(x.id) === String(fixedId));
       if (!f) return;
 
-      document.getElementById('unpay-fixed-id').value = f.id;
-      document.getElementById('unpay-fixed-concept').innerText = `"${f.concept}" (${formatEUR(f.amount)})`;
+      const idEl = document.getElementById('unpay-fixed-id');
+      const conceptEl = document.getElementById('unpay-fixed-concept');
+      if (idEl) idEl.value = f.id;
+      if (conceptEl) conceptEl.innerText = `"${f.concept}" (${formatEUR(f.amount)})`;
       openModal('modal-unpay-fixed');
     }
 
     async function handleConfirmUnpayFixed() {
       __lockTodayOpeningBaseline();
-      const fixedId = parseInt(document.getElementById('unpay-fixed-id').value);
-      const refund = document.getElementById('unpay-fixed-refund').checked;
+      const fixedId = parseInt(document.getElementById('unpay-fixed-id')?.value, 10);
+      const refund = !!document.getElementById('unpay-fixed-refund')?.checked;
 
       const f = (state.personalFixedExpenses || []).find(x => x.id === fixedId);
       if (!f) return;
@@ -2541,7 +2681,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         if (refund && paymentInfo && paymentInfo.amountDebited > 0) {
           const bank = paymentInfo.bank || f.bank;
           const curBal = Number(state.bancos[bank] || 0);
-          state.bancos[bank] = curBal + paymentInfo.amountDebited;
+          state.bancos[bank] = Number((curBal + Number(paymentInfo.amountDebited)).toFixed(2));
         }
 
         if (state.fixedExpensesCycleState && state.fixedExpensesCycleState[activeKey]) {
@@ -2769,7 +2909,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         } else if (oldLoanId) {
           // If restored to 100% or marked "Ya me pagó", remove the pending auto-created loan
           if (supabaseClient) {
-            await supabaseClient.from('prestamos').delete().eq('id', oldLoanId);
+            const { error: delLoanErr } = await supabaseClient.from('prestamos').delete().eq('id', oldLoanId);
+            if (delLoanErr) throw delLoanErr;
           }
           state.loans = (state.loans || []).filter(l => String(l.id) !== oldLoanId);
         }
@@ -3161,7 +3302,15 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         }
       }
       const covered = remaining <= 0.005;
-      const fixed = (state.personalFixedExpenses || []).filter(x => Number(x.amount) > 0);
+      const liqCycle = typeof calculatePersonalCycle === 'function' ? calculatePersonalCycle() : null;
+      const liqPaidState = (liqCycle && state.fixedExpensesCycleState?.[liqCycle.activeKey]) || {};
+      const fixed = (state.personalFixedExpenses || []).filter(x => {
+        if (!(Number(x.amount) > 0)) return false;
+        const isPaid = !!(liqPaidState[x.id] || liqPaidState[String(x.id)])?.paid;
+        if (isPaid) return false;
+        if (liqCycle && typeof isFixedExpenseDueInCycle === 'function' && !isFixedExpenseDueInCycle(x, liqCycle.activeKey)) return false;
+        return true;
+      });
       const day = today.getDate();
       const warnings = fixed.filter(x => Number(x.chargeDay || 1) >= day && Number(banks[x.bank] || 0) < Number(x.amount || 0));
       const fmt = value => formatEUR(Number(value) || 0);
@@ -3244,7 +3393,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
             <span class="text-[9px] text-apple-gray-400">Solo sugerencias</span>
           </div>
           ${targetMissing <= 0.005 ? `<div class="flex items-center gap-2 rounded-xl bg-apple-green/10 px-2.5 py-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-apple-green"></i><p class="text-[11px] font-semibold">${dailyBank} ya tiene al menos 350 €. No haría falta mover dinero.</p></div>` : quickRoute.length ? `<div class="space-y-1.5">${quickRoute.map(item => `<div class="flex items-center gap-2 rounded-xl px-2 py-2 bg-apple-gray-100/60 dark:bg-apple-gray-800/40"><div class="shrink-0">${getBankMiniLogo(item.name)}</div><div class="min-w-0 flex-1"><p class="text-[11px] font-semibold">${item.name} <span class="text-apple-gray-400 font-normal">→ ${dailyBank}</span></p><p class="text-[9px] text-apple-gray-500">Quedarían ${fmt(item.after)} en ${item.name}</p></div><p class="font-mono text-[11px] font-bold whitespace-nowrap">${fmt(item.transfer)}</p></div>`).join('')}</div>${quickRemaining > 0.005 ? `<p class="mt-2 text-[10px] text-apple-orange">Conservando 50 € por cuenta, aún faltarían ${fmt(quickRemaining)} para llegar a 350 €.</p>` : ''}` : `<p class="text-[11px] text-apple-gray-500">No hay saldo disponible para recomendar una transferencia sin bajar de la reserva de 50 €.</p>`}
-          ${warnings.length ? `<div class="mt-2 pt-2 border-t border-apple-gray-200/70 dark:border-apple-gray-700/70 space-y-1">${warnings.slice(0, 3).map(x => `<div class="flex items-start gap-1.5 text-[10px] text-apple-orange"><i data-lucide="calendar-clock" class="w-3 h-3 mt-0.5 shrink-0"></i><span>${x.concept}: ${x.bank} tiene ${fmt(banks[x.bank] || 0)}; gasto previsto ${fmt(x.amount)} (día ${x.chargeDay || 1}).</span></div>`).join('')}</div>` : ''}
+          ${warnings.length ? `<div class="mt-2 pt-2 border-t border-apple-gray-200/70 dark:border-apple-gray-700/70 space-y-1">${warnings.slice(0, 3).map(x => `<div class="flex items-start gap-1.5 text-[10px] text-apple-orange"><i data-lucide="calendar-clock" class="w-3 h-3 mt-0.5 shrink-0"></i><span>${escapeHTML(x.concept)}: ${escapeHTML(x.bank)} tiene ${fmt(banks[x.bank] || 0)}; gasto previsto ${fmt(x.amount)} (día ${escapeHTML(x.chargeDay || 1)}).</span></div>`).join('')}</div>` : ''}
         </div>
 
         <div id="liquidity-calculator-modal" class="${modalOpen ? '' : 'hidden'} fixed inset-0 z-[10020] flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="liquidity-modal-title">
@@ -3266,7 +3415,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
               <label class="min-w-0"><span class="block text-[10px] text-apple-gray-400 mb-1">Reserva (€)</span><input id="liquidity-reserve" type="number" min="0" step="0.01" inputmode="decimal" value="${reserve}" class="w-full min-w-0 rounded-xl px-2.5 py-2 text-sm bg-apple-gray-100 dark:bg-apple-gray-800" /></label>
               <button type="button" onclick="window.__liquidityModalOpen=true;renderLiquidityAdvisor()" class="self-end rounded-xl bg-apple-blue text-white text-xs font-bold px-3 py-2.5">Calcular</button>
             </div>
-            ${warnings.length ? `<div class="mt-3 rounded-xl bg-apple-orange/10 p-3 space-y-1">${warnings.map(x => `<p class="text-[10px] text-apple-orange">${x.concept}: ${x.bank} tiene ${fmt(banks[x.bank] || 0)} y el gasto es ${fmt(x.amount)} (día ${x.chargeDay || 1}).</p>`).join('')}</div>` : ''}
+            ${warnings.length ? `<div class="mt-3 rounded-xl bg-apple-orange/10 p-3 space-y-1">${warnings.map(x => `<p class="text-[10px] text-apple-orange">${escapeHTML(x.concept)}: ${escapeHTML(x.bank)} tiene ${fmt(banks[x.bank] || 0)} y el gasto es ${fmt(x.amount)} (día ${escapeHTML(x.chargeDay || 1)}).</p>`).join('')}</div>` : ''}
             <div class="mt-3 rounded-2xl p-3 ${needed <= 0.005 ? 'bg-apple-green/10' : covered ? 'bg-apple-blue/8 dark:bg-apple-blue/10' : 'bg-apple-orange/10'}">
               ${needed <= 0.005 ? `<p class="text-sm font-semibold">No necesitas transferir.</p><p class="text-xs text-apple-gray-500 mt-1">${targetBank} ya tiene ${fmt(currentBalance)}.</p>` : `
                 <p class="text-sm font-semibold">${covered ? `Ruta sugerida: ${route.length} transferencia(s)` : 'Saldo insuficiente'}</p>
@@ -3298,11 +3447,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       });
       window.addEventListener('online', () => {
         setCloudStatus(true, 'Conexión recuperada');
-        syncAllFromCloud(false);
+        if (window.__ledgerAuthUnlocked) syncAllFromCloud(false);
       });
       // Reconexión silenciosa al desbloquear el iPhone o volver a la PWA desde segundo plano
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && navigator.onLine && !isPersistingArqueoMetrics) {
+        if (document.visibilityState === 'visible' && navigator.onLine && window.__ledgerAuthUnlocked && !isPersistingArqueoMetrics) {
           syncAllFromCloud(false).catch(() => {});
         }
       });
@@ -3606,9 +3755,16 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           <div class="text-right shrink-0 flex flex-col items-end gap-1">
             <span class="debtor-row-amount font-mono font-extrabold text-[13px] whitespace-nowrap block ${amountClass}">${displayAmount}</span>
             ${(!isCompleted && hasNonEuro) ? `<span class="text-[9px] font-mono text-apple-gray-400 block">≈ ${formatEUR(Math.abs(c.netEqEur))}</span>` : ''}
-            ${!isCompleted && c.netEqEur > .005 ? `<button type="button" onclick='event.stopPropagation(); quickSettlePersonRelation(${JSON.stringify(String(c.name || ""))}, "${side}")' class="ios-tap px-2 py-0.5 rounded-full text-[9px] font-bold bg-apple-green/12 hover:bg-apple-green/25 text-apple-green border border-apple-green/25 transition">Liquidar</button>` : ''}
+            ${!isCompleted && c.netEqEur > .005 ? `<button type="button" data-quick-settle class="ios-tap px-2 py-0.5 rounded-full text-[9px] font-bold bg-apple-green/12 hover:bg-apple-green/25 text-apple-green border border-apple-green/25 transition">Liquidar</button>` : ''}
           </div>
         `;
+        const settleBtn = item.querySelector('[data-quick-settle]');
+        if (settleBtn) {
+          settleBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            quickSettlePersonRelation(String(c.name || ''), side);
+          });
+        }
         return item;
       };
 
@@ -3873,26 +4029,28 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         if (l.currency === 'USD') amtFormatted = formatUSD(l.amount);
 
         const rowSide = (l.type === 'YO_PRESTE' || l.type === 'ME_PAGARON') ? 'receivable' : 'payable';
-        const safePersonForClick = JSON.stringify(String(l.person || ''));
         tr.innerHTML = `
           <td class="py-3 px-3 font-mono text-[11px] text-apple-gray-500">${escapeHTML(l.date)}</td>
-          <td class="py-3 px-3 font-bold text-apple-gray-900 dark:text-white cursor-pointer hover:text-apple-blue" onclick='filterLoanByPerson(${safePersonForClick}, "${rowSide}")'>${escapeHTML(l.person)}</td>
+          <td class="py-3 px-3 font-bold text-apple-gray-900 dark:text-white cursor-pointer hover:text-apple-blue" data-loan-person-cell>${escapeHTML(l.person)}</td>
           <td class="py-3 px-3 text-apple-gray-700 dark:text-apple-gray-300 font-medium">${escapeHTML(l.notes || '—')}</td>
-          <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${tag.cls}">${tag.label}</span></td>
+          <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${tag.cls}">${escapeHTML(tag.label)}</span></td>
           <td class="py-3 px-3 font-medium text-apple-gray-600 dark:text-apple-gray-300">${escapeHTML(l.currency)}</td>
           <td class="py-3 px-3 text-right font-mono font-bold">${amtFormatted}</td>
           <td class="py-3 px-3 text-right font-mono text-apple-gray-400">${formatEUR(eqEur)}</td>
           <td class="py-3 px-3 text-center">
             <div class="flex items-center justify-center gap-1">
-              <button onclick="openLoanModal('${l.id}')" class="p-1 rounded-lg text-apple-gray-400 hover:text-apple-blue transition" title="Editar movimiento" aria-label="Editar movimiento">
+              <button type="button" data-loan-edit class="p-1 rounded-lg text-apple-gray-400 hover:text-apple-blue transition" title="Editar movimiento" aria-label="Editar movimiento">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
               </button>
-              <button onclick="deleteLoan('${l.id}')" class="p-1 rounded-lg text-apple-gray-400 hover:text-apple-red transition" title="Eliminar movimiento" aria-label="Eliminar movimiento">
+              <button type="button" data-loan-delete class="p-1 rounded-lg text-apple-gray-400 hover:text-apple-red transition" title="Eliminar movimiento" aria-label="Eliminar movimiento">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>
           </td>
         `;
+        tr.querySelector('[data-loan-person-cell]')?.addEventListener('click', () => filterLoanByPerson(String(l.person || ''), rowSide));
+        tr.querySelector('[data-loan-edit]')?.addEventListener('click', () => openLoanModal(l.id));
+        tr.querySelector('[data-loan-delete]')?.addEventListener('click', () => deleteLoan(l.id));
         tbody.appendChild(tr);
       });
       refreshIcons(tbody);
@@ -4160,6 +4318,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       });
 
       const nextView = document.getElementById(`view-${tabId}`);
+      if (!nextView) return;
       nextView.classList.remove('hidden');
       const personalFab = document.getElementById('fab-add-personal-expense');
       if (personalFab) {
@@ -4190,13 +4349,14 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
     function getBankMiniLogo(name, grad = 'from-gray-500 to-gray-700') {
       const cleanName = String(name || '').trim();
-      const fallback = cleanName.slice(0, 2).toUpperCase();
+      const safeName = escapeHTML(cleanName);
+      const fallback = escapeHTML(cleanName.slice(0, 2).toUpperCase());
       const domain = BANK_DOMAINS[cleanName];
       const cachedSrc = BANK_LOGO_CACHE.get(cleanName);
       const src = cachedSrc || BANK_CUSTOM_LOGOS[cleanName] || (domain ? `https://cdn.brandfetch.io/${domain}/w/128/h/128` : '');
       const fallbackSrc = domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=128` : '';
-      return `<span class="bank-mini-logo bank-mini-logo-real w-8 h-8 shrink-0 rounded-[10px] bg-white dark:bg-white flex items-center justify-center shadow-sm ring-1 ring-black/5 dark:ring-white/10 overflow-hidden" title="${cleanName || ''}">` +
-        (src ? `<img src="${src}" data-bank="${cleanName}" data-fallback-src="${fallbackSrc}" alt="${cleanName}" width="32" height="32" class="bank-mini-logo-img" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer" onload="BANK_LOGO_CACHE.set(this.dataset.bank,this.src);this.nextElementSibling.style.display='none'" onerror="if(this.dataset.fallbackTried!=='1'&&this.dataset.fallbackSrc){this.dataset.fallbackTried='1';BANK_LOGO_CACHE.set(this.dataset.bank,this.dataset.fallbackSrc);this.src=this.dataset.fallbackSrc;}else{this.style.display='none';this.nextElementSibling.style.display='flex';}">` : '') +
+      return `<span class="bank-mini-logo bank-mini-logo-real w-8 h-8 shrink-0 rounded-[10px] bg-white dark:bg-white flex items-center justify-center shadow-sm ring-1 ring-black/5 dark:ring-white/10 overflow-hidden" title="${safeName}">` +
+        (src ? `<img src="${escapeHTML(src)}" data-bank="${safeName}" data-fallback-src="${escapeHTML(fallbackSrc)}" alt="${safeName}" width="32" height="32" class="bank-mini-logo-img" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer" onload="BANK_LOGO_CACHE.set(this.dataset.bank,this.src);this.nextElementSibling.style.display='none'" onerror="if(this.dataset.fallbackTried!=='1'&&this.dataset.fallbackSrc){this.dataset.fallbackTried='1';BANK_LOGO_CACHE.set(this.dataset.bank,this.dataset.fallbackSrc);this.src=this.dataset.fallbackSrc;}else{this.style.display='none';this.nextElementSibling.style.display='flex';}">` : '') +
         `<span class="bank-mini-logo-fallback bank-logo-fallback text-[10px] font-bold text-apple-gray-700" style="${src ? 'display:none;' : 'display:flex;'}">${fallback}</span></span>`;
     }
 
@@ -4335,7 +4495,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
             bancos: simBancos,
             acciones: state.acciones || 0,
             loansEur: calculateConsolidatedLoansNetEUR(),
-            capitalMadre: Number(state.capitalSolesMadre || 1365),
+            capitalMadre: getCapitalSolesMadre(),
             fx
           });
 
@@ -4405,7 +4565,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         const dMadreDate = document.getElementById('input-madre-delta-date');
         if (dMadreDate) dMadreDate.value = todayStr;
         const curMadre = document.getElementById('madre-modal-current');
-        if (curMadre) curMadre.innerText = formatPEN(state.capitalSolesMadre || 1365);
+        if (curMadre) curMadre.innerText = formatPEN(getCapitalSolesMadre());
         updateMadreProjectedPreview();
         renderMadreHistoryLog();
       }
@@ -4452,6 +4612,16 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       });
 
       m.classList.remove('hidden');
+      m.setAttribute('aria-hidden', 'false');
+      if (!m._returnFocusEl && document.activeElement && !m.contains(document.activeElement)) {
+        m._returnFocusEl = document.activeElement;
+      }
+      if (!m.dataset.backdropCloseBound) {
+        m.dataset.backdropCloseBound = '1';
+        m.addEventListener('click', (ev) => {
+          if (ev.target === m) closeModal(id);
+        });
+      }
       refreshIcons(m);
 
       if (id === 'modal-quick-balance') {
@@ -4591,15 +4761,52 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
     initBankEditorViewportSync();
 
+    // Accesibilidad global para modales: cierre con Escape y trampa de foco con Tab
+    document.addEventListener('keydown', (event) => {
+      const openModals = Array.from(document.querySelectorAll('[id^="modal-"]:not(.hidden)'));
+      if (!openModals.length) return;
+      const topModal = openModals[openModals.length - 1];
+      if (event.key === 'Escape') {
+        if (topModal.id === 'modal-category-budgets') return;
+        event.preventDefault();
+        closeModal(topModal.id);
+        return;
+      }
+      if (event.key === 'Tab') {
+        const focusables = Array.from(topModal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+          .filter(el => el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey) {
+          if (document.activeElement === first || !topModal.contains(document.activeElement)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !topModal.contains(document.activeElement)) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
     function closeModal(id) {
       const m = document.getElementById(id);
       const restoreFixedFocus = id === 'modal-add-fixed-expense';
       const fixedEditIdToRestore = restoreFixedFocus ? String(document.querySelector('#form-fixed-expense [name="editId"]')?.value || fixedExpenseModalEditId || '') : '';
       if (m) {
         m.classList.add('hidden');
+        m.setAttribute('aria-hidden', 'true');
         m.removeAttribute('data-keyboard-open');
         const c = m.querySelector('.bank-editor-sheet, .expense-editor-sheet, .apple-card');
         if (c) c.style.removeProperty('--ux-kb-shift');
+        if (id !== 'modal-add-fixed-expense' && m._returnFocusEl && typeof m._returnFocusEl.focus === 'function' && m._returnFocusEl.isConnected) {
+          const prevEl = m._returnFocusEl;
+          m._returnFocusEl = null;
+          requestAnimationFrame(() => { try { prevEl.focus({ preventScroll: true }); } catch (_) {} });
+        } else {
+          m._returnFocusEl = null;
+        }
       }
       updateModalTabbarVisibility();
       if (id === 'modal-add-fixed-expense') {
@@ -4862,9 +5069,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       (state.personalExpenses || []).forEach(exp => {
         const amount = Number(exp.amount || 0);
         if (!(amount > 0)) return;
-        const value = String(exp.date || exp.fecha || '');
-        const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date(value);
-        if (start && end && (Number.isNaN(date.getTime()) || date < start || date > end)) return;
+        const ts = parseLedgerTimestamp(exp.date || exp.fecha);
+        if (start && end && (Number.isNaN(ts) || ts < start.getTime() || ts > end.getTime())) return;
         const category = getExpenseCategoryInfo(exp.concept, exp).category || 'Sin categoría';
         ensure(category).spent += amount;
       });
@@ -4872,6 +5078,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       (state.personalFixedExpenses || []).forEach(fixed => {
         const amount = Math.max(0, Number(fixed.amount || 0));
         if (!(amount > 0)) return;
+        if (typeof isFixedExpenseDueInCycle === 'function' && !isFixedExpenseDueInCycle(fixed, cyc.activeKey)) return;
         const paid = !!(paidState[fixed.id] || paidState[String(fixed.id)])?.paid;
         if (paid) return;
         const category = getFixedExpenseCategoryInfo(fixed).category || 'Sin categoría';
@@ -5212,8 +5419,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         const amount = Number(exp.amount || 0);
         if (!(amount > 0)) return false;
         if (startMs === null || endMs === null) return true;
-        const value = String(exp.date || exp.fecha || '');
-        const ts = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T12:00:00`) : Date.parse(value);
+        const ts = parseLedgerTimestamp(exp.date || exp.fecha);
         return !Number.isNaN(ts) && ts >= startMs && ts <= endMs;
       });
       __personalPerfCache.cycleExpensesSig = sig;
@@ -5373,22 +5579,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     }
 
     function syncExpenseModalVisualViewport() {
-      // Stable keyboard positioning without jitter
+      // Delegated to syncUnifiedModalVisualViewport via initBankEditorViewportSync
     }
-
-    (function initExpenseModalViewportSync() {
-      const sync = () => syncExpenseModalVisualViewport();
-      window.addEventListener('resize', sync, { passive: true });
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', sync, { passive: true });
-        window.visualViewport.addEventListener('scroll', sync, { passive: true });
-      }
-      document.addEventListener('focusin', (event) => {
-        if (!event.target || !event.target.closest('#modal-add-expense')) return;
-        requestAnimationFrame(syncExpenseModalVisualViewport);
-        setTimeout(syncExpenseModalVisualViewport, 90);
-      });
-    })();
 
     function updateExpenseAutoDebitUI() {
       const toggle = document.getElementById('expense-autodebit');
@@ -5640,6 +5832,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           debitAmount: Number(expenseObj.monto_debitado || 0),
           source: existing?.source || 'manual',
           merchantName: expenseObj.merchant_name,
+          splitMeta: existing?.splitMeta || null,
           bankTxId: existing?.bankTxId || null,
           bankTxFingerprint: existing?.bankTxFingerprint || null
         };
@@ -5698,20 +5891,56 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         }
         // If this was an auto-imported card expense, mark its bank_transaction as dismissed so it is never re-imported
         if (expense?.bankTxFingerprint) {
-          await supabaseClient
+          const { error: txErr } = await supabaseClient
             .from('bank_transactions')
             .update({ expense_status: 'dismissed', expense_id: null })
             .eq('expense_fingerprint', expense.bankTxFingerprint);
+          if (txErr) console.warn('No se pudo marcar bank_transaction como dismissed:', txErr);
         } else if (expense?.bankTxId) {
-          await supabaseClient
+          const { error: txErr } = await supabaseClient
             .from('bank_transactions')
             .update({ expense_status: 'dismissed', expense_id: null })
             .eq('id', expense.bankTxId);
+          if (txErr) console.warn('No se pudo marcar bank_transaction como dismissed:', txErr);
         }
+        // If this was a split expense linked to a debtor loan, remove the orphan loan too
+        if (expense?.splitMeta?.loanId) {
+          const linkedLoanId = String(expense.splitMeta.loanId);
+          const { error: loanDelErr } = await supabaseClient.from('prestamos').delete().eq('id', linkedLoanId);
+          if (loanDelErr) console.warn('No se pudo eliminar préstamo vinculado:', loanDelErr);
+          else state.loans = (state.loans || []).filter(l => String(l.id) !== linkedLoanId);
+        }
+      } else if (expense?.splitMeta?.loanId) {
+        const linkedLoanId = String(expense.splitMeta.loanId);
+        state.loans = (state.loans || []).filter(l => String(l.id) !== linkedLoanId);
       }
+
+      let configChanged = false;
       if (expense?.autoDebit && expense?.debitAmount > 0 && state.bancos?.[expense.bank] !== undefined) {
         state.bancos[expense.bank] = Number((Number(state.bancos[expense.bank] || 0) + Number(expense.debitAmount)).toFixed(2));
-        await saveGlobalConfigToCloud();
+        configChanged = true;
+      }
+      // If this expense was the linked record of a paid fixed expense, clear its paid state cleanly
+      Object.values(state.fixedExpensesCycleState || {}).forEach(cycleState => {
+        if (!cycleState || typeof cycleState !== 'object') return;
+        Object.keys(cycleState).forEach(fixedKey => {
+          const paymentInfo = cycleState[fixedKey];
+          if (String(paymentInfo?.expenseId || '') === String(id)) {
+            if (!expense?.autoDebit && paymentInfo?.amountDebited > 0 && state.bancos?.[paymentInfo.bank] !== undefined) {
+              state.bancos[paymentInfo.bank] = Number((Number(state.bancos[paymentInfo.bank] || 0) + Number(paymentInfo.amountDebited)).toFixed(2));
+            }
+            delete cycleState[fixedKey];
+            configChanged = true;
+          }
+        });
+      });
+      if (configChanged) {
+        try {
+          await saveGlobalConfigToCloud();
+        } catch (cfgErr) {
+          console.error('Error sincronizando saldo tras eliminar gasto:', cfgErr);
+          showToast('Gasto eliminado con aviso', 'El gasto se eliminó, pero no se pudo actualizar el saldo en la nube.', false);
+        }
       }
       await refreshProfitAfterExpenseChange();
     }
@@ -5767,7 +5996,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       if (wrap) wrap.classList.toggle('hidden', freq !== 'bimonthly');
       if (freq === 'bimonthly' && anchorInput && !anchorInput.value) {
         const cyc = calculatePersonalCycle();
-        anchorInput.value = cyc.activeKey || new Date().toISOString().slice(0, 7);
+        anchorInput.value = cyc.activeKey || getLocalMonthKey();
       }
     }
 
@@ -5817,7 +6046,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         subcategory: form.elements.namedItem('subcategory')?.value || '',
         frequency,
         anchorCycle: frequency === 'bimonthly'
-          ? (/^\d{4}-\d{2}$/.test(anchorCycleRaw) ? anchorCycleRaw : (calculatePersonalCycle().activeKey || new Date().toISOString().slice(0, 7)))
+          ? (/^\d{4}-\d{2}$/.test(anchorCycleRaw) ? anchorCycleRaw : (calculatePersonalCycle().activeKey || getLocalMonthKey()))
           : ''
       };
       const previous = existing ? { ...existing } : null;
@@ -5857,9 +6086,16 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     }
 
     async function deleteFixedExpense(id) {
-      state.personalFixedExpenses = (state.personalFixedExpenses || []).filter(x => x.id !== id);
-      await saveGlobalConfigToCloud();
-      renderPersonalModule();
+      const prev = [...(state.personalFixedExpenses || [])];
+      state.personalFixedExpenses = prev.filter(x => String(x.id) !== String(id));
+      try {
+        await saveGlobalConfigToCloud();
+        renderPersonalModule();
+      } catch (err) {
+        state.personalFixedExpenses = prev;
+        renderPersonalModule();
+        showToast('No se pudo eliminar', err?.message || 'Error al sincronizar con Supabase.', false);
+      }
     }
 
     async function handleSaveNewBudget() {
@@ -5874,48 +6110,74 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         return;
       }
       const cyc = calculatePersonalCycle();
+      const prevCycleBudget = state.cycleBudgets?.[cyc.activeKey];
+      const prevPersonalBudget = state.personalBudget;
       if (!state.cycleBudgets) state.cycleBudgets = {};
       state.cycleBudgets[cyc.activeKey] = Math.round(val * 100) / 100;
       state.personalBudget = Math.round(val * 100) / 100;
-      await saveGlobalConfigToCloud();
-      renderPersonalModule();
-      closeModal('modal-edit-budget');
-      showToast('Presupuesto actualizado', `Límite general: ${formatEUR(val)}.`, true);
+      try {
+        await saveGlobalConfigToCloud();
+        renderPersonalModule();
+        closeModal('modal-edit-budget');
+        showToast('Presupuesto actualizado', `Límite general: ${formatEUR(val)}.`, true);
+      } catch (err) {
+        if (prevCycleBudget === undefined) delete state.cycleBudgets[cyc.activeKey];
+        else state.cycleBudgets[cyc.activeKey] = prevCycleBudget;
+        state.personalBudget = prevPersonalBudget;
+        renderPersonalModule();
+        showToast('No se guardó el presupuesto', err?.message || 'Error al guardar en Supabase.', false);
+      }
     }
 
     async function handleSaveCycleConfig() {
-      const val = parseInt(document.getElementById('input-cycle-start-day').value);
+      const val = parseInt(document.getElementById('input-cycle-start-day')?.value, 10);
       if (!isNaN(val) && val >= 1 && val <= 28) {
+        const prev = state.cycleStartDay;
         state.cycleStartDay = val;
-        await saveGlobalConfigToCloud();
-        renderPersonalModule();
-        closeModal('modal-config-cycle');
-        showToast('Ciclo Configurado', `Inicia el día ${val} de cada mes`, true);
+        try {
+          await saveGlobalConfigToCloud();
+          renderPersonalModule();
+          closeModal('modal-config-cycle');
+          showToast('Ciclo Configurado', `Inicia el día ${val} de cada mes`, true);
+        } catch (err) {
+          state.cycleStartDay = prev;
+          renderPersonalModule();
+          showToast('No se guardó el ciclo', err?.message || 'Error al guardar en Supabase.', false);
+        }
       }
     }
 
     async function handleSaveBcp(e) {
       e.preventDefault();
       const form = e.target;
+      const prev = state.bcp ? { ...state.bcp } : null;
       state.bcp = {
         pen: parseFloat(form.pen.value) || 0,
         usd: parseFloat(form.usd.value) || 0,
-        cutDay: parseInt(form.cutDay.value) || 20
+        cutDay: parseInt(form.cutDay.value, 10) || 20
       };
-      await saveGlobalConfigToCloud();
-      renderPersonalModule();
-      closeModal('modal-bcp-edit');
-      showToast('Recordatorio BCP Guardado', `Corte día ${state.bcp.cutDay}`, true);
+      try {
+        await saveGlobalConfigToCloud();
+        renderPersonalModule();
+        closeModal('modal-bcp-edit');
+        showToast('Recordatorio BCP Guardado', `Corte día ${state.bcp.cutDay}`, true);
+      } catch (err) {
+        if (prev) state.bcp = prev;
+        renderPersonalModule();
+        showToast('No se guardó BCP', err?.message || 'Error al guardar en Supabase.', false);
+      }
     }
 
     function updateMadreProjectedPreview() {
-      const current = Number(state.capitalSolesMadre || 1365);
+      const current = getCapitalSolesMadre();
       const inDelta = document.getElementById('input-madre-delta-amount');
       const val = parseFloat(inDelta ? inDelta.value : 0) || 0;
       const typeElem = document.querySelector('input[name="madre_type"]:checked');
       const type = typeElem ? typeElem.value : 'APORTE';
 
-      const projected = type === 'APORTE' ? (current + val) : Math.max(0, current - val);
+      const projected = type === 'APORTE'
+        ? Number((current + val).toFixed(2))
+        : Number(Math.max(0, current - val).toFixed(2));
       const prjElem = document.getElementById('madre-modal-projected');
       if (prjElem) prjElem.innerText = formatPEN(projected);
     }
@@ -5924,7 +6186,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       e.preventDefault();
       const form = e.target;
       const type = form.madre_type.value;
-      const deltaAmt = parseFloat(form.delta_amount.value) || 0;
+      const deltaAmt = Number((parseFloat(form.delta_amount.value) || 0).toFixed(2));
       const concept = form.concept.value.trim();
       const date = form.date.value;
 
@@ -5934,8 +6196,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       }
       __lockTodayOpeningBaseline();
 
-      const current = Number(state.capitalSolesMadre || 1365);
-      const newCapital = type === 'APORTE' ? (current + deltaAmt) : Math.max(0, current - deltaAmt);
+      const current = getCapitalSolesMadre();
+      const newCapital = type === 'APORTE'
+        ? Number((current + deltaAmt).toFixed(2))
+        : Number(Math.max(0, current - deltaAmt).toFixed(2));
 
       if (!state.capitalMadreLog) state.capitalMadreLog = [];
       const logEntry = {
@@ -5947,14 +6211,22 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         balanceAfter: newCapital
       };
 
+      const prevCapital = state.capitalSolesMadre;
       state.capitalMadreLog.unshift(logEntry);
       state.capitalSolesMadre = newCapital;
 
-      await saveGlobalConfigToCloud();
-      renderAirtmModule();
-      form.reset();
-      closeModal('modal-edit-madre');
-      showToast('Capital Madre Actualizado', `${type === 'APORTE' ? '+' : '-'}${formatPEN(deltaAmt)} (${concept}). Nuevo fondo: ${formatPEN(newCapital)}`, true);
+      try {
+        await saveGlobalConfigToCloud();
+        renderAirtmModule();
+        form.reset();
+        closeModal('modal-edit-madre');
+        showToast('Capital Madre Actualizado', `${type === 'APORTE' ? '+' : '-'}${formatPEN(deltaAmt)} (${concept}). Nuevo fondo: ${formatPEN(newCapital)}`, true);
+      } catch (err) {
+        state.capitalMadreLog = state.capitalMadreLog.filter(x => x.id !== logEntry.id);
+        state.capitalSolesMadre = prevCapital;
+        renderAirtmModule();
+        showToast('No se guardó Capital Madre', err?.message || 'Error al guardar en Supabase.', false);
+      }
     }
 
     function renderMadreHistoryLog() {
@@ -5979,10 +6251,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           <div>
             <div class="flex items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full ${isAporte ? 'bg-apple-green' : 'bg-apple-red'}"></span>
-              <p class="font-bold text-apple-gray-900 dark:text-white">${item.concept}</p>
+              <p class="font-bold text-apple-gray-900 dark:text-white">${escapeHTML(item.concept)}</p>
             </div>
             <div class="flex items-center gap-2 mt-0.5 text-[10px] text-apple-gray-400">
-              <span>${item.date}</span>
+              <span>${escapeHTML(item.date)}</span>
               <span>•</span>
               <span class="font-semibold ${isAporte ? 'text-apple-green' : 'text-apple-red'}">${isAporte ? 'Aporte recibido' : 'Retiro efectuado'}</span>
             </div>
@@ -6003,7 +6275,9 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const typeElem = document.querySelector('input[name="acc_type"]:checked');
       const type = typeElem ? typeElem.value : 'APORTE';
 
-      const projected = type === 'RETIRO' ? Math.max(0, current - val) : (current + val);
+      const projected = type === 'RETIRO'
+        ? Number(Math.max(0, current - val).toFixed(2))
+        : Number((current + val).toFixed(2));
       const prjElem = document.getElementById('acciones-modal-projected');
       if (prjElem) animateNumericValue(prjElem, projected, formatEUR);
     }
@@ -6012,7 +6286,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       e.preventDefault();
       const form = e.target;
       const type = form.acc_type.value;
-      const deltaAmt = parseFloat(form.delta_amount.value) || 0;
+      const deltaAmt = Number((parseFloat(form.delta_amount.value) || 0).toFixed(2));
       const concept = form.concept.value.trim();
       const date = form.date.value;
 
@@ -6023,7 +6297,9 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       __lockTodayOpeningBaseline();
 
       const current = Number(state.acciones || 0);
-      const newAcciones = type === 'RETIRO' ? Math.max(0, current - deltaAmt) : (current + deltaAmt);
+      const newAcciones = type === 'RETIRO'
+        ? Number(Math.max(0, current - deltaAmt).toFixed(2))
+        : Number((current + deltaAmt).toFixed(2));
 
       if (!state.accionesLog) state.accionesLog = [];
       const logEntry = {
@@ -6035,14 +6311,22 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         balanceAfter: newAcciones
       };
 
+      const prevAcciones = state.acciones;
       state.accionesLog.unshift(logEntry);
       state.acciones = newAcciones;
 
-      await saveGlobalConfigToCloud();
-      renderAirtmModule();
-      form.reset();
-      closeModal('modal-edit-acciones');
-      showToast('Cartera Actualizada', `${type === 'RETIRO' ? '-' : '+'}${formatEUR(deltaAmt)} (${concept}). Total: ${formatEUR(newAcciones)}`, true);
+      try {
+        await saveGlobalConfigToCloud();
+        renderAirtmModule();
+        form.reset();
+        closeModal('modal-edit-acciones');
+        showToast('Cartera Actualizada', `${type === 'RETIRO' ? '-' : '+'}${formatEUR(deltaAmt)} (${concept}). Total: ${formatEUR(newAcciones)}`, true);
+      } catch (err) {
+        state.accionesLog = state.accionesLog.filter(x => x.id !== logEntry.id);
+        state.acciones = prevAcciones;
+        renderAirtmModule();
+        showToast('No se guardó la cartera', err?.message || 'Error al guardar en Supabase.', false);
+      }
     }
 
     function renderAccionesHistoryLog() {
@@ -6067,12 +6351,12 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
           <div>
             <div class="flex items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full ${isRetiro ? 'bg-apple-orange' : (item.type === 'REVALORIZACION' ? 'bg-apple-purple' : 'bg-apple-green')}"></span>
-              <p class="font-bold text-apple-gray-900 dark:text-white">${item.concept}</p>
+              <p class="font-bold text-apple-gray-900 dark:text-white">${escapeHTML(item.concept)}</p>
             </div>
             <div class="flex items-center gap-2 mt-0.5 text-[10px] text-apple-gray-400">
-              <span>${item.date}</span>
+              <span>${escapeHTML(item.date)}</span>
               <span>•</span>
-              <span class="font-semibold ${isRetiro ? 'text-apple-orange' : (item.type === 'REVALORIZACION' ? 'text-apple-purple' : 'text-apple-green')}">${item.type}</span>
+              <span class="font-semibold ${isRetiro ? 'text-apple-orange' : (item.type === 'REVALORIZACION' ? 'text-apple-purple' : 'text-apple-green')}">${escapeHTML(item.type)}</span>
             </div>
           </div>
           <div class="text-right font-mono">
@@ -6592,7 +6876,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
               const monto = parseFloat(row[5]) || 0;
 
               if (supabaseClient) {
-                await supabaseClient.from('prestamos').upsert({
+                const { error: pErr } = await supabaseClient.from('prestamos').upsert({
                   id: `p_mig_${r}`,
                   fecha: fechaVal,
                   persona: persona,
@@ -6601,6 +6885,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
                   moneda: moneda,
                   monto: monto
                 });
+                if (pErr) throw pErr;
               }
             }
           }
@@ -6617,13 +6902,14 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
               const banco = row[3] ? String(row[3]).trim() : 'N26';
 
               if (supabaseClient) {
-                await supabaseClient.from('gastos').upsert({
+                const { error: gErr } = await supabaseClient.from('gastos').upsert({
                   id: `g_mig_${r}`,
                   fecha: fechaVal,
                   monto: gasto,
                   concepto: concepto,
                   banco: banco
                 });
+                if (gErr) throw gErr;
               }
             }
           }
@@ -6672,7 +6958,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
                 const { error: upsertError } = await supabaseClient.from('arqueos').upsert({
                   id: `arq_mig_${r}`,
                   fecha: ts,
-                  airtm, n26, openbank: 0, bbva, imagin, santander: santan, bunq, trade, wise, ing, vivid, sabadell: 0, bcp, interbank,
+                  airtm, n26, openbank, bbva, imagin, santander: santan, bunq, trade, wise, ing, vivid, sabadell: 0, monzo: Number(state.bancos?.Monzo || 0), bcp, interbank,
                   por_cobrar: porCobrar,
                   deudas: 0,
                   suma: capTotal,
@@ -6736,37 +7022,39 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     __onLedgerDOMReady(() => {
       syncThemeControls();
       installOfflineSupport();
-      try {
-        const cached = localStorage.getItem(LOCAL_STORAGE_BACKUP);
-        if (cached) {
-          state = JSON.parse(cached);
-          if (state.bancos && state.bancos['Sabadell'] === undefined) state.bancos['Sabadell'] = 0.00;
-          if (state.bancos && state.bancos['Monzo'] === undefined) state.bancos['Monzo'] = 0.00;
-          if (state.bancos && state.bancos['Openbank'] === undefined) state.bancos['Openbank'] = 0.00;
-          if (!state.fixedExpensesCycleState) state.fixedExpensesCycleState = {};
-        }
-      } catch (e) {}
 
       const themeIcon = document.getElementById('theme-icon');
       if (themeIcon) {
         themeIcon.setAttribute('data-lucide', document.documentElement.classList.contains('dark') ? 'sun' : 'moon');
       }
-      // Montaje en memoria de las 3 vistas con datos cacheados desde el arranque para que cambiar de pestaña sea instantáneo (0ms)
-      __ensureTodayOpeningBaseline();
-      renderAirtmModule();
-      try { renderPersonalModule(); } catch (e) {}
-      refreshIcons();
 
-      requestAnimationFrame(() => {
-        try { renderLoansModule(); } catch (e) {}
-        if ('requestIdleCallback' in window) {
-          requestIdleCallback(preloadBankLogosIdle, { timeout: 800 });
-        } else {
-          setTimeout(preloadBankLogosIdle, 60);
-        }
-      });
+      const hydrateAndStart = () => {
+        try {
+          const cached = localStorage.getItem(LOCAL_STORAGE_BACKUP);
+          if (cached) {
+            state = JSON.parse(cached);
+            if (state.bancos && state.bancos['Sabadell'] === undefined) state.bancos['Sabadell'] = 0.00;
+            if (state.bancos && state.bancos['Monzo'] === undefined) state.bancos['Monzo'] = 0.00;
+            if (state.bancos && state.bancos['Openbank'] === undefined) state.bancos['Openbank'] = 0.00;
+            if (!state.fixedExpensesCycleState) state.fixedExpensesCycleState = {};
+          }
+        } catch (e) {}
 
-      const startBackgroundWork = () => {
+        // Montaje en memoria de las 3 vistas solo tras superar ledgerAuthGate para evitar fugas pre-auth en DOM
+        __ensureTodayOpeningBaseline();
+        renderAirtmModule();
+        try { renderPersonalModule(); } catch (e) {}
+        refreshIcons();
+
+        requestAnimationFrame(() => {
+          try { renderLoansModule(); } catch (e) {}
+          if ('requestIdleCallback' in window) {
+            requestIdleCallback(preloadBankLogosIdle, { timeout: 800 });
+          } else {
+            setTimeout(preloadBankLogosIdle, 60);
+          }
+        });
+
         try { setupSupabaseRealtime(); } catch (e) { console.warn('Realtime inicial:', e); }
         try { fetchLiveFxRates().catch?.(e => console.warn('FX inicial:', e)); } catch (e) {}
         if (supabaseClient) {
@@ -6775,7 +7063,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       };
 
       requestAnimationFrame(() => {
-        setTimeout(() => ledgerAuthGate(startBackgroundWork), document.documentElement.classList.contains('ios-standalone') ? 220 : 40);
+        setTimeout(() => ledgerAuthGate(hydrateAndStart), document.documentElement.classList.contains('ios-standalone') ? 220 : 40);
       });
     });
 
@@ -7061,12 +7349,15 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       await origSaveGlobalConfig.apply(this, arguments);
       try {
         if (supabaseClient && state.airtmUsdcMeta) {
-          await supabaseClient.from('app_config').upsert({
+          const { error: metaErr } = await supabaseClient.from('app_config').upsert({
             key: 'airtm_usdc_meta',
             value: state.airtmUsdcMeta
           });
+          if (metaErr) console.warn('No se pudo guardar airtm_usdc_meta:', metaErr);
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('Error guardando airtm_usdc_meta:', e);
+      }
     };
   }
 
@@ -7075,14 +7366,13 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     window.syncAllFromCloud = async function() {
       const res = await origSyncAll.apply(this, arguments);
       try {
-        if (supabaseClient) {
-          const { data } = await supabaseClient.from('app_config').select('*').eq('key', 'airtm_usdc_meta').maybeSingle();
-          if (data && data.value) {
-            saveAirtmMeta(data.value);
-            refreshAirtmSubtitleDisplay();
-          }
+        if (state.airtmUsdcMeta && typeof state.airtmUsdcMeta === 'object') {
+          saveAirtmMeta(state.airtmUsdcMeta);
+          refreshAirtmSubtitleDisplay();
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('Error refrescando airtm_usdc_meta:', e);
+      }
       return res;
     };
   }
@@ -7439,6 +7729,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const f = fixedArr[i];
       const amount = Math.max(0, Number(f.amount || 0));
       if (!(amount > 0)) continue;
+      if (typeof isFixedExpenseDueInCycle === 'function' && !isFixedExpenseDueInCycle(f, cyc.activeKey)) continue;
       const isPaid = !!(paidState[f.id] || paidState[String(f.id)])?.paid;
       if (isPaid) continue;
       pendingFixedTotal += amount;
@@ -7812,7 +8103,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
   }
 
   function isMainBalanceHidden() {
-    return localStorage.getItem(MAIN_PRIVACY_KEY) === '1';
+    try {
+      return localStorage.getItem(MAIN_PRIVACY_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
   }
 
   function applyMainBalancePrivacyState() {
@@ -8100,7 +8395,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     const pendingFixed = (state.personalFixedExpenses || []).filter(f => {
       const info = getFixedExpenseCategoryInfo(f);
       const paid = !!(paidState[f.id] || paidState[String(f.id)])?.paid;
-      return info.category === categoryName && !paid && Number(f.amount || 0) > 0;
+      const due = typeof isFixedExpenseDueInCycle === 'function' ? isFixedExpenseDueInCycle(f, cyc.activeKey) : true;
+      return info.category === categoryName && !paid && due && Number(f.amount || 0) > 0;
     });
 
     const committed = pendingFixed.reduce((sum, f) => sum + Math.max(0, Number(f.amount || 0)), 0);
@@ -8131,7 +8427,8 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       const info = getExpenseCategoryInfo(exp.concept, exp);
       const dt = getSafeDate(exp.date || exp.fecha);
       const when = dt ? dt.toLocaleDateString('es-ES', { day:'numeric', month:'short' }) : 'Sin fecha';
-      const title = exp.detail || exp.motivo || exp.description || info.subcategory || categoryName || 'Gasto';
+      const parsedConcept = typeof parseExpenseConcept === 'function' ? parseExpenseConcept(exp.concept) : { description: '' };
+      const title = parsedConcept.description || exp.merchantName || exp.detail || exp.motivo || exp.description || exp.concept || info.subcategory || categoryName || 'Gasto';
       return `
         <div class="personal-inline-expense-item">
           <div class="left min-w-0">
@@ -8270,6 +8567,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
    });
    const paid=(state.fixedExpensesCycleState||{})[cyc.activeKey]||{};
    (state.personalFixedExpenses||[]).forEach(f=>{
+      if(typeof isFixedExpenseDueInCycle==='function' && !isFixedExpenseDueInCycle(f,cyc.activeKey))return;
       if(!!(paid[f.id]||paid[String(f.id)])?.paid)return;
       const amt=Math.max(0,Number(f.amount||0));
       if(amt===0)return;
@@ -8568,15 +8866,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     if(!hero) return;
     hero.classList.toggle('ledger-hero-animated', active);
   }
-  const observerTarget = document.getElementById('capital-evolution-svg');
-  if(observerTarget && 'MutationObserver' in window){
-    const mo = new MutationObserver(()=>requestAnimationFrame(normalizeSparklineEndpoint));
-    mo.observe(observerTarget,{childList:true,subtree:true});
-  }
-  window.addEventListener('resize', ()=>requestAnimationFrame(normalizeSparklineEndpoint), {passive:true});
+  // La geometría del endpoint SVG la gestiona ledger-v16-endpoint-geometry (con ResizeObserver + rAF)
   document.addEventListener('visibilitychange', refreshHeroMotion, {passive:true});
   document.addEventListener('click', e=>{ if(e.target.closest('[id^="tab-desktop-"],[id^="tab-mobile-"]')) requestAnimationFrame(refreshHeroMotion); }, {passive:true});
-  const boot = ()=>{ normalizeSparklineEndpoint(); refreshHeroMotion(); };
+  const boot = ()=>{ refreshHeroMotion(); };
   __onLedgerDOMReady(boot);
 })();
 
@@ -8625,7 +8918,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
  function sync(){root.style.setProperty('--v245-vv-top',(vv?vv.offsetTop:0)+'px');root.style.setProperty('--v245-vv-height',(vv?vv.height:window.innerHeight)+'px');}
  sync(); window.addEventListener('resize',sync,{passive:true});
  if(vv){vv.addEventListener('resize',sync,{passive:true});vv.addEventListener('scroll',sync,{passive:true});}
- document.addEventListener('focusin',function(e){if(!e.target.matches('#modal-edit-madre input:not([type=radio]),#modal-edit-acciones input:not([type=radio])'))return; if(!window.matchMedia('(max-width:679px)').matches)return; const field=e.target; setTimeout(function(){if(document.activeElement!==field)return;sync();const r=field.getBoundingClientRect(),card=field.closest('.apple-card'),c=card.getBoundingClientRect();if(r.bottom>c.bottom-12)card.scrollTop+=r.bottom-c.bottom+20;else if(r.top<c.top+12)card.scrollTop-=c.top-r.top+20;},300);});
+ document.addEventListener('focusin',function(e){if(!e.target.matches('#modal-edit-madre input:not([type=radio]),#modal-edit-acciones input:not([type=radio])'))return; if(!window.matchMedia('(max-width:679px)').matches)return; const field=e.target; setTimeout(function(){if(document.activeElement!==field)return;sync();const r=field.getBoundingClientRect(),card=field.closest('.apple-card');if(!card)return;const c=card.getBoundingClientRect();if(r.bottom>c.bottom-12)card.scrollTop+=r.bottom-c.bottom+20;else if(r.top<c.top+12)card.scrollTop-=c.top-r.top+20;},300);});
 })();
 
 
@@ -8981,7 +9274,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
   const sumEl=el('summary','',settings);
   icon('user-check',sumEl,'w-3.5 h-3.5');
   el('span','Cuenta',sumEl);
-  button('Cerrar sesión',settings,async()=>{await api.auth.signOut();location.reload();},false,'log-out');
+  button('Cerrar sesión',settings,async()=>{if(typeof window.clearLocalLedgerCaches==='function')window.clearLocalLedgerCaches();await api.auth.signOut();location.reload();},false,'log-out');
 
   const idleMap=computeInflowIdleMap();
 
@@ -9211,9 +9504,14 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
   paintIcons(trigger);
  }
 
- api.auth.getSession().then(async r=>{session=r.data.session;await refresh();}).catch(error);
- trigger.addEventListener('click',()=>{if(!busy&&session)refresh().catch(error);});
- setInterval(()=>{if(session&&!busy&&!panel.open&&!document.hidden)refresh().catch(error);},60000);
+ const bootSmartInbox = () => {
+  if (!window.__ledgerAuthUnlocked) return;
+  api.auth.getSession().then(async r=>{session=r.data.session;await refresh();}).catch(error);
+ };
+ if (window.__ledgerAuthUnlocked) bootSmartInbox();
+ else window.addEventListener('ledger-auth-unlocked', bootSmartInbox, { once: true });
+ trigger.addEventListener('click',()=>{if(!busy&&session&&window.__ledgerAuthUnlocked)refresh().catch(error);});
+ setInterval(()=>{if(window.__ledgerAuthUnlocked&&session&&!busy&&!panel.open&&!document.hidden)refresh().catch(error);},60000);
 })();
 
 
@@ -9332,12 +9630,13 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
               ${expired ? 'Conexión caducada' : 'Sin sincronización automática'}
             </span>
           </div>
-          <button type="button" onclick="startEnableBankingAuth('${escapeHTML(bankKey)}')" class="ios-tap shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-apple-gray-700 dark:text-apple-gray-200 bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 transition">
+          <button type="button" data-eb-auth class="ios-tap shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-apple-gray-700 dark:text-apple-gray-200 bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 transition">
             <i data-lucide="link-2" class="w-3 h-3"></i>
             <span>${expired ? 'Reconectar' : 'Conectar'}</span>
           </button>
         </div>
       `;
+      bar.querySelector('[data-eb-auth]')?.addEventListener('click', () => window.startEnableBankingAuth(bankKey));
     } else {
       const subAccountsHtml = bankAccounts.length > 1
         ? `
@@ -9346,10 +9645,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
               ${bankAccounts.length} sub-cuentas vinculadas
             </summary>
             <div class="mt-1.5 space-y-1.5">
-              ${bankAccounts.map((a) => `
+              ${bankAccounts.map((a, idx) => `
                 <label class="flex items-center justify-between gap-2 text-[11px] text-apple-gray-600 dark:text-apple-gray-300 cursor-pointer">
                   <span class="flex items-center gap-1.5 min-w-0">
-                    <input type="checkbox" ${a.include_in_balance ? 'checked' : ''} onchange="toggleEnableBankingAccount('${escapeHTML(a.account_uid)}', this.checked)" class="rounded border-apple-gray-300 text-apple-blue focus:ring-apple-blue">
+                    <input type="checkbox" data-eb-sub-idx="${idx}" ${a.include_in_balance ? 'checked' : ''} class="rounded border-apple-gray-300 text-apple-blue focus:ring-apple-blue">
                     <span class="truncate">${escapeHTML(a.account_name || a.iban || a.account_uid.slice(0, 8))}</span>
                   </span>
                   <span class="font-mono text-[10px] font-bold shrink-0">${a.last_balance !== null && a.last_balance !== undefined ? formatEUR(a.last_balance) : '—'}</span>
@@ -9369,20 +9668,27 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
             </span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="syncEnableBankingBalances('${escapeHTML(bankKey)}')" class="ios-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-apple-green bg-apple-green/12 hover:bg-apple-green/20 transition" title="Actualizar saldo desde el banco">
+            <button type="button" data-eb-sync class="ios-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-apple-green bg-apple-green/12 hover:bg-apple-green/20 transition" title="Actualizar saldo desde el banco">
               <i data-lucide="refresh-cw" id="eb-inline-sync-icon" class="w-3 h-3"></i>
               <span>Sync</span>
             </button>
-            <button type="button" onclick="startEnableBankingAuth('${escapeHTML(bankKey)}')" class="ios-tap p-1.5 rounded-lg text-apple-gray-400 hover:text-apple-blue hover:bg-apple-blue/10 transition" title="Renovar permiso">
+            <button type="button" data-eb-renew class="ios-tap p-1.5 rounded-lg text-apple-gray-400 hover:text-apple-blue hover:bg-apple-blue/10 transition" title="Renovar permiso" aria-label="Renovar permiso">
               <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
             </button>
-            <button type="button" onclick="disconnectEnableBankingSession('${escapeHTML(sess.session_id)}', '${escapeHTML(bankKey)}')" class="ios-tap p-1.5 rounded-lg text-apple-gray-400 hover:text-apple-red hover:bg-apple-red/10 transition" title="Desconectar">
+            <button type="button" data-eb-disconnect class="ios-tap p-1.5 rounded-lg text-apple-gray-400 hover:text-apple-red hover:bg-apple-red/10 transition" title="Desconectar" aria-label="Desconectar">
               <i data-lucide="unlink" class="w-3.5 h-3.5"></i>
             </button>
           </div>
         </div>
         ${subAccountsHtml}
       `;
+      bar.querySelector('[data-eb-sync]')?.addEventListener('click', () => window.syncEnableBankingBalances(bankKey));
+      bar.querySelector('[data-eb-renew]')?.addEventListener('click', () => window.startEnableBankingAuth(bankKey));
+      bar.querySelector('[data-eb-disconnect]')?.addEventListener('click', () => window.disconnectEnableBankingSession(sess.session_id, bankKey));
+      bar.querySelectorAll('[data-eb-sub-idx]').forEach((cb) => {
+        const acc = bankAccounts[Number(cb.dataset.ebSubIdx)];
+        if (acc) cb.addEventListener('change', () => window.toggleEnableBankingAccount(acc.account_uid, cb.checked));
+      });
     }
 
     refreshIcons(bar);
@@ -9419,7 +9725,16 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         return_url: returnUrl
       });
       if (!data?.url) throw new Error('No se recibió URL de autorización.');
-      window.location.href = data.url;
+      let authUrl;
+      try {
+        authUrl = new URL(data.url);
+      } catch (_) {
+        throw new Error('URL de autorización bancaria inválida.');
+      }
+      if (authUrl.protocol !== 'https:') {
+        throw new Error('La URL de autorización debe usar HTTPS.');
+      }
+      window.location.href = authUrl.toString();
     } catch (err) {
       showToast('Error al conectar', err.message || 'No se pudo iniciar la autorización.', false);
     }
@@ -9781,13 +10096,16 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
     }
     applyEnableBankingRings();
 
-    // Load bank connection status once Supabase session is ready (reconcile is triggered once by Smart Inbox refresh)
-    if (supabaseClient?.auth) {
+    // Load bank connection status only once auth gate is unlocked
+    const initEnableBankingStatus = () => {
+      if (!window.__ledgerAuthUnlocked || !supabaseClient?.auth) return;
       supabaseClient.auth.getSession().then(async ({ data }) => {
         if (!data?.session) return;
         await window.refreshEnableBankingStatus();
       }).catch(() => {});
-    }
+    };
+    if (window.__ledgerAuthUnlocked) initEnableBankingStatus();
+    else window.addEventListener('ledger-auth-unlocked', initEnableBankingStatus, { once: true });
 
     // Handle Enable Banking callback & widget deep-link query params (?tab=...&quick=...)
     try {
@@ -9868,10 +10186,11 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
   function parseExpenseTs(rawD) {
     if (!rawD) return NaN;
+    if (typeof parseLedgerTimestamp === 'function') return parseLedgerTimestamp(rawD);
     if (typeof rawD === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawD)) {
       return Date.parse(`${rawD}T12:00:00`);
     }
-    return Date.parse(rawD);
+    return Date.parse(String(rawD).replace(' ', 'T'));
   }
 
   function getPrevCycleKey(activeKey) {
@@ -10060,7 +10379,9 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       : totalDays;
     const progressPct = Math.min(100, Math.round((elapsedDays / totalDays) * 100));
 
-    const diff = Number(cyc.projectedDifference || 0);
+    const diff = cyc.isCurrent
+      ? Number(cyc.projectedDifference || 0)
+      : Number((Number(cyc.budget || 0) - (Number(cyc.totalFixed || 0) + Number(cyc.totalSpent || 0))).toFixed(2));
     const budget = Math.max(1, Number(cyc.budget || 1));
     const burn = Math.max(0, Number(cyc.burnRatePerDay || 0));
     const daily = Number(cyc.dailyAllowance || 0);
@@ -10225,12 +10546,15 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
         .join('');
 
     let listTitle = 'Próximos fijos pendientes';
-    let listItems = pendingFixed.map((f) => ({
-      title: f.name || f.concept || 'Gasto fijo',
-      meta: f.day ? `Cargo estimado día ${f.day}` : 'Pendiente este ciclo',
-      amount: Number(f.amount || 0),
-      color: '#FF9500'
-    }));
+    let listItems = pendingFixed.map((f) => {
+      const chargeDay = f.chargeDay ?? f.day;
+      return {
+        title: f.concept || f.name || 'Gasto fijo',
+        meta: chargeDay ? `Cargo estimado día ${chargeDay}` : 'Pendiente este ciclo',
+        amount: Number(f.amount || 0),
+        color: '#FF9500'
+      };
+    });
 
     let secondarySection = '';
     if (!listItems.length) {

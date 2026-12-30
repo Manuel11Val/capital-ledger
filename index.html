@@ -2,7 +2,7 @@
 <html lang="es" class="antialiased">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
   <title>Capital & Ledger — Cloud Apple Edition</title>
 
@@ -94,15 +94,15 @@
     };
   </script>
 
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Lucide Icons (pinned UMD version, non-blocking) -->
+  <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" defer></script>
 
-  <!-- Supabase JS Client v2 -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Supabase JS Client v2 (non-blocking, ordered before app.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261229s">
+  <link rel="stylesheet" href="styles.css?v=20261230a">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -111,7 +111,7 @@
   <script>
     document.documentElement.classList.add('auth-gate-pending');
   </script>
-  <script src="app.js?v=20261229s" defer></script>
+  <script src="app.js?v=20261230a" defer></script>
 </head>
 
 <body class="h-full bg-apple-gray-100 dark:bg-apple-gray-900 text-apple-gray-800 dark:text-apple-gray-100 font-sans select-none selection:bg-apple-blue selection:text-white transition-colors duration-300">
@@ -227,7 +227,7 @@
             </button>
 
             <!-- Original Clean Theme Toggle (no circle border) -->
-            <button onclick="toggleDarkMode()" class="ios-tap p-2 sm:p-2.5 rounded-full text-apple-gray-500 hover:text-apple-800 dark:text-apple-gray-400 dark:hover:text-white hover:bg-apple-gray-200/50 dark:hover:bg-apple-gray-800/50" title="Modo oscuro/claro" aria-label="Cambiar tema">
+            <button onclick="toggleDarkMode()" class="ios-tap p-2 sm:p-2.5 rounded-full text-apple-gray-500 hover:text-apple-gray-800 dark:text-apple-gray-400 dark:hover:text-white hover:bg-apple-gray-200/50 dark:hover:bg-apple-gray-800/50" title="Modo oscuro/claro" aria-label="Cambiar tema">
               <i data-lucide="moon" id="theme-icon" class="w-4 h-4"></i>
             </button>
           </div>
@@ -255,7 +255,7 @@
           <div class="relative z-10 flex flex-col md:flex-row md:items-start justify-between gap-4 sm:gap-6">
             <div class="space-y-2 sm:space-y-2.5 flex-1 min-w-0">
               <div class="flex items-center justify-between sm:justify-start gap-2.5">
-                <div id="btn-toggle-main-privacy" class="hero-kicker-privacy-pill inline-flex items-center gap-1.5 py-1 select-none">
+                <div id="btn-toggle-main-privacy" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleMainCapitalPrivacy();}" class="hero-kicker-privacy-pill inline-flex items-center gap-1.5 py-1 select-none">
                   <span class="w-2 h-2 rounded-full bg-apple-green shrink-0 shadow-sm shadow-apple-green/60"></span>
                   <span class="text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-apple-gray-600 dark:text-apple-gray-300 whitespace-nowrap">Patrimonio Operativo Neto</span>
                 </div>
@@ -502,12 +502,12 @@
 <div class="flex items-center gap-3.5 sm:gap-6">
 <!-- Apple Activity Ring SVG (compact 108px on mobile, 176px on desktop) -->
 <div class="personal-ring-shell relative flex items-center justify-center shrink-0">
-<svg aria-label="Progreso del presupuesto personal" class="personal-ring-svg w-full h-full -rotate-90 transform overflow-visible" role="img" viewbox="0 0 120 120">
+<svg aria-label="Progreso del presupuesto personal" class="personal-ring-svg w-full h-full -rotate-90 transform overflow-visible" role="img" viewBox="0 0 120 120">
 <defs>
-<lineargradient id="personal-ring-gradient" x1="0%" x2="100%" y1="0%" y2="100%">
+<linearGradient id="personal-ring-gradient" x1="0%" x2="100%" y1="0%" y2="100%">
 <stop id="personal-ring-gradient-start" offset="0%" stop-color="#007AFF"></stop>
 <stop id="personal-ring-gradient-end" offset="100%" stop-color="#5AC8FA"></stop>
-</lineargradient>
+</linearGradient>
 </defs>
 <circle class="personal-ring-halo" cx="60" cy="60" fill="none" r="56" stroke="currentColor" stroke-width="1"></circle>
 <circle class="personal-ring-track fill-none" cx="60" cy="60" r="50" stroke="currentColor" stroke-width="13"></circle>
@@ -937,14 +937,14 @@ Historial
   <!-- ========================================================== -->
 
   <!-- MODAL: MARCAR GASTO FIJO COMO PAGADO (SELECCIÓN DE BANCO & DÉBITO) -->
-  <div id="modal-pay-fixed" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
+  <div id="modal-pay-fixed" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-ios-sheet">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-apple-green"></span>
           <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Confirmar Pago de Gasto Fijo</h3>
         </div>
-        <button onclick="closeModal('modal-pay-fixed')" class="p-1 rounded-full text-apple-gray-400 hover:text-apple-700">
+        <button onclick="closeModal('modal-pay-fixed')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1009,11 +1009,11 @@ Historial
   </div>
 
   <!-- MODAL: DESMARCAR GASTO FIJO (REVERTIR A PENDIENTE) -->
-  <div id="modal-unpay-fixed" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
+  <div id="modal-unpay-fixed" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-ios-sheet">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
         <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Revertir Gasto a Pendiente</h3>
-        <button onclick="closeModal('modal-unpay-fixed')" class="p-1 rounded-full text-apple-gray-400 hover:text-apple-700">
+        <button onclick="closeModal('modal-unpay-fixed')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1046,7 +1046,7 @@ Historial
   </div>
 
   <!-- MODAL: EDITAR ARQUEO / SNAPSHOT HISTÓRICO (INCLUYE ELIMINAR SEGURO) -->
-  <div id="modal-edit-arqueo" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
+  <div id="modal-edit-arqueo" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-2xl p-5 sm:p-6 shadow-ios-sheet max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
         <div>
@@ -1056,7 +1056,7 @@ Historial
           </h3>
           <p class="text-xs text-apple-gray-400">Corrige montos o elimina este registro si fue una prueba</p>
         </div>
-        <button onclick="closeModal('modal-edit-arqueo')" class="p-1 rounded-full text-apple-gray-400 hover:text-apple-700">
+        <button onclick="closeModal('modal-edit-arqueo')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1106,7 +1106,7 @@ Historial
   </div>
 
   <!-- MODAL: ACTUALIZAR SALDOS EN BANCOS (HERO INTERACTIVO CUPERTINO) -->
-  <div id="modal-quick-balance" onclick="if(event.target === this) closeModal('modal-quick-balance')" class="bank-editor-modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xl hidden transition-opacity">
+  <div id="modal-quick-balance" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="quick-balance-title" onclick="if(event.target === this) closeModal('modal-quick-balance')" class="bank-editor-modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xl hidden transition-opacity">
     <div class="bank-editor-sheet apple-card w-full sm:max-w-md rounded-[28px] shadow-ios-sheet">
 
       <div class="px-5 pt-3.5 pb-2 sm:px-6 sm:pt-5">
@@ -1272,7 +1272,7 @@ Historial
   </div>
 
   <!-- MODAL: REGISTRAR GASTO PERSONAL (ESTRUCTURA WIREFRAME + 6 CATEGORÍAS) -->
-  <div id="modal-add-expense" onclick="if(event.target === this) closeModal('modal-add-expense')" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/55 backdrop-blur-md hidden transition-opacity">
+  <div id="modal-add-expense" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="expense-modal-title" onclick="if(event.target === this) closeModal('modal-add-expense')" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/55 backdrop-blur-md hidden transition-opacity">
     <div class="expense-editor-sheet apple-card rounded-[28px] w-full max-w-sm p-4 sm:p-5 shadow-ios-sheet">
       <!-- Cabecera compacta con botón para alternar descuento de saldo y cerrar -->
       <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50">
@@ -1420,7 +1420,7 @@ Historial
           <h3 id="fixed-expense-modal-title" class="text-base font-bold text-apple-gray-900 dark:text-white">Nuevo Gasto Fijo</h3>
           <p id="fixed-expense-modal-subtitle" class="text-xs text-apple-gray-400">Compromiso recurrente</p>
         </div>
-        <button onclick="closeModal('modal-add-fixed-expense')" class="p-1 rounded-full text-apple-gray-400 hover:text-apple-700">
+        <button onclick="closeModal('modal-add-fixed-expense')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1497,14 +1497,14 @@ Historial
   </div>
 
   <!-- MODAL: EDITAR PRESUPUESTO PERSONAL -->
-  <div id="modal-edit-budget" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
+  <div id="modal-edit-budget" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-ios-sheet">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
         <div>
           <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Presupuesto del Ciclo</h3>
           <p class="text-xs text-apple-gray-400">Asigna el monto total para este período</p>
         </div>
-        <button onclick="closeModal('modal-edit-budget')" class="p-1 rounded-full text-apple-gray-400 hover:text-apple-700">
+        <button onclick="closeModal('modal-edit-budget')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1529,7 +1529,7 @@ Historial
   </div>
 
   <!-- MODAL: GESTOR DE ACCIONES / INVERSIONES -->
-  <div id="modal-edit-acciones" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
+  <div id="modal-edit-acciones" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-ios-sheet max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-3">
         <div>
@@ -1539,7 +1539,7 @@ Historial
           </div>
           <p class="text-xs text-apple-gray-400">Registra aportes, retiros o ajustes por revalorización</p>
         </div>
-        <button onclick="closeModal('modal-edit-acciones')" class="p-1 rounded-full text-apple-gray-400 hover:text-apple-700">
+        <button onclick="closeModal('modal-edit-acciones')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1622,7 +1622,7 @@ Historial
   </div>
 
   <!-- MODAL: GESTOR DE CAPITAL MADRE -->
-  <div id="modal-edit-madre" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
+  <div id="modal-edit-madre" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-ios-sheet max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-3">
         <div>
@@ -1632,7 +1632,7 @@ Historial
           </div>
           <p class="text-xs text-apple-gray-400">Registra aportes o retiros con historial auditado</p>
         </div>
-        <button onclick="closeModal('modal-edit-madre')" class="p-1 rounded-full text-apple-gray-400 hover:text-apple-700">
+        <button onclick="closeModal('modal-edit-madre')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1716,14 +1716,14 @@ Historial
   </div>
 
   <!-- MODAL: REGISTRAR PRÉSTAMO / COBRANZA -->
-  <div id="modal-add-loan" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
+  <div id="modal-add-loan" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-ios-sheet">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
         <div>
           <h3 id="loan-modal-title" class="text-base font-bold text-apple-gray-900 dark:text-white">Nuevo Movimiento de Préstamo</h3>
           <p id="loan-modal-subtitle" class="text-xs text-apple-gray-400">Cada deuda se salda en su propia moneda (EUR, PEN o USD)</p>
         </div>
-        <button onclick="closeModal('modal-add-loan')" class="p-1 rounded-full text-apple-gray-400 hover:text-apple-700">
+        <button onclick="closeModal('modal-add-loan')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1805,14 +1805,14 @@ Historial
   </div>
 
   <!-- MODAL: CONFIGURAR DÍA DEL CICLO -->
-  <div id="modal-config-cycle" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
+  <div id="modal-config-cycle" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-ios-sheet">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
         <div>
           <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Configurar Ciclo Personal</h3>
           <p class="text-xs text-apple-gray-400">Día de inicio mensual (ej. día 15)</p>
         </div>
-        <button onclick="closeModal('modal-config-cycle')" class="p-1 rounded-full text-apple-gray-400 hover:text-apple-700">
+        <button onclick="closeModal('modal-config-cycle')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1837,14 +1837,14 @@ Historial
   </div>
 
   <!-- MODAL: EDITAR RECORDATORIO BCP CREDIT CARD -->
-  <div id="modal-bcp-edit" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
+  <div id="modal-bcp-edit" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-ios-sheet">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
         <div>
           <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Recordatorio Tarjeta BCP</h3>
           <p class="text-xs text-apple-gray-400">Facturación a pagar sin intereses (no resta capital)</p>
         </div>
-        <button onclick="closeModal('modal-bcp-edit')" class="p-1 rounded-full text-apple-gray-400 hover:text-apple-700">
+        <button onclick="closeModal('modal-bcp-edit')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1877,7 +1877,7 @@ Historial
   </div>
 
   <!-- MODAL: CLOUD SETTINGS & BACKUP -->
-  <div id="modal-cloud-settings" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
+  <div id="modal-cloud-settings" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-ios-sheet">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
         <div class="flex items-center gap-2">
@@ -1887,7 +1887,7 @@ Historial
             <p class="text-xs text-apple-gray-400">Conexión bidireccional activa</p>
           </div>
         </div>
-        <button onclick="closeModal('modal-cloud-settings')" class="p-1 rounded-full text-apple-gray-400 hover:text-apple-700">
+        <button onclick="closeModal('modal-cloud-settings')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1932,7 +1932,7 @@ Historial
   </div>
 
   <!-- Notification Toast -->
-  <div id="toast-notify" class="fixed top-20 right-4 z-[10000] transform translate-y-[-100px] opacity-0 transition-all duration-300 pointer-events-none">
+  <div id="toast-notify" role="status" aria-live="polite" class="fixed top-20 right-4 z-[10090] transform translate-y-[-100px] opacity-0 transition-all duration-300 pointer-events-none">
     <div class="apple-card px-4 py-3 rounded-2xl shadow-ios-float border border-apple-blue/30 flex items-center gap-3">
       <div id="toast-icon-wrapper" class="w-7 h-7 rounded-xl bg-apple-blue/15 text-apple-blue flex items-center justify-center">
         <i data-lucide="check" class="w-4 h-4"></i>

@@ -2,7 +2,7 @@
  * Capital & Ledger — Cloud Apple Edition (styles.css)
  * Consolidated, deduplicated & GPU-optimized Liquid Glass stylesheet.
  * ============================================================================ */
-:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); --apple-gray-900: #1c1c1e; }
 html, body { overscroll-behavior-x: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 body { padding-top: var(--sat); padding-left: var(--sal); padding-right: var(--sar); }
 .apple-glass { background: rgba(245, 245, 247, 0.88); backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%); }
@@ -57,9 +57,9 @@ body { padding-top: var(--sat); padding-left: var(--sal); padding-right: var(--s
 @keyframes number-roll-in {
   0% { opacity: .45; filter: blur(2px); transform: translateY(5px) scale(.985); } 55% { opacity: 1; filter: blur(0); transform: translateY(-1px) scale(1.01); } 100% { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); }
 }
-.view-native-enter { animation: view-native-enter .12s cubic-bezier(.2,.75,.25,1) both; will-change: opacity, transform; }
+.view-native-enter { animation: view-native-enter .12s cubic-bezier(.2,.75,.25,1) backwards; }
 @keyframes view-native-enter {
-  from { opacity: .75; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); }
+  from { opacity: .75; transform: translateY(2px); } to { opacity: 1; transform: none; }
 }
 .bank-card-native-enter { animation: bank-card-native-enter .34s cubic-bezier(.22,1,.36,1) both; }
 @keyframes bank-card-native-enter {
@@ -142,7 +142,6 @@ thead .arqueo-sticky-col { z-index: 5; background: rgba(242,242,247,.97); }
   #cloud-status-pill, #header-fx-button { display: none !important; }
   #tab-desktop-airtm, #tab-desktop-personal, #tab-desktop-prestamos { padding-left: 0.65rem !important; padding-right: 0.65rem !important; gap: 0 !important; }
   #tab-desktop-airtm span, #tab-desktop-personal span, #tab-desktop-prestamos span { display: none !important; }
-  #direct-excel-upload>span { display: none !important; }
   #direct-excel-upload { padding-left: 0.6rem !important; padding-right: 0.6rem !important; }
   #view-airtm .apple-card, #view-personal .apple-card, #view-prestamos .apple-card { min-width: 0; }
 }
@@ -161,7 +160,7 @@ thead .arqueo-sticky-col { z-index: 5; background: rgba(242,242,247,.97); }
   #app-shell { display: flex !important; flex-direction: column !important; height: auto !important; min-height: 100svh !important; padding-bottom: 0 !important; margin-bottom: 0 !important; box-sizing: border-box !important; background: #f5f5f7 !important; }
   .dark #app-shell { background: #000000 !important; }
   main { flex: 1 0 auto !important; margin-bottom: 0 !important; }
-  .ios-bottom-tabbar { position: fixed !important; top: auto !important; left: 50% !important; right: auto !important; bottom: 8px !important; width: calc(100% - 32px) !important; max-width: 620px !important; margin: 0 !important; transform: translate3d(-50%, 0, 0) !important; -webkit-transform: translate3d(-50%, 0, 0) !important; z-index: 9999 !important; }
+  .ios-bottom-tabbar { position: fixed !important; top: auto !important; left: 50% !important; right: auto !important; bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; width: calc(100% - 32px) !important; max-width: 620px !important; margin: 0 !important; transform: translate3d(-50%, 0, 0) !important; -webkit-transform: translate3d(-50%, 0, 0) !important; z-index: 9999 !important; }
   .ios-bottom-tabbar>.flex { width: 100% !important; max-width: none !important; }
   body>#app-shell>header.sticky { top: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important; }
   html.ios-standalone body>#app-shell { min-height: 100svh !important; }
@@ -264,7 +263,7 @@ thead .arqueo-sticky-col { z-index: 5; background: rgba(242,242,247,.97); }
 .ios-bottom-tab { gap: 0 !important; min-height: 52px !important; }
 .ios-bottom-tab svg { width: 24px !important; height: 24px !important; }
 @media (max-width: 679px) {
-  html.ios-standalone body { padding-top: 0 !important; }
+  body { padding-top: 0 !important; }
   html.ios-standalone main { padding-bottom: 108px !important; scroll-padding-bottom: 108px !important; }
   html.ios-standalone .ios-bottom-tabbar { pointer-events: auto !important; user-select: none !important; -webkit-user-select: none !important; touch-action: manipulation !important; }
   html.ios-standalone .ios-bottom-tabbar button { pointer-events: auto !important; touch-action: manipulation !important; }
@@ -364,8 +363,9 @@ body.expense-editor-open { overflow: hidden !important; }
 .bank-hero-interactive-field:focus, .bank-hero-interactive-field:focus-visible, .expense-wireframe-field input:focus, .expense-wireframe-field input:focus-visible, .expense-wireframe-field select:focus, .expense-wireframe-field select:focus-visible, #expense-amount-input:focus, #expense-concept-input:focus { outline: none !important; box-shadow: none !important; border-color: transparent !important; }
 .bank-hero-input-shell:focus-within { border-color: #007AFF !important; box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.22) !important; }
 .dark .bank-hero-input-shell:focus-within { border-color: #0A84FF !important; box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.3) !important; }
+#toast-notify { z-index: 10090 !important; }
 @media (max-width: 679px) {
-  #toast-notify { top: calc(12px + env(safe-area-inset-top, 0px)) !important; bottom: auto !important; left: 12px !important; right: 12px !important; width: auto !important; transform: translate3d(0, -125%, 0) !important; transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease !important; z-index: 10000 !important; }
+  #toast-notify { top: calc(12px + env(safe-area-inset-top, 0px)) !important; bottom: auto !important; left: 12px !important; right: 12px !important; width: auto !important; transform: translate3d(0, -125%, 0) !important; transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease !important; z-index: 10090 !important; }
   #toast-notify.translate-y-0 { transform: translate3d(0, 0, 0) !important; }
   #toast-notify>div { width: 100%; box-sizing: border-box; }
   body>#app-shell~.fixed.inset-0.z-50:not(#modal-quick-balance), #modal-pay-fixed, #modal-unpay-fixed, #modal-edit-arqueo, #modal-add-expense, #modal-add-fixed-expense, #modal-edit-budget, #modal-edit-acciones, #modal-edit-madre, #modal-add-loan, #modal-config-cycle, #modal-bcp-edit, #modal-cloud-settings { align-items: center !important; justify-content: center !important; padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px)) !important; overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
@@ -752,7 +752,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
   from { transform:translate3d(0,-2%,0) rotate(-12deg) scale(.96); } to { transform:translate3d(-7%,4%,0) rotate(-4deg) scale(1.08); }
 }
 @keyframes allocation-glide {
-  0%,20% { left:-30%; opacity:0; } 30% { opacity:.78; } 62% { left:115%; opacity:.45; } 70%,100% { left:115%; opacity:0; }
+  0%,20% { transform:translateX(-140%); opacity:0; } 30% { opacity:.78; } 62% { transform:translateX(420%); opacity:.45; } 70%,100% { transform:translateX(420%); opacity:0; }
 }
 @keyframes sparkline-draw {
   to { stroke-dashoffset:0; }
@@ -819,15 +819,15 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 @media (prefers-reduced-motion: reduce) {
   #modal-category-budgets *, .personal-category-row, .budget-editor-row, .personal-category-track>div { transition: none !important; animation: none !important; }
 }
-#view-airtm, #view-personal, #view-prestamos { will-change: opacity, transform; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+/* Removed permanent will-change on #view-* containers so fixed overlays inside views aren't trapped in a local stacking context */
 @keyframes silkyTabInRight {
-  0% { opacity: 0; transform: translate3d(10px, 0, 0); } 100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  0% { opacity: 0; transform: translate3d(10px, 0, 0); } 100% { opacity: 1; transform: none; }
 }
 @keyframes silkyTabInLeft {
-  0% { opacity: 0; transform: translate3d(-10px, 0, 0); } 100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  0% { opacity: 0; transform: translate3d(-10px, 0, 0); } 100% { opacity: 1; transform: none; }
 }
-.tab-enter-right { animation: silkyTabInRight 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards !important; }
-.tab-enter-left { animation: silkyTabInLeft 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards !important; }
+.tab-enter-right { animation: silkyTabInRight 0.18s cubic-bezier(0.22, 1, 0.36, 1) backwards !important; }
+.tab-enter-left { animation: silkyTabInLeft 0.18s cubic-bezier(0.22, 1, 0.36, 1) backwards !important; }
 #hero-capital-card .hero-sparkline-backdrop { user-select: none !important; z-index: 1 !important; mask-image: linear-gradient(180deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.92) 30%, rgba(0,0,0,0.88) 78%, rgba(0,0,0,0) 100%) !important; -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.92) 30%, rgba(0,0,0,0.88) 78%, rgba(0,0,0,0) 100%) !important; }
 @keyframes sparklineEnergyStream {
   0% { stroke-dashoffset: 1.2; opacity: 0; } 15% { opacity: 0.95; } 75% { opacity: 0.95; } 100% { stroke-dashoffset: -0.25; opacity: 0; }
@@ -1586,6 +1586,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 #modal-category-budgets .budget-editor-section-heading p { font-size: 10px !important; }
 @media(max-width:720px) {
   #modal-category-budgets>.apple-card { max-height: 92dvh !important; }
+  #modal-category-budgets .budget-editor-input-shell input { font-size: 16px !important; }
   #modal-category-budgets .budget-editor-list { grid-template-columns: 1fr !important; gap: 7px !important; }
   #modal-category-budgets .budget-editor-row { grid-template-columns: 34px minmax(0,1fr) 112px !important; }
   #modal-category-budgets .budget-editor-summary { padding: 13px !important; }
@@ -1791,10 +1792,10 @@ body.any-modal-open .ios-bottom-tabbar, body.any-modal-open #fab-add-personal-ex
 #hero-capital-card.is-privacy-active #capital-evolution-svg .sparkline-path-line { stroke-width: 4.2 !important; }
 #hero-capital-card #airtm-mother-badge, #hero-capital-card #airtm-fijos-alert-badge { font-weight: 600 !important; letter-spacing: -0.01em !important; backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important; box-shadow: none !important; opacity: 0.88; }
 @keyframes ledger-bar-shimmer {
-  0% { left: -32%; opacity: 0; } 15% { opacity: 0.85; } 75% { left: 112%; opacity: 0.75; } 90% { opacity: 0; } 100% { left: 112%; opacity: 0; }
+  0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; } 15% { opacity: 0.85; } 75% { transform: translateX(420%) skewX(-18deg); opacity: 0.75; } 90% { opacity: 0; } 100% { transform: translateX(420%) skewX(-18deg); opacity: 0; }
 }
 #hero-capital-card .wealth-allocation-bar { position: relative !important; overflow: hidden !important; }
-#hero-capital-card .wealth-allocation-bar::after { content: "" !important; position: absolute !important; z-index: 4 !important; top: 0 !important; bottom: 0 !important; left: -32%; width: 28% !important; pointer-events: none !important; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent) !important; transform: skewX(-18deg) !important; animation: ledger-bar-shimmer 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite !important; }
+#hero-capital-card .wealth-allocation-bar::after { content: "" !important; position: absolute !important; z-index: 4 !important; top: 0 !important; bottom: 0 !important; left: 0 !important; width: 28% !important; pointer-events: none !important; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent) !important; transform: translateX(-140%) skewX(-18deg); animation: ledger-bar-shimmer 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite !important; }
 html.dark #hero-capital-card .wealth-allocation-bar::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent) !important; }
 #hero-metrics-grid .hero-metric-sub, #hero-profit-tile span.text-\[8px\] { display: none !important; }
 #hero-metrics-grid .hero-metric-tile { background: transparent !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-radius: 14px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; text-align: center !important; padding: 8px 6px !important; }
@@ -2461,14 +2462,14 @@ html body .ios-bottom-tabbar > .flex { gap: 0 !important; padding: 4px !importan
 html body #app-shell .ios-bottom-tab-indicator { position: absolute !important; top: 4px !important; bottom: 4px !important; left: 4px !important; width: calc((100% - 8px) / 3) !important; transform: translate3d(0, 0, 0); }
 @keyframes tabEnterRightGPU {
   from { opacity: 0.72; transform: translate3d(8px, 0, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 1; transform: none; }
 }
 @keyframes tabEnterLeftGPU {
   from { opacity: 0.72; transform: translate3d(-8px, 0, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 1; transform: none; }
 }
-html body .tab-enter-right { animation: tabEnterRightGPU 0.16s cubic-bezier(0.22, 1, 0.36, 1) both !important; }
-html body .tab-enter-left { animation: tabEnterLeftGPU 0.16s cubic-bezier(0.22, 1, 0.36, 1) both !important; }
+html body .tab-enter-right { animation: tabEnterRightGPU 0.16s cubic-bezier(0.22, 1, 0.36, 1) backwards !important; }
+html body .tab-enter-left { animation: tabEnterLeftGPU 0.16s cubic-bezier(0.22, 1, 0.36, 1) backwards !important; }
 /* ============================================================================
    10. UNIFIED CENTERED MODALS (28PX RADIUS), SYMMETRIC 1FR/1.4FR ACTIONS,
        ACCORDION HISTORY & VISUALVIEWPORT MOBILE KEYBOARD ADAPTATION
@@ -2567,7 +2568,7 @@ html body dialog.v252-dialog .v252-close svg { width: 16px !important; height: 1
 }
 @keyframes brandPopoverInLeft {
   from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 1; transform: none; }
 }
 .brand-menu-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 13px; transition: background-color 0.15s ease; }
 .brand-menu-item:hover { background: rgba(0, 0, 0, 0.045); }
@@ -2597,7 +2598,7 @@ html, body { overscroll-behavior-y: none; }
   50% { stroke-dashoffset: 14; }
 }
 @media (max-width: 679px) {
-  html body #hero-capital-card #btn-snapshot-trigger { background: transparent !important; background-image: none !important; border: none !important; box-shadow: none !important; ring: 0 !important; --tw-ring-shadow: 0 0 #0000 !important; color: #007AFF !important; }
+  html body #hero-capital-card #btn-snapshot-trigger { background: transparent !important; background-image: none !important; border: none !important; box-shadow: none !important; --tw-ring-shadow: 0 0 #0000 !important; color: #007AFF !important; }
   html.dark body #hero-capital-card #btn-snapshot-trigger { color: #0A84FF !important; }
   html body #hero-capital-card #btn-snapshot-trigger svg, html body #hero-capital-card #btn-snapshot-trigger [data-lucide="camera"] { width: 19px !important; height: 19px !important; }
 }
@@ -2610,14 +2611,14 @@ html, body { overscroll-behavior-y: none; }
 }
 @keyframes appleTabEnterRight {
   from { opacity: 0; transform: translate3d(14px, 0, 0) scale(0.992); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes appleTabEnterLeft {
   from { opacity: 0; transform: translate3d(-14px, 0, 0) scale(0.992); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 1; transform: none; }
 }
-.tab-view-enter-right { animation: appleTabEnterRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
-.tab-view-enter-left { animation: appleTabEnterLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+.tab-view-enter-right { animation: appleTabEnterRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.tab-view-enter-left { animation: appleTabEnterLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @media (prefers-reduced-motion: reduce) {
   .tab-view-enter-right, .tab-view-enter-left, .ios-bottom-tab.active svg, .ios-bottom-tab.active i { animation: none !important; }
 }
@@ -2744,7 +2745,7 @@ html.dark body::before { content: "" !important; position: fixed !important; ins
   html body #app-shell #hero-capital-card #stat-airtm-capital-total { font-size: clamp(56px, 15.5vw, 68px) !important; letter-spacing: -0.04em !important; }
   html body #app-shell #hero-capital-card .hero-sparkline-backdrop { opacity: 0.68 !important; }
   html.dark body #app-shell #hero-capital-card .hero-sparkline-backdrop { opacity: 0.78 !important; }
-  html body .ios-bottom-tabbar, html.ios-standalone body .ios-bottom-tabbar { bottom: 18px !important; padding: 3px !important; border-radius: 30px !important; }
+  html body .ios-bottom-tabbar, html.ios-standalone body .ios-bottom-tabbar { bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; padding: 3px !important; border-radius: 30px !important; }
   html body .ios-bottom-tabbar > .flex { min-height: 46px !important; padding: 3px !important; }
   html body .ios-bottom-tab { min-height: 46px !important; border-radius: 24px !important; }
   html body #app-shell .ios-bottom-tab-indicator { top: 3px !important; bottom: 3px !important; border-radius: 24px !important; }
@@ -2876,7 +2877,7 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after { opacity
 @media (max-width: 679px) {
   html body #app-shell #view-personal #personal-workspace #personal-hero-card, html.dark body #app-shell #view-personal #personal-workspace #personal-hero-card { background: transparent !important; background-image: none !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow: visible !important; }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card::before, html body #app-shell #view-personal #personal-workspace #personal-hero-card::after { display: none !important; content: none !important; }
-  html body #fab-add-personal-expense.ios-personal-fab { bottom: 88px !important; }
+  html body #fab-add-personal-expense.ios-personal-fab { bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-shell { width: 204px !important; height: 204px !important; margin: 8px auto 12px !important; }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution #personal-disp-eur { font-size: 28px !important; line-height: 1.06 !important; }
   html body #app-shell #view-personal #personal-workspace #personal-hero-card #cycle-slide-distribution .personal-ring-center-label { font-size: 10.5px !important; }
@@ -2948,7 +2949,8 @@ html body #app-shell header.apple-glass.header-floating-bubbles::after { opacity
     0 4px 12px rgba(15, 23, 42, 0.05); backdrop-filter: blur(16px) saturate(180%); -webkit-backdrop-filter: blur(16px) saturate(180%); }
 .dark #view-personal #cycle-carousel-dots { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.14),
     0 6px 16px rgba(0, 0, 0, 0.28); }
-#view-personal .cycle-dot-btn { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 999px; background: rgba(100, 116, 139, 0.32); cursor: pointer; transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease; }
+#view-personal .cycle-dot-btn { position: relative; width: 6px; height: 6px; padding: 0; border: 0; border-radius: 999px; background: rgba(100, 116, 139, 0.32); cursor: pointer; transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease; }
+#view-personal .cycle-dot-btn::after { content: ''; position: absolute; inset: -14px -8px; }
 .dark #view-personal .cycle-dot-btn { background: rgba(255, 255, 255, 0.25); }
 #view-personal .cycle-dot-btn[aria-selected="true"] { width: 20px; background: #007aff; }
 .dark #view-personal .cycle-dot-btn[aria-selected="true"] { background: rgba(255, 255, 255, 0.92); }
