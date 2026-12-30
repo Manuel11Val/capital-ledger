@@ -271,18 +271,16 @@ Deno.serve(async (req: Request) => {
     }
     for (const k of ["BCP", "Interbank"]) {
       const val = n(k);
-      if (Math.abs(val) > 0.01) {
-        accountList.push({
-          name: k,
-          amount: Number(val.toFixed(2)),
-          currency: "PEN",
-          group: "pe",
-          eur: Number((val / fxPen).toFixed(2)),
-        });
-      }
+      accountList.push({
+        name: k,
+        amount: Number(val.toFixed(2)),
+        currency: "PEN",
+        group: "pe",
+        eur: Number((val / fxPen).toFixed(2)),
+      });
     }
     accountList.sort((a, b) => b.eur - a.eur);
-    const topAccounts = accountList.slice(0, 5);
+    const topAccounts = accountList.filter((a) => Math.abs(a.amount) > 0.01).slice(0, 5);
 
     const sortedArq = [...(arqueosRows || [])].sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
     const todaySnaps = sortedArq.filter((a) => String(a.fecha || "").slice(0, 10) === todayStr);
@@ -410,7 +408,12 @@ Deno.serve(async (req: Request) => {
         liquidez_eur: liquidezEur,
         bancos_eur: Number(bancosEur.toFixed(2)),
         airtm_eur: Number(airtm.toFixed(2)),
+        acciones_eur: Number(acciones.toFixed(2)),
         liquidez_pen: liquidezPen,
+        capital_madre_pen: Number(capitalSoles.toFixed(2)),
+        soles_neto_pen: Number((bancosSoles - capitalSoles).toFixed(2)),
+        soles_neto_eur: Number(solesAdj.toFixed(2)),
+        por_cobrar_pen: Number(netPen.toFixed(2)),
         profit_hoy: profitHoy,
         disponible_personal: disponiblePersonal,
         limite_diario: limiteDiario,
