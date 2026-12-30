@@ -11,7 +11,9 @@
 const DEFAULT_WIDGET_URL = "https://twslpgpawqrxpadrrshb.supabase.co/functions/v1/capital-widget";
 const DEFAULT_WIDGET_TOKEN = "PEGA_TU_TOKEN_AQUI";
 
-const BANK_CUSTOM_LOGOS = {};
+const BANK_CUSTOM_LOGOS = {
+  "BCP": "https://cdn.brandfetch.io/bcp.com.pe/w/128/h/128/icon",
+};
 
 const BANK_DOMAINS = {
   "N26":        "n26.com",
@@ -28,7 +30,7 @@ const BANK_DOMAINS = {
   "Sabadell":   "bancsabadell.com",
   "Monzo":      "monzo.com",
   "Airtm":      "airtm.com",
-  "BCP":        "viabcp.com",
+  "BCP":        "bcp.com.pe",
   "Interbank":  "interbank.pe",
 };
 
@@ -62,12 +64,11 @@ async function preloadBankLogos(accounts) {
   const tasks = accounts.map(async (acc) => {
     const name = String(acc.name || "");
     if (!name || logoImages[name]) return;
-    if (name === "BCP") return; // Rendered natively in DrawContext (official blue/orange brand badge)
     const domain = BANK_DOMAINS[name];
     if (!domain) return;
 
     const safe = name.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase();
-    const filePath = fm.joinPath(cacheDir, `cl_bank_logo_v2_${safe}.png`);
+    const filePath = fm.joinPath(cacheDir, `cl_bank_logo_v3_${safe}.png`);
 
     if (fm.fileExists(filePath)) {
       try {
@@ -126,30 +127,6 @@ function getBankIcon(name, size = 14) {
   dc.addPath(path);
   dc.setFillColor(new Color(brand.bg));
   dc.fillPath();
-
-  if (name === "BCP") {
-    const sc = s / 128;
-    const slash = new Path();
-    slash.move(new Point(84 * sc, 20 * sc));
-    slash.addLine(new Point(108 * sc, 20 * sc));
-    slash.addLine(new Point(74 * sc, 108 * sc));
-    slash.addLine(new Point(50 * sc, 108 * sc));
-    slash.closeSubpath();
-    dc.addPath(slash);
-    dc.setFillColor(new Color("#FF7800"));
-    dc.fillPath();
-
-    const fs = Math.round(s * 0.31);
-    dc.setFont(Font.heavySystemFont(fs));
-    dc.setTextColor(Color.white());
-    dc.setTextAlignedCenter();
-    const yBcp = Math.round((s - fs * 1.15) / 2);
-    dc.drawTextInRect("BCP", new Rect(0, yBcp, s, s - yBcp));
-
-    const bcpImg = dc.getImage();
-    fallbackIconCache[key] = bcpImg;
-    return bcpImg;
-  }
 
   const label = brand.txt;
   const fontSize = label.length >= 2 ? Math.round(s * 0.44) : Math.round(s * 0.56);
