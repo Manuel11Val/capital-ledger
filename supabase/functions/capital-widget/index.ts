@@ -248,7 +248,7 @@ Deno.serve(async (req: Request) => {
     const liquidezPen = Number(bancosSoles.toFixed(2));
 
     const accountList: Array<{ name: string; amount: number; currency: string; group: string; eur: number }> = [];
-    for (const k of [...eurBankKeys, "Airtm"]) {
+    for (const k of eurBankKeys) {
       const val = n(k);
       if (Math.abs(val) > 0.01) {
         accountList.push({
@@ -259,6 +259,15 @@ Deno.serve(async (req: Request) => {
           eur: Number(val.toFixed(2)),
         });
       }
+    }
+    if (Math.abs(airtm) > 0.01) {
+      accountList.push({
+        name: "Airtm",
+        amount: Number(airtm.toFixed(2)),
+        currency: "EUR",
+        group: "airtm",
+        eur: Number(airtm.toFixed(2)),
+      });
     }
     for (const k of ["BCP", "Interbank"]) {
       const val = n(k);
@@ -399,6 +408,8 @@ Deno.serve(async (req: Request) => {
         ok: true,
         capital_total: capitalTotal,
         liquidez_eur: liquidezEur,
+        bancos_eur: Number(bancosEur.toFixed(2)),
+        airtm_eur: Number(airtm.toFixed(2)),
         liquidez_pen: liquidezPen,
         profit_hoy: profitHoy,
         disponible_personal: disponiblePersonal,

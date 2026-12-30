@@ -437,13 +437,76 @@ function addGlassMetricCard(parent, label, value, colorHex, opts = {}) {
   return card;
 }
 
+function drawConcentrationBar(accounts, width = 300, height = 4.5) {
+  const dc = new DrawContext();
+  dc.size = new Size(width, height);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+
+  const r = height / 2;
+  const bgPath = new Path();
+  bgPath.addRoundedRect(new Rect(0, 0, width, height), r, r);
+  dc.addPath(bgPath);
+  dc.setFillColor(new Color("#FFFFFF", 0.08));
+  dc.fillPath();
+
+  const positives = (accounts || [])
+    .filter((a) => Number(a.eur || a.amount || 0) > 0.01)
+    .sort((a, b) => Number(b.eur || b.amount || 0) - Number(a.eur || a.amount || 0));
+  const total = positives.reduce((s, a) => s + Number(a.eur || a.amount || 0), 0);
+  if (total <= 0 || positives.length === 0) return dc.getImage();
+
+  const top = positives.slice(0, 4).map((a) => ({
+    val: Number(a.eur || a.amount || 0),
+    color: (BANK_BRANDS[a.name] && BANK_BRANDS[a.name].bg) || "#64B5FF",
+  }));
+  const restVal = positives.slice(4).reduce((s, a) => s + Number(a.eur || a.amount || 0), 0);
+  if (restVal > 0.01) {
+    top.push({ val: restVal, color: "#525D73" });
+  }
+
+  const gap = 2;
+  const usableW = Math.max(10, width - gap * (top.length - 1));
+  let x = 0;
+  for (let i = 0; i < top.length; i++) {
+    const segW = Math.max(height, (top[i].val / total) * usableW);
+    const drawW = i === top.length - 1 ? Math.max(0, width - x) : Math.min(segW, width - x);
+    if (drawW > 0.5) {
+      const segPath = new Path();
+      segPath.addRoundedRect(new Rect(x, 0, drawW, height), r, r);
+      dc.addPath(segPath);
+      dc.setFillColor(new Color(top[i].color, 0.92));
+      dc.fillPath();
+    }
+    x += drawW + gap;
+    if (x >= width) break;
+  }
+
+  return dc.getImage();
+}
+
 function addBankRow(parent, acc, opts = {}) {
   const row = parent.addStack();
   row.centerAlignContent();
+  const amtNum = Number(acc?.amount || 0);
+  const isNeg = amtNum < -0.005;
+  const isLow = !!opts.liquidityHint && !isNeg && amtNum > 0 && amtNum < 50;
+
   if (opts.pillBg) {
-    row.backgroundColor = new Color("#FFFFFF", 0.055);
+    row.backgroundColor = isNeg
+      ? new Color("#FF453A", 0.12)
+      : isLow
+      ? new Color("#FF9F0A", 0.08)
+      : new Color("#FFFFFF", 0.055);
     row.cornerRadius = opts.radius || 8;
     row.setPadding(opts.padV ?? 4, opts.padH ?? 8, opts.padV ?? 4, opts.padH ?? 8);
+    if (isNeg) {
+      row.borderColor = new Color("#FF453A", 0.45);
+      row.borderWidth = 0.8;
+    } else if (isLow) {
+      row.borderColor = new Color("#FF9F0A", 0.30);
+      row.borderWidth = 0.7;
+    }
   }
 
   if (opts.hideName && opts.centerRow) {
@@ -474,7 +537,13 @@ function addBankRow(parent, acc, opts = {}) {
 
   const val = row.addText(formatAccountAmt(acc, !!opts.compact));
   val.font = Font.boldRoundedSystemFont(opts.fontSize || 11);
-  val.textColor = acc.currency === "PEN" ? new Color("#FFD180") : Color.white();
+  val.textColor = isNeg
+    ? new Color("#FF6961")
+    : isLow
+    ? new Color("#FFD699")
+    : acc.currency === "PEN"
+    ? new Color("#FFD180")
+    : Color.white();
   val.lineLimit = 1;
   val.minimumScaleFactor = opts.minScale ?? 0.72;
   if (opts.hideName) {
@@ -725,26 +794,29 @@ function buildBanksWidget(w, data, cached, family, mode) {
   const statusColor = cached ? new Color("#FF9F0A") : new Color("#30D158");
   const timeStr = formatTimeHHMM(data.updated_at);
   const allAccounts = getAllAccounts(data);
-  const eurAccounts = allAccounts.filter((a) => a.group === "es" || a.currency === "EUR");
+  const eurAccounts = allAccounts.filter((a) => a.group === "es" || a.group === "airtm" || a.currency === "EUR");
+  const esBankAccounts = allAccounts.filter((a) => a.group === "es" && a.name !== "Airtm");
   const penAccounts = allAccounts.filter((a) => a.group === "pe" || a.currency === "PEN");
 
   const filtered =
     mode.filter === "es"
-      ? eurAccounts
+      ? esBankAccounts
       : mode.filter === "pe"
       ? penAccounts
       : allAccounts;
 
   const totalEur = data.liquidez_eur ?? eurAccounts.reduce((acc, a) => acc + Number(a.eur || 0), 0);
+  const totalBancosEs = data.bancos_eur ?? esBankAccounts.reduce((acc, a) => acc + Number(a.eur || 0), 0);
   const totalPen = data.liquidez_pen ?? penAccounts.reduce((acc, a) => acc + Number(a.amount || 0), 0);
+  const airtmEur = Number(data.airtm_eur ?? (allAccounts.find((a) => a.name === "Airtm")?.eur || 0));
   const filteredEur = mode.filter === "es"
-    ? totalEur
+    ? totalBancosEs
     : filtered.reduce((acc, a) => acc + Number(a.eur || 0), 0);
   const headerTotal =
     mode.filter === "pe"
       ? formatPEN(totalPen)
       : mode.filter === "es"
-      ? formatEUR(totalEur)
+      ? formatEUR(totalBancosEs)
       : formatEUR(filteredEur);
 
   if (family === "small") {
@@ -773,10 +845,13 @@ function buildBanksWidget(w, data, cached, family, mode) {
       empty.centerAlignText();
       w.addSpacer();
     } else if (mode.filter !== "pe") {
-      addMultiColBankGrid(w, filtered.slice(0, 8), 2, {
+      const hasOverflow = filtered.length > 8;
+      const smallItems = hasOverflow ? filtered.slice(0, 7) : filtered;
+      addMultiColBankGrid(w, smallItems, 2, {
         hideName: true,
         rowMajor: true,
         compact: true,
+        liquidityHint: mode.filter === "es",
         fontSize: 10.5,
         iconSize: 14,
         iconGap: 4,
@@ -786,6 +861,8 @@ function buildBanksWidget(w, data, cached, family, mode) {
         padV: 3.5,
         padH: 4,
         radius: 7,
+        fillerText: hasOverflow ? `+${filtered.length - 7} más` : null,
+        fillerColor: new Color("#64B5FF"),
       });
     } else {
       filtered.slice(0, 4).forEach((acc, i) => {
@@ -814,22 +891,36 @@ function buildBanksWidget(w, data, cached, family, mode) {
   }
 
   if (family === "medium") {
-    w.setPadding(13, 15, 13, 15);
+    w.setPadding(12, 15, 12, 15);
     const head = w.addStack();
     head.centerAlignContent();
-    head.setPadding(0, 8, 0, 8);
+    head.setPadding(0, 4, 0, 4);
     const dot = head.addText("● ");
     dot.font = Font.systemFont(8.5);
     dot.textColor = statusColor;
     const title = head.addText(mode.title);
     title.font = Font.boldSystemFont(9.5);
     title.textColor = new Color("#A1A8B8");
+    head.addSpacer(6);
+    const hTime = head.addText(timeStr);
+    hTime.font = Font.mediumMonospacedSystemFont(8.5);
+    hTime.textColor = new Color("#6E7687");
     head.addSpacer();
     const tot = head.addText(headerTotal);
     tot.font = Font.boldRoundedSystemFont(11);
     tot.textColor = mode.filter === "pe" ? new Color("#FFD180") : new Color("#64B5FF");
 
-    w.addSpacer(8);
+    if (mode.filter === "es" && filtered.length >= 2) {
+      w.addSpacer(5);
+      const barWrap = w.addStack();
+      barWrap.setPadding(0, 4, 0, 4);
+      const barImg = barWrap.addImage(drawConcentrationBar(filtered, 292, 4));
+      barImg.imageSize = new Size(292, 4);
+      barImg.cornerRadius = 2;
+      w.addSpacer(6);
+    } else {
+      w.addSpacer(8);
+    }
 
     if (filtered.length === 0) {
       w.addSpacer();
@@ -868,17 +959,17 @@ function buildBanksWidget(w, data, cached, family, mode) {
       hideName: true,
       rowMajor: true,
       compact: false,
+      liquidityHint: mode.filter === "es",
       fontSize: 10.5,
-      minScale: 0.95,
-      iconSize: 16,
+      minScale: 0.92,
+      iconSize: 15.5,
       iconGap: 5,
       gapX: 6,
-      gapY: 5,
+      gapY: 4.5,
       pillBg: true,
-      padV: 4.5,
+      padV: 4,
       padH: 6,
       radius: 8,
-      fillerText: `🕒 ${timeStr}`,
     });
     return w;
   }
@@ -888,7 +979,7 @@ function buildBanksWidget(w, data, cached, family, mode) {
 
   const head = w.addStack();
   head.centerAlignContent();
-  head.setPadding(0, 10, 0, 10);
+  head.setPadding(0, 6, 0, 6);
   const dot = head.addText("● ");
   dot.font = Font.systemFont(9.5);
   dot.textColor = statusColor;
@@ -896,11 +987,22 @@ function buildBanksWidget(w, data, cached, family, mode) {
   title.font = Font.boldSystemFont(10.5);
   title.textColor = new Color("#A1A8B8");
   head.addSpacer();
-  const tot = head.addText(`${headerTotal}  ·  ${timeStr}`);
-  tot.font = Font.boldRoundedSystemFont(11);
+  const tot = head.addText(mode.filter === "es" ? headerTotal : `${headerTotal}  ·  ${timeStr}`);
+  tot.font = Font.boldRoundedSystemFont(11.5);
   tot.textColor = mode.filter === "pe" ? new Color("#FFD180") : new Color("#64B5FF");
 
-  w.addSpacer(10);
+  if (mode.filter === "es" && filtered.length >= 2) {
+    w.addSpacer(7);
+    const barW = isXL ? 620 : 298;
+    const barWrap = w.addStack();
+    barWrap.setPadding(0, 6, 0, 6);
+    const barImg = barWrap.addImage(drawConcentrationBar(filtered, barW, 5));
+    barImg.imageSize = new Size(barW, 5);
+    barImg.cornerRadius = 2.5;
+    w.addSpacer(10);
+  } else {
+    w.addSpacer(10);
+  }
 
   if (mode.filter === "all") {
     addSplitBanksPanel(w, eurAccounts, penAccounts, totalEur, totalPen, {
@@ -925,20 +1027,30 @@ function buildBanksWidget(w, data, cached, family, mode) {
       compact: true,
     });
   } else if (mode.filter === "es") {
-    addMultiColBankGrid(w, filtered, 3, {
-      hideName: true,
-      rowMajor: true,
-      fontSize: isXL ? 14 : 12.5,
-      iconSize: isXL ? 20 : 17,
-      iconGap: isXL ? 7 : 6,
-      gapX: isXL ? 12 : 8,
-      gapY: isXL ? 8 : 6,
-      pillBg: true,
-      padV: isXL ? 9 : 7,
-      padH: isXL ? 10 : 8,
-      radius: isXL ? 11 : 9,
-      compact: false,
-    });
+    if (filtered.length === 0) {
+      w.addSpacer();
+      const empty = w.addText("Sin bancos con saldo en España");
+      empty.font = Font.mediumSystemFont(12);
+      empty.textColor = new Color("#8E95A5");
+      empty.centerAlignText();
+      w.addSpacer();
+    } else {
+      addMultiColBankGrid(w, filtered, 3, {
+        hideName: true,
+        rowMajor: true,
+        liquidityHint: true,
+        fontSize: isXL ? 14 : 12.5,
+        iconSize: isXL ? 20 : 17,
+        iconGap: isXL ? 7 : 6,
+        gapX: isXL ? 12 : 8,
+        gapY: isXL ? 8 : 6,
+        pillBg: true,
+        padV: isXL ? 9 : 7,
+        padH: isXL ? 10 : 8,
+        radius: isXL ? 11 : 9,
+        compact: false,
+      });
+    }
   } else if (mode.filter === "pe" && filtered.length <= 3) {
     addCenteredPenCards(w, filtered, {
       gap: isXL ? 16 : 12,
@@ -969,17 +1081,28 @@ function buildBanksWidget(w, data, cached, family, mode) {
 
   w.addSpacer();
 
-  const fxPen = Number(data.fx?.PEN || 3.88).toFixed(2);
-  const fxUsd = Number(data.fx?.USD || 1.08).toFixed(2);
   const foot = w.addStack();
   foot.centerAlignContent();
-  const f1 = foot.addText(`${filtered.length} cuentas activas`);
-  f1.font = Font.mediumSystemFont(9.5);
-  f1.textColor = new Color("#6E7687");
-  foot.addSpacer();
-  const f2 = foot.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
-  f2.font = Font.mediumMonospacedSystemFont(9.5);
-  f2.textColor = new Color("#6E7687");
+  foot.setPadding(0, 6, 0, 6);
+  if (mode.filter === "es") {
+    const f1 = foot.addText(`${filtered.length} bancos activos · ${timeStr}`);
+    f1.font = Font.mediumSystemFont(9.5);
+    f1.textColor = new Color("#6E7687");
+    foot.addSpacer();
+    const f2 = foot.addText(Math.abs(airtmEur) > 0.01 ? `Airtm ${formatEUR(airtmEur)}` : "Solo EUR");
+    f2.font = Font.mediumMonospacedSystemFont(9.5);
+    f2.textColor = new Color("#8E95A5");
+  } else {
+    const fxPen = Number(data.fx?.PEN || 3.88).toFixed(2);
+    const fxUsd = Number(data.fx?.USD || 1.08).toFixed(2);
+    const f1 = foot.addText(`${filtered.length} cuentas activas`);
+    f1.font = Font.mediumSystemFont(9.5);
+    f1.textColor = new Color("#6E7687");
+    foot.addSpacer();
+    const f2 = foot.addText(`1€ = ${fxPen} S/. · ${fxUsd} $`);
+    f2.font = Font.mediumMonospacedSystemFont(9.5);
+    f2.textColor = new Color("#6E7687");
+  }
 
   return w;
 }
