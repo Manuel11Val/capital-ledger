@@ -177,11 +177,23 @@ async function takeMidnightSnapshotWithLiveFx(adminClient: any): Promise<any> {
 
   const fx = await fetchLiveFxAtSnapshot();
 
-  const [{ data: mainRow }, { data: loansRows }, { data: prevSnap }] = await Promise.all([
+  const [{ data: mainRow }, { data: loansRows }, { data: prevSnap }, { data: transitRows }] = await Promise.all([
     adminClient.from("app_config").select("value").eq("key", "main_state").maybeSingle(),
     adminClient.from("prestamos").select("categoria, moneda, monto"),
     adminClient.from("arqueos").select("suma").order("fecha", { ascending: false }).limit(1).maybeSingle(),
+    adminClient
+      .from("ledger_airtm_inbox")
+      .select("bank_delta, audit")
+      .eq("status", "pending")
+      .eq("currency", "EUR"),
   ]);
+
+  const inTransitEur = Number(
+    (transitRows || [])
+      .filter((r: any) => r?.audit?.in_transit === true)
+      .reduce((acc: number, r: any) => acc + Number(r?.audit?.transit_delta ?? r?.bank_delta ?? 0), 0)
+      .toFixed(2),
+  );
 
   const main = mainRow?.value;
   if (!main || typeof main !== "object") {
@@ -226,7 +238,7 @@ async function takeMidnightSnapshotWithLiveFx(adminClient: any): Promise<any> {
   const bancosEur = n26 + openbank + bbva + imagin + santander + bunq + trade + wise + ing + vivid + sabadell + monzo;
   const bancosSoles = bcp + interbank;
   const solesAdj = (bancosSoles - capitalSoles) / fx.PEN;
-  const suma = Number((bancosEur + airtm + acciones + porCobrar + solesAdj).toFixed(2));
+  const suma = Number((bancosEur + airtm + acciones + porCobrar + solesAdj + inTransitEur).toFixed(2));
   const prevSuma = prevSnap?.suma !== undefined && prevSnap?.suma !== null ? Number(prevSnap.suma) : null;
   const dif = prevSuma !== null ? Number((suma - prevSuma).toFixed(2)) : 0;
 

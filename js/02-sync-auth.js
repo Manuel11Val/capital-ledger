@@ -29,14 +29,26 @@
           { data: configRows, error: configError },
           { data: gastosRows, error: gastosError },
           { data: prestamosRows, error: prestamosError },
-          { data: arqueosRows, error: arqueosError }
+          { data: arqueosRows, error: arqueosError },
+          transitRes
         ] = await Promise.all([
           supabaseClient.from('app_config').select('*'),
           supabaseClient.from('gastos').select('*').order('fecha', { ascending: false }),
           supabaseClient.from('prestamos').select('*').order('fecha', { ascending: false }),
-          supabaseClient.from('arqueos').select('*').order('fecha', { ascending: false })
+          supabaseClient.from('arqueos').select('*').order('fecha', { ascending: false }),
+          supabaseClient.from('ledger_airtm_inbox').select('bank_delta, audit').eq('status', 'pending').eq('currency', 'EUR')
         ]);
         if (configError) throw configError;
+        if (!transitRes?.error && Array.isArray(transitRes?.data)) {
+          state.inTransitEur = Number(
+            transitRes.data
+              .filter(r => r && r.audit && (r.audit.in_transit === true || r.audit.parked_in_vivid === true))
+              .reduce((sum, r) => sum + Number(r.audit.transit_delta ?? r.audit.parked_delta ?? r.bank_delta ?? 0), 0)
+              .toFixed(2)
+          );
+        } else if (state.inTransitEur === undefined) {
+          state.inTransitEur = 0;
+        }
 
         // app_config es la configuración principal. Si todavía no existe
         // (por ejemplo, después de migrar el Excel por primera vez), más abajo
@@ -527,12 +539,12 @@
     // + (BCP + Interbank - Capital Madre) / FX PEN.
     // Esta función es la única fuente de verdad para el capital vivo y
     // para recalcular un snapshot editado.
-    function calculateCapitalFromComponents({ bancos, acciones = 0, loansEur = 0, capitalMadre = 1365, fx = 3.88 }) {
+    function calculateCapitalFromComponents({ bancos, acciones = 0, loansEur = 0, capitalMadre = 1365, fx = 3.88, inTransitEur = 0 }) {
       const bancosEur = calculateTotalBancosEuro(bancos);
       const airtm = calculateAirtmBalance(bancos);
       const bancosSoles = calculateTotalBancosSoles(bancos);
       const solesAdjustment = calculateSolesAdjustmentEUR(bancosSoles, capitalMadre, fx);
-      return bancosEur + airtm + Number(acciones || 0) + Number(loansEur || 0) + solesAdjustment;
+      return bancosEur + airtm + Number(acciones || 0) + Number(loansEur || 0) + solesAdjustment + Number(inTransitEur || 0);
     }
 
     // Calcula el total de gastos fijos pendientes de pago en el ciclo actual
@@ -556,7 +568,8 @@
         acciones: state.acciones || 0,
         loansEur: calculateConsolidatedLoansNetEUR(),
         capitalMadre: getCapitalSolesMadre(),
-        fx
+        fx,
+        inTransitEur: Number(state.inTransitEur || 0)
       });
     }
 

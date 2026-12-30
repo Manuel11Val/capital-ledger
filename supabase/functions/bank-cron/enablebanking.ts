@@ -541,7 +541,8 @@ export async function reconcilePendingAirtm(
         }
       }
 
-      const isParkedInVivid = !!(op.audit && op.audit.parked_in_vivid === true);
+      const isInTransit = !!(op.audit && (op.audit.in_transit === true || op.audit.parked_in_vivid === true));
+      const isLegacyParkedInVivid = !!(op.audit && op.audit.parked_in_vivid === true);
       const bankLastBalMs = matchedBank ? (bankLastBalanceAt.get(matchedBank) || 0) : 0;
       const hasMatchingBalanceDelta = !!(
         matchedBank &&
@@ -554,7 +555,7 @@ export async function reconcilePendingAirtm(
         (matchSource === "enable_banking_balance_delta" || hasMatchingBalanceDelta || bankLastBalMs > opTimeMs)
       );
 
-      if (!balanceSyncedAfterOp && !isParkedInVivid) {
+      if (!balanceSyncedAfterOp && !isInTransit) {
         const [{ data: mainRow }, { data: metaRow }] = await Promise.all([
           adminClient.from("app_config").select("value").eq("key", "main_state").maybeSingle(),
           adminClient.from("app_config").select("value").eq("key", "airtm_usdc_meta").maybeSingle(),
@@ -571,20 +572,17 @@ export async function reconcilePendingAirtm(
         const nextAirtmEur = Math.round(nextUsdc * rate * 100) / 100;
         if (nextUsdc < 0 || nextAirtmEur < 0) continue;
 
-        const prevVivid = Number(mainVal?.bancos?.Vivid ?? 0);
-        const nextVivid = Math.round((prevVivid + bankDelta) * 100) / 100;
-        const parkAudit = {
-          parked_in_vivid: true,
-          parked_bank: "Vivid",
-          parked_delta: bankDelta,
+        const transitAudit = {
+          in_transit: true,
+          transit_delta: bankDelta,
           usdc_delta: usdcDelta,
           airtm_applied: true,
-          parked_at: nowIso,
-          before: { vivid: prevVivid, airtm_eur: currentAirtmEur, airtm_usdc: currentUsdc, rate },
-          after: { vivid: nextVivid, airtm_eur: nextAirtmEur, airtm_usdc: nextUsdc, rate },
+          in_transit_at: nowIso,
+          before: { airtm_eur: currentAirtmEur, airtm_usdc: currentUsdc, rate },
+          after: { airtm_eur: nextAirtmEur, airtm_usdc: nextUsdc, rate },
         };
 
-        mainVal.bancos = { ...(mainVal.bancos || {}), Vivid: nextVivid, Airtm: nextAirtmEur };
+        mainVal.bancos = { ...(mainVal.bancos || {}), Airtm: nextAirtmEur };
         const nextMeta = { ...metaVal, usdc: nextUsdc, eurSnapshot: nextAirtmEur, updatedAt: nowIso };
 
         await Promise.all([
@@ -592,13 +590,13 @@ export async function reconcilePendingAirtm(
           adminClient.from("app_config").upsert({ key: "airtm_usdc_meta", value: nextMeta }),
           adminClient
             .from("ledger_airtm_inbox")
-            .update({ audit: parkAudit })
+            .update({ audit: transitAudit })
             .eq("owner_id", ownerId)
             .eq("transaction_id", op.transaction_id)
             .eq("status", "pending"),
         ]);
 
-        applied.push({ transaction_id: op.transaction_id, bank: "Vivid (temporal)", currency: "EUR", source: "vivid_temp_park" });
+        applied.push({ transaction_id: op.transaction_id, bank: "En tránsito", currency: "EUR", source: "in_transit" });
         continue;
       }
 
@@ -636,7 +634,7 @@ export async function reconcilePendingAirtm(
 
       const bankBal = Number(mainVal?.bancos?.[matchedBank] ?? 0);
 
-      if (isParkedInVivid) {
+      if (isLegacyParkedInVivid) {
         const parkedDelta = Number(op.audit?.parked_delta ?? bankDelta);
         const prevVivid = Number(mainVal?.bancos?.Vivid ?? 0);
         const nextVivid = Math.round((prevVivid - parkedDelta) * 100) / 100;
@@ -660,6 +658,22 @@ export async function reconcilePendingAirtm(
             .eq("owner_id", ownerId)
             .eq("transaction_id", op.transaction_id),
         ]);
+      } else if (isInTransit) {
+        const audit = {
+          ...(op.audit || {}),
+          auto: true,
+          in_transit: false,
+          source: matchSource,
+          matched_tx_id: matchedTxId,
+          bank_synced_by_enable_banking: true,
+          cleared_in_transit_at: nowIso,
+          resolved_bank: matchedBank,
+        };
+        await adminClient
+          .from("ledger_airtm_inbox")
+          .update({ audit })
+          .eq("owner_id", ownerId)
+          .eq("transaction_id", op.transaction_id);
       } else {
         const nextUsdc = Math.round((currentUsdc + usdcDelta) * 100) / 100;
         const nextAirtmEur = Math.round(nextUsdc * rate * 100) / 100;

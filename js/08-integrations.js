@@ -180,6 +180,7 @@
 
  function normalizeAirtmOp(op){
   const incoming=Number(op.bank_delta)>0;
+  const inTransit=Boolean(op.audit && (op.audit.in_transit===true || op.audit.parked_in_vivid===true));
   return {
    id:String(op.transaction_id||''),
    source:'AirTM',
@@ -190,6 +191,7 @@
    date:op.received_at,
    description:(op.method||'AirTM')+' · '+(op.usdc_delta>0?'+':'')+us(op.usdc_delta),
    status:'pending',
+   _inTransit:inTransit,
    _airtm:op
   };
  }
@@ -300,7 +302,7 @@
  async function refresh(){
   if(!session){login();return;}
   let [airtmRes,bankInbox]=await Promise.all([
-   api.from('ledger_airtm_inbox').select('transaction_id,received_at,method,currency,bank_delta,usdc_delta').eq('status','pending').order('received_at',{ascending:true}).limit(100),
+   api.from('ledger_airtm_inbox').select('transaction_id,received_at,method,currency,bank_delta,usdc_delta,audit').eq('status','pending').order('received_at',{ascending:true}).limit(100),
    fetchBankSmartInbox().catch(e=>{console.warn('smart_bank_inbox:',e);return {items:[],resolvedIds:[]};})
   ]);
   if(airtmRes.error)throw airtmRes.error;
@@ -312,7 +314,7 @@
     const recon=await window.reconcileAirtmWithBanks(true);
     if(Array.isArray(recon?.reconciled?.applied) && recon.reconciled.applied.length>0){
      [airtmRes,bankInbox]=await Promise.all([
-      api.from('ledger_airtm_inbox').select('transaction_id,received_at,method,currency,bank_delta,usdc_delta').eq('status','pending').order('received_at',{ascending:true}).limit(100),
+      api.from('ledger_airtm_inbox').select('transaction_id,received_at,method,currency,bank_delta,usdc_delta,audit').eq('status','pending').order('received_at',{ascending:true}).limit(100),
       fetchBankSmartInbox().catch(e=>{console.warn('smart_bank_inbox:',e);return {items:[],resolvedIds:[]};})
      ]);
      if(airtmRes.error)throw airtmRes.error;
@@ -328,7 +330,7 @@
   ].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
   const GRACE_MS=5*60*1000;
   const nowMs=Date.now();
-  const entries=pairInboxItems(unified).filter(item=>{
+  const visibleEntries=pairInboxItems(unified).filter(item=>{
    // Give standalone BCP/Interbank emails at least 5 minutes for the matching AirTM email to arrive & auto-reconcile
    if(!item._airtm && !item._pair && ['BCP','Interbank'].includes(item.source)){
     const t=new Date(item.date).getTime();
@@ -337,14 +339,34 @@
    return true;
   });
 
-  const totalPending=entries.length;
+  const newEntries=visibleEntries.filter(x=>!x._inTransit);
+  const transitEntries=visibleEntries.filter(x=>Boolean(x._inTransit));
+  const transitTotalEur=Number(transitEntries.reduce((s,x)=>s+Number(x._airtm?.audit?.transit_delta ?? x._airtm?.audit?.parked_delta ?? x._airtm?.bank_delta ?? 0),0).toFixed(2));
+  if(typeof state==='object' && state){
+   state.inTransitEur=transitTotalEur;
+   if(typeof updateLiveCapitalBanner==='function')try{updateLiveCapitalBanner();}catch(_){}
+  }
+
+  const newCount=newEntries.length;
+  const transitCount=transitEntries.length;
+  const totalPending=newCount+transitCount;
   const prev=count.textContent;
   count.textContent=totalPending?String(totalPending)+(totalPending>=100?'+':''):'';
-  triggerStatus.textContent=totalPending?`${totalPending} ${totalPending===1?'operación pendiente':'operaciones por revisar'}`:'Sin movimientos pendientes';
+  if(newCount && transitCount){
+   triggerStatus.textContent=`${newCount} nueva(s) · ${transitCount} en tránsito`;
+  }else if(newCount){
+   triggerStatus.textContent=`${newCount} ${newCount===1?'notificación nueva':'notificaciones nuevas'}`;
+  }else if(transitCount){
+   triggerStatus.textContent=`${transitCount} en tránsito (${transitTotalEur>=0?'+':''}${fmt(transitTotalEur,'EUR')})`;
+  }else{
+   triggerStatus.textContent='Sin movimientos pendientes';
+  }
   trigger.classList.toggle('has-pending',!!totalPending);
   if(count.textContent&&prev!==count.textContent){trigger.classList.remove('v252-arrival');void trigger.offsetWidth;trigger.classList.add('v252-arrival');}
-  summary.textContent=totalPending?`Movimientos · ${totalPending} pendientes`:'Movimientos inteligentes';
-  msg.textContent=totalPending?'Revisa y confirma cada operación (AirTM, ING, Interbank o BCP) antes de aplicar el cambio al saldo.':'Bandeja al día. No hay movimientos pendientes.';
+  summary.textContent=totalPending?`Movimientos · ${newCount} nueva(s) / ${transitCount} tránsito`:'Movimientos inteligentes';
+  msg.textContent=totalPending
+   ?'Notificaciones nuevas por revisar y movimientos en tránsito (ya aplicados en Airtm, esperando reflejo en banco).'
+   :'Bandeja al día. Sin notificaciones nuevas ni movimientos en tránsito.';
   msg.className='sm-muted v252-lead-msg';
   body.replaceChildren();
   controls.replaceChildren();
@@ -358,7 +380,27 @@
 
   const idleMap=computeInflowIdleMap();
 
-  for(const item of entries){
+  const renderSectionHead=(titleText,pillText,accentCls='')=>{
+   const sec=el('div','',body,'flex items-center justify-between gap-2 pt-3 pb-1 border-t border-black/5 dark:border-white/10 first:border-t-0 first:pt-1');
+   el('span',titleText,sec,'text-[11px] font-bold uppercase tracking-wider text-apple-gray-500 dark:text-apple-gray-400');
+   el('span',pillText,sec,`text-[10px] font-bold font-mono px-2 py-0.5 rounded-full ${accentCls}`);
+  };
+
+  renderSectionHead('Notificaciones nuevas',String(newCount),newCount?'bg-apple-blue/15 text-apple-blue':'bg-black/5 dark:bg-white/10 text-apple-gray-400');
+  if(!newCount){
+   el('div','No hay notificaciones nuevas por revisar.',body,'text-xs text-apple-gray-400 py-2.5 px-1');
+  }
+
+  const orderedEntries=[...newEntries,'__TRANSIT_DIVIDER__',...transitEntries];
+  for(const item of orderedEntries){
+   if(item==='__TRANSIT_DIVIDER__'){
+    const tLabel=transitCount?`${transitCount} · ${transitTotalEur>=0?'+':''}${fmt(transitTotalEur,'EUR')}`:'0';
+    renderSectionHead('Pendientes de efectuar (En tránsito)',tLabel,transitCount?'bg-apple-orange/15 text-apple-orange':'bg-black/5 dark:bg-white/10 text-apple-gray-400');
+    if(!transitCount){
+     el('div','Ningún movimiento en tránsito. Todo reflejado en bancos.',body,'text-xs text-apple-gray-400 py-2.5 px-1');
+    }
+    continue;
+   }
    if(item._pair){
     const op=item._airtm,mate=item._pair,bank=mate.source;
     const incoming=Number(op.bank_delta)>0;
@@ -389,6 +431,42 @@
      preview.textContent=bank+': '+fmt(p.before.bank,op.currency)+' → '+fmt(p.after.bank,op.currency)+'\nAirtm: '+us(p.before.airtm_usdc)+' → '+us(p.after.airtm_usdc);
      apply.disabled=false;
     }).catch(e=>{preview.textContent='No se pudo consultar el saldo. '+(e.message||'');});
+    continue;
+   }
+   if(item._airtm && item._inTransit){
+    const op=item._airtm;
+    const incoming=Number(op.bank_delta)>0;
+    const card=el('div','',body,'sm-entry');
+    card.classList.toggle('sm-incoming',incoming);
+
+    const topBar=el('div','',card,'v252-entry-top');
+    const badge=el('span','',topBar,'v252-op-pill '+(incoming?'is-in':'is-out'));
+    icon('clock',badge,'w-3.5 h-3.5');
+    el('span','En tránsito · Esperando banco',badge);
+    el('span','ID '+String(op.transaction_id||'').slice(-8),topBar,'v252-tx-id');
+
+    el('strong',(incoming?'+':'')+fmt(op.bank_delta,op.currency),card,'v252-op-amount');
+    el('div',op.method+' · '+new Date(op.received_at).toLocaleString('es-ES',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' · Airtm ya actualizado ('+(op.usdc_delta>0?'+':'')+us(op.usdc_delta)+')',card,'sm-muted v252-op-meta');
+
+    const flow=el('div','',card,'v252-flow');
+    el('span','Airtm aplicado',flow,'v252-flow-side');
+    const arrowWrap=el('span','',flow,'v252-flow-arrow');
+    icon('arrow-right',arrowWrap,'w-3.5 h-3.5');
+    el('span','Esperando Enable Banking',flow,'v252-flow-side');
+
+    const footerActions=el('div','',card,'v252-entry-actions');
+    const checkNow=button('Comprobar banco ahora',footerActions,async()=>{
+     if(typeof window.reconcileAirtmWithBanks==='function')await window.reconcileAirtmWithBanks(false);
+     await refresh();
+    },true,'refresh-cw');
+    const markDone=button('Ya reflejado / cerrar',footerActions,async()=>{
+     if(!window.confirm('¿Marcar como ya reflejado en tu banco? No volverá a tocar Airtm ni saldos.'))return;
+     await rpc(op.transaction_id,'ignore');
+     try{await window.syncAllFromCloud(false);}catch(_){}
+     await refresh();
+    },false,'check-circle-2');
+    markDone.classList.add('v252-discard');
+    void checkNow;
     continue;
    }
    if(item._airtm){

@@ -247,13 +247,21 @@ Deno.serve(async (req: Request) => {
     const yesterdayStr = shiftDateStr(todayStr, -1);
     const gastosSince = shiftDateStr(todayStr, -45);
 
-    const [{ data: configRows }, { data: loansRows }, { data: arqueosRows }, { data: gastosRows }, liveFx] = await Promise.all([
+    const [{ data: configRows }, { data: loansRows }, { data: arqueosRows }, { data: gastosRows }, { data: transitRows }, liveFx] = await Promise.all([
       adminClient.from("app_config").select("key, value").in("key", ["main_state", "airtm_usdc_meta"]),
       adminClient.from("prestamos").select("categoria, moneda, monto"),
       adminClient.from("arqueos").select("id, fecha, suma").order("fecha", { ascending: false }).limit(60),
       adminClient.from("gastos").select("id, fecha, monto").gte("fecha", gastosSince),
+      adminClient.from("ledger_airtm_inbox").select("bank_delta, audit").eq("status", "pending").eq("currency", "EUR"),
       fetchLiveFx(),
     ]);
+
+    const inTransitEur = Number(
+      (transitRows || [])
+        .filter((r: any) => r?.audit?.in_transit === true)
+        .reduce((acc: number, r: any) => acc + Number(r?.audit?.transit_delta ?? r?.bank_delta ?? 0), 0)
+        .toFixed(2),
+    );
 
     const mainRow = (configRows || []).find((r: any) => r.key === "main_state");
     const airtmMetaRow = (configRows || []).find((r: any) => r.key === "airtm_usdc_meta");
@@ -293,8 +301,8 @@ Deno.serve(async (req: Request) => {
     const bancosSoles = n("BCP") + n("Interbank");
     const solesAdj = (bancosSoles - capitalSoles) / fxPen;
 
-    const capitalTotal = Number((bancosEur + airtm + acciones + porCobrar + solesAdj).toFixed(2));
-    const liquidezEur = Number((bancosEur + airtm).toFixed(2));
+    const capitalTotal = Number((bancosEur + airtm + acciones + porCobrar + solesAdj + inTransitEur).toFixed(2));
+    const liquidezEur = Number((bancosEur + airtm + inTransitEur).toFixed(2));
     const liquidezPen = Number(bancosSoles.toFixed(2));
 
     const accountList: Array<{ name: string; amount: number; currency: string; group: string; eur: number }> = [];
