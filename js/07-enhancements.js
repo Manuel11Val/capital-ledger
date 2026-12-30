@@ -237,19 +237,28 @@
     hero.insertAdjacentElement('afterend', panel);
   }
 
+  const AIRTM_DEFAULT_ECB_SPREAD = 0.0063; // Calibrado con histórico real Airtm vs BCE (+0,61% a +0,65%)
+
   function getLiveEcbUsdRate() {
     const rate = Number(state?.fxRates?.ECB_USD || 0);
     return (state?.fxRates?.ECB_LIVE && Number.isFinite(rate) && rate > 0.5 && rate < 2.5) ? rate : 0;
   }
 
-  function computeAirtmEurFromUsdc(usdc, ecbUsdPerEur) {
+  function getAirtmEcbSpread(meta) {
+    const s = Number(meta?.airtmSpread);
+    return Number.isFinite(s) && s >= -0.05 && s <= 0.05 ? s : AIRTM_DEFAULT_ECB_SPREAD;
+  }
+
+  function computeAirtmEurFromUsdc(usdc, ecbUsdPerEur, spread = AIRTM_DEFAULT_ECB_SPREAD) {
     const u = Number(usdc || 0);
     const r = Number(ecbUsdPerEur || 0);
+    const sp = Number.isFinite(Number(spread)) ? Number(spread) : AIRTM_DEFAULT_ECB_SPREAD;
     if (!(u > 0) || !(r > 0)) return null;
-    const rateEurPerUsdc = Number((1 / r).toFixed(6));
-    const rateUsdcPerEur = Number(r.toFixed(6));
+    const effectiveUsdPerEur = r * (1 + sp);
+    const rateEurPerUsdc = Number((1 / effectiveUsdPerEur).toFixed(6));
+    const rateUsdcPerEur = Number(effectiveUsdPerEur.toFixed(6));
     const eur = Number((u * rateEurPerUsdc).toFixed(2));
-    return { eur, rateEurPerUsdc, rateUsdcPerEur };
+    return { eur, rateEurPerUsdc, rateUsdcPerEur, spread: Number(sp.toFixed(6)) };
   }
 
   let __airtmEcbPersisting = false;
@@ -260,15 +269,18 @@
     const usdc = Number(meta?.usdc || 0);
     if (!(usdc > 0)) return false;
 
-    const calc = computeAirtmEurFromUsdc(usdc, ecbRate);
+    const spread = getAirtmEcbSpread(meta);
+    const calc = computeAirtmEurFromUsdc(usdc, ecbRate, spread);
     if (!calc) return false;
 
     const currentEur = Number(state?.bancos?.Airtm || 0);
     const prevRate = Number(meta?.rateUsdcPerEur || 0);
+    const prevSpread = Number(meta?.airtmSpread);
     const fxDate = String(state?.fxRates?.ECB_DATE || '');
     const eurChanged = Math.abs(calc.eur - currentEur) >= 0.01;
     const rateChanged = Math.abs(calc.rateUsdcPerEur - prevRate) >= 0.00005;
-    const sourceChanged = meta?.fxSource !== 'BCE' || (fxDate && meta?.fxDate !== fxDate);
+    const spreadMissing = !Number.isFinite(prevSpread);
+    const sourceChanged = meta?.fxSource !== 'BCE_AIRTM' || spreadMissing || (fxDate && meta?.fxDate !== fxDate);
 
     if (!eurChanged && !rateChanged && !sourceChanged) {
       refreshAirtmSubtitleDisplay();
@@ -281,7 +293,9 @@
       eurSnapshot: calc.eur,
       rateUsdcPerEur: calc.rateUsdcPerEur,
       rateEurPerUsdc: calc.rateEurPerUsdc,
-      fxSource: 'BCE',
+      ecbBaseUsd: Number(ecbRate.toFixed(4)),
+      airtmSpread: calc.spread,
+      fxSource: 'BCE_AIRTM',
       fxDate,
       updatedAt: new Date().toISOString()
     };
@@ -320,7 +334,7 @@
     if (!silent && eurChanged && typeof showToast === 'function') {
       const diff = calc.eur - currentEur;
       const sign = diff >= 0 ? '+' : '';
-      showToast('Airtm sincronizado (BCE)', `${formatEUR(calc.eur)} (${sign}${formatEUR(diff)} · 1€ = ${ecbRate.toFixed(4)} $)`, true);
+      showToast('Airtm sincronizado (BCE)', `${formatEUR(calc.eur)} (${sign}${formatEUR(diff)} · 1€ = ${calc.rateUsdcPerEur.toFixed(4)} $)`, true);
     }
     return true;
   }
@@ -332,12 +346,14 @@
     const badge = document.getElementById('airtm-usdc-rate-badge');
     if (!eurInput || !usdcInput) return;
 
+    const meta = state.airtmUsdcMeta || loadAirtmMeta();
     const ecbRate = getLiveEcbUsdRate();
+    const spread = getAirtmEcbSpread(meta);
     const usdc = parseLocaleNumber(usdcInput.value);
 
-    // When editing USDC directly, automatically compute EUR using official BCE rate
+    // When editing USDC directly, automatically compute EUR using BCE + calibrated Airtm spread
     if (source === 'usdc' && usdc > 0 && ecbRate > 0) {
-      const calc = computeAirtmEurFromUsdc(usdc, ecbRate);
+      const calc = computeAirtmEurFromUsdc(usdc, ecbRate, spread);
       if (calc) {
         eurInput.value = calc.eur.toFixed(2);
         if (typeof updateBankEditorDeltaBadge === 'function') updateBankEditorDeltaBadge();
@@ -349,14 +365,16 @@
     if (eur > 0 && usdc > 0) {
       const eurPerUsdc = eur / usdc;
       const impliedUsdPerEur = usdc / eur;
-      const matchesEcb = ecbRate > 0 && Math.abs(impliedUsdPerEur - ecbRate) < 0.0015;
+      const effectiveEcb = ecbRate > 0 ? ecbRate * (1 + spread) : 0;
+      const matchesAuto = effectiveEcb > 0 && Math.abs(impliedUsdPerEur - effectiveEcb) < 0.0015;
       if (badge) {
-        badge.textContent = matchesEcb
-          ? `BCE · 1€ = ${ecbRate.toFixed(4)} $`
+        badge.textContent = matchesAuto
+          ? `Airtm · 1€ = ${effectiveEcb.toFixed(4)} $`
           : `1 USDC = ${eurPerUsdc.toFixed(3)} €`;
       }
     } else if (ecbRate > 0) {
-      if (badge) badge.textContent = `BCE · 1€ = ${ecbRate.toFixed(4)} $`;
+      const effectiveEcb = ecbRate * (1 + spread);
+      if (badge) badge.textContent = `Airtm · 1€ = ${effectiveEcb.toFixed(4)} $`;
     } else {
       if (badge) badge.textContent = '1 USDC = — €';
     }
@@ -372,8 +390,9 @@
       : (eurRate > 0 ? 1 / eurRate : 0);
     const shareAirtm = document.getElementById('stat-airtm-share');
     if (shareAirtm && meta && meta.usdc > 0 && eurRate > 0) {
-      if (meta.fxSource === 'BCE' && usdPerEur > 0) {
-        shareAirtm.textContent = `${meta.usdc.toFixed(2)} USDC · BCE 1€ = ${usdPerEur.toFixed(4)} $`;
+      if ((meta.fxSource === 'BCE_AIRTM' || meta.fxSource === 'BCE') && usdPerEur > 0) {
+        const spPct = (getAirtmEcbSpread(meta) * 100).toFixed(2).replace('.', ',');
+        shareAirtm.textContent = `${meta.usdc.toFixed(2)} USDC · 1€ = ${usdPerEur.toFixed(4)} $ (BCE +${spPct}%)`;
       } else {
         shareAirtm.textContent = `${meta.usdc.toFixed(2)} USDC · 1 USDC = ${eurRate.toFixed(3)} €`;
       }
@@ -475,20 +494,28 @@
         const ecbRate = getLiveEcbUsdRate();
         if (usdc > 0 && eur > 0) {
           const impliedUsdPerEur = usdc / eur;
-          const isBceMatch = ecbRate > 0 && Math.abs(impliedUsdPerEur - ecbRate) < 0.0015;
-          const finalRateUsd = isBceMatch ? Number(ecbRate.toFixed(6)) : Number(impliedUsdPerEur.toFixed(6));
-          const finalRateEur = isBceMatch ? Number((1 / ecbRate).toFixed(6)) : Number((eur / usdc).toFixed(6));
+          const prevMeta = state.airtmUsdcMeta || loadAirtmMeta();
+          let calibratedSpread = getAirtmEcbSpread(prevMeta);
+          // Self-calibrate Airtm's spread over BCE whenever user enters both real EUR & USDC from Airtm
+          if (ecbRate > 0) {
+            const observedSpread = (impliedUsdPerEur / ecbRate) - 1;
+            if (Number.isFinite(observedSpread) && observedSpread >= -0.025 && observedSpread <= 0.035) {
+              calibratedSpread = Number(observedSpread.toFixed(6));
+            }
+          }
           saveAirtmMeta({
             usdc: Number(usdc.toFixed(2)),
             eurSnapshot: Number(eur.toFixed(2)),
-            rateUsdcPerEur: finalRateUsd,
-            rateEurPerUsdc: finalRateEur,
-            fxSource: isBceMatch ? 'BCE' : 'manual',
-            fxDate: isBceMatch ? String(state?.fxRates?.ECB_DATE || '') : '',
+            rateUsdcPerEur: Number(impliedUsdPerEur.toFixed(6)),
+            rateEurPerUsdc: Number((eur / usdc).toFixed(6)),
+            ecbBaseUsd: ecbRate > 0 ? Number(ecbRate.toFixed(4)) : Number(prevMeta?.ecbBaseUsd || 0),
+            airtmSpread: calibratedSpread,
+            fxSource: ecbRate > 0 ? 'BCE_AIRTM' : 'manual',
+            fxDate: ecbRate > 0 ? String(state?.fxRates?.ECB_DATE || '') : '',
             updatedAt: new Date().toISOString()
           });
         } else if (usdc === 0) {
-          saveAirtmMeta({ usdc: 0, rateUsdcPerEur: 0, rateEurPerUsdc: 0, fxSource: 'manual', updatedAt: new Date().toISOString() });
+          saveAirtmMeta({ usdc: 0, rateUsdcPerEur: 0, rateEurPerUsdc: 0, airtmSpread: AIRTM_DEFAULT_ECB_SPREAD, fxSource: 'manual', updatedAt: new Date().toISOString() });
         }
       }
       const res = await origHandleSaveBanks.apply(this, arguments);

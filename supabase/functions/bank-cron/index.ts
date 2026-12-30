@@ -62,8 +62,11 @@ async function syncAirtmToEcbRate(adminClient: any): Promise<any> {
     return { status: "skipped_no_usdc" };
   }
 
-  const rateEurPerUsdc = Number((1 / ecb.usd).toFixed(6));
-  const rateUsdcPerEur = Number(ecb.usd.toFixed(6));
+  const rawSpread = Number(metaVal?.airtmSpread);
+  const airtmSpread = Number.isFinite(rawSpread) && rawSpread >= -0.05 && rawSpread <= 0.05 ? rawSpread : 0.0063;
+  const effectiveUsdPerEur = ecb.usd * (1 + airtmSpread);
+  const rateEurPerUsdc = Number((1 / effectiveUsdPerEur).toFixed(6));
+  const rateUsdcPerEur = Number(effectiveUsdPerEur.toFixed(6));
   const nextEur = Number((usdc * rateEurPerUsdc).toFixed(2));
   const prevEur = Number(mainVal?.bancos?.Airtm ?? 0);
   const prevRate = Number(metaVal?.rateUsdcPerEur ?? 0);
@@ -71,10 +74,11 @@ async function syncAirtmToEcbRate(adminClient: any): Promise<any> {
   if (
     Math.abs(nextEur - prevEur) < 0.01 &&
     Math.abs(rateUsdcPerEur - prevRate) < 0.00005 &&
-    metaVal?.fxSource === "BCE" &&
+    metaVal?.fxSource === "BCE_AIRTM" &&
+    Number.isFinite(rawSpread) &&
     (!ecb.date || metaVal?.fxDate === ecb.date)
   ) {
-    return { status: "unchanged", eur: nextEur, usdc, ecb_usd: ecb.usd, date: ecb.date };
+    return { status: "unchanged", eur: nextEur, usdc, ecb_usd: ecb.usd, airtm_spread: airtmSpread, date: ecb.date };
   }
 
   const nowIso = new Date().toISOString();
@@ -88,7 +92,9 @@ async function syncAirtmToEcbRate(adminClient: any): Promise<any> {
     eurSnapshot: nextEur,
     rateUsdcPerEur,
     rateEurPerUsdc,
-    fxSource: "BCE",
+    ecbBaseUsd: Number(ecb.usd.toFixed(4)),
+    airtmSpread: Number(airtmSpread.toFixed(6)),
+    fxSource: "BCE_AIRTM",
     fxDate: ecb.date,
     updatedAt: nowIso,
   };

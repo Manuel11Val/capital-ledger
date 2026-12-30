@@ -282,8 +282,11 @@ Deno.serve(async (req: Request) => {
     const eurBankKeys = ["N26", "Openbank", "BBVA", "Imagin", "Santander", "Bunq", "Trade", "Wise", "ING", "Vivid", "Sabadell", "Monzo"];
     const bancosEur = eurBankKeys.reduce((acc, k) => acc + n(k), 0);
     const airtmUsdc = finiteOr(airtmMeta.usdc, 0);
-    const airtm = airtmUsdc > 0 && fxEcbUsd && fxEcbUsd > 0
-      ? Number((airtmUsdc * Number((1 / fxEcbUsd).toFixed(6))).toFixed(2))
+    const rawSpread = Number(airtmMeta.airtmSpread);
+    const airtmSpread = Number.isFinite(rawSpread) && rawSpread >= -0.05 && rawSpread <= 0.05 ? rawSpread : 0.0063;
+    const airtmEffectiveRate = fxEcbUsd && fxEcbUsd > 0 ? fxEcbUsd * (1 + airtmSpread) : 0;
+    const airtm = airtmUsdc > 0 && airtmEffectiveRate > 0
+      ? Number((airtmUsdc * Number((1 / airtmEffectiveRate).toFixed(6))).toFixed(2))
       : n("Airtm");
     const acciones = finiteOr(main.acciones, 0);
     const capitalSoles = finiteOr(main.capitalSolesMadre, 1365);
