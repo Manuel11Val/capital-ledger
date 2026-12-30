@@ -392,9 +392,11 @@
     if (shareAirtm && meta && meta.usdc > 0 && eurRate > 0) {
       if ((meta.fxSource === 'BCE_AIRTM' || meta.fxSource === 'BCE') && usdPerEur > 0) {
         const spPct = (getAirtmEcbSpread(meta) * 100).toFixed(2).replace('.', ',');
-        shareAirtm.textContent = `${meta.usdc.toFixed(2)} USDC · 1€ = ${usdPerEur.toFixed(4)} $ (BCE +${spPct}%)`;
+        shareAirtm.textContent = `${Math.round(meta.usdc).toLocaleString('es-ES')} USDC · ${usdPerEur.toFixed(4)} $`;
+        shareAirtm.title = `${meta.usdc.toFixed(2)} USDC · 1€ = ${usdPerEur.toFixed(4)} $ (BCE +${spPct}%)`;
       } else {
-        shareAirtm.textContent = `${meta.usdc.toFixed(2)} USDC · 1 USDC = ${eurRate.toFixed(3)} €`;
+        shareAirtm.textContent = `${Math.round(meta.usdc).toLocaleString('es-ES')} USDC · ${eurRate.toFixed(3)} €`;
+        shareAirtm.title = `${meta.usdc.toFixed(2)} USDC · 1 USDC = ${eurRate.toFixed(3)} €`;
       }
     }
     // Eliminar cualquier chip inferior en la bóveda de Airtm para mantener las 15 tarjetas con idéntica altura

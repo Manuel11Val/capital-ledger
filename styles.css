@@ -71,7 +71,8 @@ body { padding-top: var(--sat); padding-left: var(--sal); padding-right: var(--s
 }
 .ios-bottom-tab-indicator { will-change: transform; }
 .table-scroll-shell { position: relative; overflow: hidden; }
-.table-scroll-shell::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 26px; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.72)); opacity: 1; transition: opacity .2s ease; }
+.table-scroll-shell::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 26px; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.78)); opacity: 1; transition: opacity .2s ease; }
+.dark .table-scroll-shell::after { background: linear-gradient(90deg, rgba(14,18,28,0), rgba(14,18,28,.88)); }
 .table-scroll-shell.is-scrolled::after { opacity: 0; }
 .table-scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
 .arqueo-sticky-col { position: sticky; left: 0; z-index: 3; background: rgba(255,255,255,.96); box-shadow: 7px 0 12px -12px rgba(0,0,0,.45); }
@@ -3055,6 +3056,88 @@ html:not(.dark) body #modal-add-expense .expense-cat-block { background: rgba(25
 html body #modal-add-expense .expense-cat-block.is-selected, html body #modal-add-expense .expense-cat-block[aria-pressed="true"] { border-color: #0a84ff !important; background: rgba(10, 132, 255, 0.14) !important; box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.25) !important; }
 html body #modal-add-expense .expense-split-chip { font-family: var(--v24-font) !important; font-variant-numeric: tabular-nums !important; border-radius: 999px !important; font-weight: 600 !important; }
 html body #modal-add-expense .ux-modal-actions { background: transparent !important; }
+
+/* =========================================================
+   MOBILE & DESKTOP COHESIVE POLISH (ALL 3 TABS)
+   ========================================================= */
+/* Vault sync status pill */
+#banks-last-sync-badge { padding: 3px 9px; border-radius: 9999px; font-variant-numeric: tabular-nums; background: rgba(120, 140, 172, 0.08); border: 1px solid rgba(120, 140, 172, 0.14); transition: background-color 0.2s ease, border-color 0.2s ease; }
+html.dark #banks-last-sync-badge { background: rgba(255, 255, 255, 0.045); border-color: rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.68); }
+
+/* Hero metric tiles: crisp single-line subtitles & subtle accent borders matching widgets */
+#hero-capital-card #hero-metrics-grid .hero-metric-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile[data-accent="airtm"] { border: 1px solid rgba(52, 199, 89, 0.20) !important; }
+html body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile[data-accent="bancos-eur"] { border: 1px solid rgba(0, 122, 255, 0.20) !important; }
+html body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile[data-accent="bancos-pen"],
+html body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile[data-accent="madre"] { border: 1px solid rgba(255, 149, 0, 0.20) !important; }
+html body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile[data-accent="acciones"] { border: 1px solid rgba(175, 82, 222, 0.22) !important; }
+html body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile[data-accent="prestamos"] { border: 1px solid rgba(88, 86, 214, 0.22) !important; }
+html body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile[data-accent="profit"] { border: 1px solid rgba(52, 199, 89, 0.30) !important; background: linear-gradient(145deg, rgba(52, 199, 89, 0.11), rgba(255, 255, 255, 0.72)) !important; }
+html.dark body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile[data-accent="profit"] { border: 1px solid rgba(48, 209, 88, 0.32) !important; background: linear-gradient(145deg, rgba(48, 209, 88, 0.14), rgba(255, 255, 255, 0.03)) !important; }
+html body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile[data-accent="profit"][data-negative="1"] { border-color: rgba(255, 59, 48, 0.32) !important; background: linear-gradient(145deg, rgba(255, 59, 48, 0.10), rgba(255, 255, 255, 0.72)) !important; }
+html.dark body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile[data-accent="profit"][data-negative="1"] { border-color: rgba(255, 69, 58, 0.34) !important; background: linear-gradient(145deg, rgba(255, 69, 58, 0.14), rgba(255, 255, 255, 0.03)) !important; }
+
+@media (min-width: 680px) {
+  html:not(.dark) body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile:not([data-accent="profit"]) { background: rgba(255, 255, 255, 0.56) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 3px 10px rgba(15, 23, 42, 0.03) !important; }
+  html.dark body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile:not([data-accent="profit"]) { background: rgba(255, 255, 255, 0.038) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 4px 12px rgba(0, 0, 0, 0.22) !important; }
+  html body #app-shell #hero-capital-card #hero-metrics-grid .hero-metric-tile { padding: 10px 10px !important; }
+}
+
+/* Vault cards: subtle brand accents & empty-vault visual hierarchy */
+html body #app-shell #bank-cards-grid .vault-bank-card.is-empty-vault { opacity: 0.66; }
+html body #app-shell #bank-cards-grid .vault-bank-card.is-empty-vault:hover { opacity: 0.96; }
+html body #app-shell #bank-cards-grid .vault-bank-card .vault-bank-balance.is-zero-balance { opacity: 0.52; }
+html body #app-shell #bank-cards-grid .vault-bank-card[data-bank="Airtm"] { border-color: rgba(0, 140, 255, 0.24) !important; }
+html.dark body #app-shell #bank-cards-grid .vault-bank-card[data-bank="Airtm"] { border-color: rgba(56, 189, 248, 0.24) !important; }
+html body #app-shell #bank-cards-grid .vault-bank-card[data-bank="BCP"] { border-color: rgba(45, 107, 255, 0.24) !important; }
+html body #app-shell #bank-cards-grid .vault-bank-card[data-bank="Interbank"] { border-color: rgba(0, 196, 81, 0.24) !important; }
+
+/* Wide desktop (>= 1280px): 5x3 balanced vault grid (15 banks, zero orphan row) */
+@media (min-width: 1280px) {
+  html body #app-shell > main, html body #app-shell > header > div { max-width: 1200px !important; }
+  html body #app-shell #bank-cards-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 12px !important; }
+}
+
+/* Arqueos table: sticky column headers & bounded vertical scroll */
+#arqueo-table-scroll { max-height: 460px; overflow-y: auto; }
+#arqueo-table-scroll thead th { position: sticky; top: 0; z-index: 4; background: rgba(242, 242, 247, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+html.dark #arqueo-table-scroll thead th { background: rgba(26, 31, 43, 0.94); }
+#arqueo-table-scroll thead th.arqueo-sticky-col { z-index: 6; }
+
+/* Personal & Préstamos tactile row hover & desktop heights */
+#view-personal .personal-expense-item { border-radius: 12px; transition: background-color 0.15s ease; }
+@media (hover: hover) {
+  #view-personal .personal-expense-item:hover { background: rgba(120, 140, 172, 0.08); }
+  html.dark #view-personal .personal-expense-item:hover { background: rgba(255, 255, 255, 0.045); }
+}
+@media (min-width: 1024px) {
+  #view-prestamos #debtors-directory-list { max-height: 440px; }
+  #view-prestamos #debtors-directory-card .grid.grid-cols-3 > button:nth-child(1) { border-color: rgba(10, 132, 255, 0.22) !important; }
+  #view-prestamos #debtors-directory-card .grid.grid-cols-3 > button:nth-child(2) { border-color: rgba(255, 69, 58, 0.22) !important; }
+}
+
+/* Mobile polish: prevent balance horizontal crowding & iOS Safari input auto-zoom */
+@media (max-width: 679px) {
+  html body #app-shell #hero-capital-card #stat-airtm-capital-total { font-size: clamp(42px, 12.2vw, 60px) !important; }
+  #arqueo-table-scroll { max-height: 360px; }
+  #arqueo-search, #personal-expense-search, #debtors-search-input { font-size: 16px !important; line-height: 1.25; }
+}
+
+/* Subtle custom scrollbars on desktop */
+@media (pointer: fine) {
+  #arqueo-table-scroll::-webkit-scrollbar,
+  #debtors-directory-list::-webkit-scrollbar,
+  #list-dossier-prestamos::-webkit-scrollbar,
+  #list-dossier-pagos::-webkit-scrollbar { width: 6px; height: 6px; }
+  #arqueo-table-scroll::-webkit-scrollbar-thumb,
+  #debtors-directory-list::-webkit-scrollbar-thumb,
+  #list-dossier-prestamos::-webkit-scrollbar-thumb,
+  #list-dossier-pagos::-webkit-scrollbar-thumb { background: rgba(120, 140, 172, 0.28); border-radius: 9999px; }
+  html.dark #arqueo-table-scroll::-webkit-scrollbar-thumb,
+  html.dark #debtors-directory-list::-webkit-scrollbar-thumb,
+  html.dark #list-dossier-prestamos::-webkit-scrollbar-thumb,
+  html.dark #list-dossier-pagos::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); }
+}
 
 /* Unified Reduced Motion Accessibility Reset */
 @media (prefers-reduced-motion: reduce) {

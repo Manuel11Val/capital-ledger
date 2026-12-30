@@ -90,6 +90,10 @@
       const profitHoy = dailyRef.profitHoy;
 
       const profitElem = document.getElementById('stat-profit-hoy');
+      const profitTile = document.getElementById('hero-profit-tile');
+      if (profitTile) {
+        profitTile.dataset.negative = profitHoy < -0.004 ? '1' : '0';
+      }
       if (profitElem) {
         if (profitHoy > 0.004) {
           profitElem.innerText = `+${formatEUR(profitHoy)}`;
@@ -178,7 +182,7 @@
               : 'is-negative';
 
           const card = document.createElement('div');
-          card.className = 'vault-bank-card vault-capsule-card ios-tap apple-card cursor-pointer';
+          card.className = `vault-bank-card vault-capsule-card ios-tap apple-card cursor-pointer${isZeroBalance ? ' is-empty-vault' : ''}`;
           card.dataset.bank = name;
           card.onclick = () => openBankQuickEditor(name);
           card.innerHTML = `
