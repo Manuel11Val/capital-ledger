@@ -640,21 +640,21 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2.5">
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-semibold text-apple-gray-500">Monto</label>
-            <button type="button" id="btn-fill-remaining-debt" onclick="fillRemainingDebtInLoanModal()" class="hidden text-[10px] font-bold text-apple-green hover:underline">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center justify-between gap-1.5 mb-1 min-w-0">
+            <label class="block text-xs font-semibold text-apple-gray-500 shrink-0">Monto</label>
+            <button type="button" id="btn-fill-remaining-debt" onclick="fillRemainingDebtInLoanModal()" class="hidden text-[10px] font-bold text-apple-green hover:underline truncate whitespace-nowrap min-w-0">
               Saldar todo
             </button>
           </div>
           <input type="number" step="0.01" required name="amount" placeholder="0.00" inputmode="decimal"
-                 class="w-full px-3 py-2 text-lg font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none focus:border-apple-blue">
+                 class="w-full min-w-0 h-[46px] px-3 py-2 text-lg font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none focus:border-apple-blue">
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="block text-xs font-semibold text-apple-gray-500 mb-1">Fecha</label>
           <input type="date" required name="date" id="input-loan-date"
-                 class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none">
+                 class="w-full min-w-0 max-w-full h-[46px] px-3 py-2 text-sm font-semibold rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none focus:border-apple-blue">
         </div>
       </div>
 
