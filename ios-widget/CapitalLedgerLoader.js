@@ -9,10 +9,7 @@
 
 const WIDGET_TOKEN = "PEGA_TU_TOKEN_AQUI";
 const KEYCHAIN_TOKEN_KEY = "CAPITAL_LEDGER_WIDGET_TOKEN";
-const OPEN_IN_FULLSCREEN = true;
-const TAP_TO_OPEN = true;
-const CODE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // Refresca código cada 6h (o inmediato al ejecutar en app)
-const APP_URL = "https://manuel11val.github.io/capital-ledger/";
+const CODE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // Refresca código cada 6h en segundo plano (inmediato al tocar/ejecutar)
 const URLS = [
   "https://raw.githubusercontent.com/Manuel11Val/capital-ledger/main/ios-widget/CapitalLedgerWidget.js",
   "https://manuel11val.github.io/capital-ledger/ios-widget/CapitalLedgerWidget.js"
@@ -67,14 +64,6 @@ function renderLoaderError(msg) {
 
 (async () => {
   try {
-    if (typeof args !== "undefined" && args.queryParameters && args.queryParameters.action === "open") {
-      const wv = new WebView();
-      await wv.loadURL(APP_URL);
-      await wv.present(true);
-      Script.complete();
-      return;
-    }
-
     const fm = FileManager.local();
     const codePath = fm.joinPath(fm.cacheDirectory(), "capital_ledger_widget_code.js");
     const metaPath = fm.joinPath(fm.cacheDirectory(), "capital_ledger_widget_code.meta.json");
@@ -145,10 +134,7 @@ function renderLoaderError(msg) {
     const getRunner = new Function("__CAPITAL_LOADER__", code + "\nreturn runCapitalWidget;");
     const runCapitalWidget = getRunner(true);
     await runCapitalWidget({
-      token: resolveWidgetToken(),
-      appUrl: APP_URL,
-      openInFullscreen: OPEN_IN_FULLSCREEN,
-      tapToOpen: TAP_TO_OPEN
+      token: resolveWidgetToken()
     });
   } catch (err) {
     const w = renderLoaderError(err && err.message ? err.message : String(err));

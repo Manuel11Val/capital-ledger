@@ -10,7 +10,6 @@
 
 const DEFAULT_WIDGET_URL = "https://twslpgpawqrxpadrrshb.supabase.co/functions/v1/capital-widget";
 const DEFAULT_WIDGET_TOKEN = "PEGA_TU_TOKEN_AQUI";
-const DEFAULT_APP_URL = "https://manuel11val.github.io/capital-ledger/";
 
 const BANK_CUSTOM_LOGOS = {};
 
@@ -202,7 +201,7 @@ function normalizeParam(raw) {
 function getWidgetMode(overrideConfig) {
   const raw =
     (overrideConfig && overrideConfig.mode) ||
-    (typeof args !== "undefined" && args && args.widgetParameter) ||
+    (typeof args !== "undefined" && args && (args.widgetParameter || (args.queryParameters && args.queryParameters.mode))) ||
     "";
   const p = normalizeParam(raw);
   if (!p) return { type: "capital", tall: false };
@@ -219,6 +218,41 @@ function getWidgetMode(overrideConfig) {
     return { type: "banks", filter: "all", title: "BANCOS" };
   }
   return { type: "capital", tall: false };
+}
+
+function getWidgetFamily() {
+  if (typeof config !== "undefined" && config && config.widgetFamily) {
+    return config.widgetFamily;
+  }
+  const qFam =
+    typeof args !== "undefined" && args && args.queryParameters
+      ? String(args.queryParameters.family || "")
+      : "";
+  if (qFam === "small" || qFam === "medium" || qFam === "large" || qFam === "extraLarge") {
+    return qFam;
+  }
+  return "medium";
+}
+
+function buildRefreshUrl(mode, family) {
+  if (typeof URLScheme === "undefined" || typeof URLScheme.forRunningScript !== "function") {
+    return null;
+  }
+  const base = URLScheme.forRunningScript();
+  if (!base) return null;
+  const params = ["action=refresh"];
+  let modeParam = "";
+  if (mode && mode.type === "banks") {
+    modeParam = mode.filter === "es" ? "es" : mode.filter === "pe" ? "pe" : "bancos";
+  } else if (mode && mode.tall) {
+    modeParam = "alto";
+  }
+  if (modeParam) params.push(`mode=${encodeURIComponent(modeParam)}`);
+  if (family === "small" || family === "medium" || family === "large" || family === "extraLarge") {
+    params.push(`family=${encodeURIComponent(family)}`);
+  }
+  const sep = base.includes("?") ? "&" : "?";
+  return `${base}${sep}${params.join("&")}`;
 }
 
 async function fetchWidgetData(widgetUrl, widgetToken) {
@@ -1116,7 +1150,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig, errorReason = null) {
     w.url = tapUrl;
   }
 
-  const family = config.widgetFamily || "medium";
+  const family = getWidgetFamily();
   const isLockScreen =
     family === "accessoryCircular" ||
     family === "accessoryRectangular" ||
@@ -1589,36 +1623,14 @@ async function runCapitalWidget(overrideConfig = {}) {
     } catch (_) {}
   }
   if (!widgetToken) widgetToken = DEFAULT_WIDGET_TOKEN;
-  const appUrl = overrideConfig.appUrl || DEFAULT_APP_URL;
-  const openInFullscreen = overrideConfig.openInFullscreen === true;
 
-  if (
-    typeof args !== "undefined" &&
-    args &&
-    args.queryParameters &&
-    args.queryParameters.action === "open"
-  ) {
-    const wv = new WebView();
-    await wv.loadURL(appUrl);
-    await wv.present(true);
-    Script.complete();
-    return;
-  }
-
-  const tapToOpen = overrideConfig.tapToOpen !== false;
-  let tapUrl = null;
-  if (tapToOpen) {
-    tapUrl = openInFullscreen && typeof URLScheme !== "undefined"
-      ? `${URLScheme.forRunningScript()}?action=open`
-      : appUrl;
-  }
-
-  const family = config.widgetFamily || "medium";
+  const family = getWidgetFamily();
   const isLockScreen =
     family === "accessoryCircular" ||
     family === "accessoryRectangular" ||
     family === "accessoryInline";
   const mode = getWidgetMode(overrideConfig);
+  const tapUrl = buildRefreshUrl(mode, family);
   const needsBankLogos =
     !isLockScreen &&
     (mode.type === "banks" || family === "large" || family === "extraLarge");
