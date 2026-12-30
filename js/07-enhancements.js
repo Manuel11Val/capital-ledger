@@ -263,6 +263,9 @@
 
   let __airtmEcbPersisting = false;
   async function syncAirtmAutoEcbBalance({ persist = true, silent = true } = {}) {
+    // CRITICAL: Never run or write to Supabase before initial cloud sync completes,
+    // otherwise stale localStorage from an inactive device could overwrite newer cloud balances.
+    if (!window.__ledgerCloudSyncedOnce) return false;
     const ecbRate = getLiveEcbUsdRate();
     if (!ecbRate) return false;
     const meta = state.airtmUsdcMeta || loadAirtmMeta();
@@ -318,11 +321,48 @@
       updateAirtmUsdcCalculation();
     }
 
-    if (persist && window.__ledgerAuthUnlocked && !__airtmEcbPersisting) {
+    // Surgical cloud patch: read latest cloud main_state & airtm_usdc_meta first so we NEVER overwrite other banks
+    if (persist && window.__ledgerAuthUnlocked && supabaseClient && !__airtmEcbPersisting) {
       __airtmEcbPersisting = true;
       try {
-        if (typeof window.saveGlobalConfigToCloud === 'function') {
-          await window.saveGlobalConfigToCloud();
+        const { data: rows, error: readErr } = await supabaseClient
+          .from('app_config')
+          .select('key, value')
+          .in('key', ['main_state', 'airtm_usdc_meta']);
+        if (!readErr && Array.isArray(rows)) {
+          const cloudMain = rows.find(r => r.key === 'main_state')?.value;
+          const cloudMeta = rows.find(r => r.key === 'airtm_usdc_meta')?.value;
+          const cloudUsdc = Number(cloudMeta?.usdc || 0);
+          if (cloudMain && typeof cloudMain === 'object' && cloudUsdc > 0) {
+            const cloudSpread = getAirtmEcbSpread(cloudMeta);
+            const cloudCalc = computeAirtmEurFromUsdc(cloudUsdc, ecbRate, cloudSpread);
+            if (cloudCalc) {
+              const patchedMain = {
+                ...cloudMain,
+                bancos: { ...(cloudMain.bancos || {}), Airtm: cloudCalc.eur }
+              };
+              const patchedMeta = {
+                ...cloudMeta,
+                usdc: Number(cloudUsdc.toFixed(2)),
+                eurSnapshot: cloudCalc.eur,
+                rateUsdcPerEur: cloudCalc.rateUsdcPerEur,
+                rateEurPerUsdc: cloudCalc.rateEurPerUsdc,
+                ecbBaseUsd: Number(ecbRate.toFixed(4)),
+                airtmSpread: cloudCalc.spread,
+                fxSource: 'BCE_AIRTM',
+                fxDate,
+                updatedAt: new Date().toISOString()
+              };
+              await Promise.all([
+                supabaseClient.from('app_config').upsert({ key: 'main_state', value: patchedMain }),
+                supabaseClient.from('app_config').upsert({ key: 'airtm_usdc_meta', value: patchedMeta })
+              ]);
+              state.bancos['Airtm'] = cloudCalc.eur;
+              saveAirtmMeta(patchedMeta);
+              if (typeof renderAirtmModule === 'function') renderAirtmModule();
+              refreshAirtmSubtitleDisplay();
+            }
+          }
         }
       } catch (e) {
         console.warn('No se pudo persistir Airtm BCE automático:', e);

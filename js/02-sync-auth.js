@@ -210,6 +210,7 @@
           __syncTodayOpeningBaselineFromCloud();
         }
         safeLocalStorageSet(LOCAL_STORAGE_BACKUP, JSON.stringify(state));
+        window.__ledgerCloudSyncedOnce = true;
         setCloudStatus(true, "En línea");
 
         // Renderizamos primero la pestaña activa para respuesta inmediata en iPhone
