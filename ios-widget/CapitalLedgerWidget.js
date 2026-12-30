@@ -62,6 +62,7 @@ async function preloadBankLogos(accounts) {
   const tasks = accounts.map(async (acc) => {
     const name = String(acc.name || "");
     if (!name || logoImages[name]) return;
+    if (name === "BCP") return; // Rendered natively in DrawContext (official blue/orange brand badge)
     const domain = BANK_DOMAINS[name];
     if (!domain) return;
 
@@ -125,6 +126,30 @@ function getBankIcon(name, size = 14) {
   dc.addPath(path);
   dc.setFillColor(new Color(brand.bg));
   dc.fillPath();
+
+  if (name === "BCP") {
+    const sc = s / 128;
+    const slash = new Path();
+    slash.move(new Point(84 * sc, 20 * sc));
+    slash.addLine(new Point(108 * sc, 20 * sc));
+    slash.addLine(new Point(74 * sc, 108 * sc));
+    slash.addLine(new Point(50 * sc, 108 * sc));
+    slash.closeSubpath();
+    dc.addPath(slash);
+    dc.setFillColor(new Color("#FF7800"));
+    dc.fillPath();
+
+    const fs = Math.round(s * 0.31);
+    dc.setFont(Font.heavySystemFont(fs));
+    dc.setTextColor(Color.white());
+    dc.setTextAlignedCenter();
+    const yBcp = Math.round((s - fs * 1.15) / 2);
+    dc.drawTextInRect("BCP", new Rect(0, yBcp, s, s - yBcp));
+
+    const bcpImg = dc.getImage();
+    fallbackIconCache[key] = bcpImg;
+    return bcpImg;
+  }
 
   const label = brand.txt;
   const fontSize = label.length >= 2 ? Math.round(s * 0.44) : Math.round(s * 0.56);
@@ -423,10 +448,21 @@ function addHeroWithSparklineBehind(parent, data, profit, isPos, opts = {}) {
 
   addSplitBalanceRow(box, data.capital_total, opts.valSize || 48, opts.centsSize || 23);
 
+  if (opts.hidePill) {
+    return box;
+  }
+
   box.addSpacer(opts.pillGap ?? 4);
 
   // High-contrast Profit pill floating cleanly over the sparkline
-  const pillRow = box.addStack();
+  addDailyProfitPill(box, data, profit, isPos, opts);
+
+  return box;
+}
+
+function addDailyProfitPill(parent, data, profit, isPos, opts = {}) {
+  const profitHex = isPos ? "#30D158" : "#FF453A";
+  const pillRow = parent.addStack();
   pillRow.addSpacer();
   const pill = pillRow.addStack();
   pill.backgroundColor = new Color("#111624", 0.94);
@@ -440,8 +476,7 @@ function addHeroWithSparklineBehind(parent, data, profit, isPos, opts = {}) {
   pTxt.lineLimit = 1;
   pTxt.minimumScaleFactor = 0.76;
   pillRow.addSpacer();
-
-  return box;
+  return pillRow;
 }
 
 function addGlassMetricCard(parent, label, value, colorHex, opts = {}) {
@@ -1565,12 +1600,16 @@ function buildWidget(data, cached, tapUrl, overrideConfig, errorReason = null) {
 
     addHeroWithSparklineBehind(leftCol, data, profit, isPos, {
       width: 170,
-      height: 76,
+      height: 58,
       valSize: 32,
       centsSize: 16,
-      pillSize: 9,
-      padV: 6,
+      padV: 4,
       padH: 4,
+      hidePill: true,
+    });
+    leftCol.addSpacer(4);
+    addDailyProfitPill(leftCol, data, profit, isPos, {
+      pillSize: 9,
       pillPadV: 2.5,
       pillPadH: 8,
     });
