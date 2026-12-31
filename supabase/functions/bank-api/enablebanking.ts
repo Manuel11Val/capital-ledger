@@ -549,10 +549,17 @@ export async function reconcilePendingAirtm(
         Number.isFinite(balanceDeltas[matchedBank]) &&
         Math.abs(balanceDeltas[matchedBank] - bankDelta) <= 0.02
       );
+      // If the exact posted transaction is already in bank_transactions (enable_banking_tx),
+      // the bank sync already reflects it even if the AirTM email arrived a few minutes later.
       const balanceSyncedAfterOp = !!(
         matchedBank &&
         matchSource !== "enable_banking_method" &&
-        (matchSource === "enable_banking_balance_delta" || hasMatchingBalanceDelta || bankLastBalMs > opTimeMs)
+        (
+          matchSource === "enable_banking_tx" ||
+          matchSource === "enable_banking_balance_delta" ||
+          hasMatchingBalanceDelta ||
+          bankLastBalMs > opTimeMs
+        )
       );
 
       if (!balanceSyncedAfterOp && !isInTransit) {
