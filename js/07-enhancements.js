@@ -1977,8 +1977,11 @@
 /* --- [fx-radar-7d-30d-advisor] --- */
 (function() {
   'use strict';
-  const FX_RADAR_CACHE_KEY = 'CAPITAL_LEDGER_FX_RADAR_CACHE_V2';
+  const FX_RADAR_CACHE_KEY = 'CAPITAL_LEDGER_FX_RADAR_CACHE_V3';
   let fxRadarWindow = '7d';
+  let fxActivePair = 'EURUSD';
+  let fxSimFrom = 'USD';
+  let fxSimTo = 'EUR';
   let fxRadarData = null;
 
   function isoDaysAgo(days) {
@@ -2067,8 +2070,8 @@
     const ecb7Vals = ecbDates.filter(d => d >= d7).map(d => Number(ecbRates[d]?.USD));
     const ecb30Vals = ecbDates.map(d => Number(ecbRates[d]?.USD));
 
-    const samples7 = [api2, api4, api7].filter(Boolean);
-    const samples30 = [api2, api4, api7, api14, api21, api30].filter(Boolean);
+    const samples7 = [api7, api4, api2].filter(Boolean);
+    const samples30 = [api30, api21, api14, api7, api4, api2].filter(Boolean);
 
     const buildRef = (apiRef, ecbRef, ecbVals, penSamples) => {
       const eurUsd = ecbRef?.eurUsd || apiRef?.eurUsd || 0;
@@ -2080,6 +2083,11 @@
         eurPen,
         usdPen,
         date: ecbRef?.date || apiRef?.date || '',
+        series: {
+          EURUSD: ecbVals.filter(v => Number.isFinite(v) && v > 0),
+          USDPEN: penSamples.map(s => s.usdPen).filter(v => Number.isFinite(v) && v > 0),
+          EURPEN: penSamples.map(s => s.eurPen).filter(v => Number.isFinite(v) && v > 0)
+        },
         range: {
           eurUsd: minMaxOf([...ecbVals, eurUsd]),
           eurPen: minMaxOf([...penSamples.map(s => s.eurPen), eurPen]),
@@ -2136,178 +2144,185 @@
     return { pct, valid: true, text: `${sign}${pct.toFixed(2)}%` };
   }
 
+  function renderFxSparkline(points, isUp) {
+    const svg = document.getElementById('fx-radar-sparkline-svg');
+    if (!svg) return;
+    if (!Array.isArray(points) || points.length < 2) {
+      svg.innerHTML = '';
+      return;
+    }
+    const w = 420, h = 120, padX = 12, padTop = 18, padBot = 16;
+    const min = Math.min(...points), max = Math.max(...points);
+    const span = Math.max(max - min, max * 0.002, 0.0001);
+    const pts = points.map((v, i) => ({
+      x: padX + (i / (points.length - 1)) * (w - padX * 2),
+      y: padTop + (h - padTop - padBot) - ((v - min) / span) * (h - padTop - padBot)
+    }));
+    let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1], cur = pts[i];
+      const mx = ((prev.x + cur.x) / 2).toFixed(1);
+      d += ` C ${mx} ${prev.y.toFixed(1)}, ${mx} ${cur.y.toFixed(1)}, ${cur.x.toFixed(1)} ${cur.y.toFixed(1)}`;
+    }
+    const last = pts[pts.length - 1];
+    const area = `${d} L ${last.x.toFixed(1)} ${h} L ${pts[0].x.toFixed(1)} ${h} Z`;
+    const color = isUp ? '#30D158' : '#FF9500';
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="fxSparkGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${color}" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="${color}" stop-opacity="0.0" />
+        </linearGradient>
+      </defs>
+      <path d="${area}" fill="url(#fxSparkGrad)" />
+      <path d="${d}" fill="none" stroke="${color}" stroke-opacity="0.22" stroke-width="7" stroke-linecap="round" />
+      <path d="${d}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" />
+      <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4" fill="${color}" stroke="#FFFFFF" stroke-width="1.5" />
+    `;
+  }
+
   function renderFxSimVerdict() {
-    const fromEl = document.getElementById('fx-sim-from');
-    const toEl = document.getElementById('fx-sim-to');
+    const fromBtn = document.getElementById('fx-sim-from-btn');
+    const toBtn = document.getElementById('fx-sim-to-btn');
     const amtEl = document.getElementById('fx-sim-amount');
     const outEl = document.getElementById('fx-sim-output');
     const pillEl = document.getElementById('fx-sim-pill');
     const textEl = document.getElementById('fx-sim-text');
-    if (!fromEl || !toEl || !pillEl || !textEl) return;
+    if (!pillEl || !textEl) return;
 
-    const from = fromEl.value || 'PEN';
-    const to = toEl.value || 'EUR';
+    const lbl = (c) => (c === 'USD' ? 'USDC' : c);
+    if (fromBtn) fromBtn.textContent = lbl(fxSimFrom);
+    if (toBtn) toBtn.textContent = lbl(fxSimTo);
+
     const amount = Math.max(0, Number(amtEl?.value || 0));
     const now = getCurrentFxSnapshot();
     const ref = fxRadarWindow === '30d' ? fxRadarData?.d30 : fxRadarData?.d7;
     const winLabel = fxRadarWindow === '30d' ? '30D' : '7D';
 
-    if (from === to) {
-      if (outEl) outEl.textContent = formatCurVal(from, amount);
-      pillEl.className = 'fx-radar-badge is-neutral shrink-0';
-      pillEl.textContent = 'Misma divisa';
-      textEl.textContent = 'Elige dos divisas distintas para ver la guía.';
-      return;
-    }
-
-    const rateNow = getDirectionalRate(from, to, now);
-    const ratePrev = ref ? getDirectionalRate(from, to, ref) : 0;
+    const rateNow = getDirectionalRate(fxSimFrom, fxSimTo, now);
+    const ratePrev = ref ? getDirectionalRate(fxSimFrom, fxSimTo, ref) : 0;
     const outNow = amount * rateNow;
     const outPrev = ratePrev > 0 ? amount * ratePrev : 0;
     const diffOut = ratePrev > 0 ? (outNow - outPrev) : 0;
     const delta = formatPctDelta(rateNow, ratePrev);
 
-    if (outEl) outEl.textContent = `${formatCurVal(to, outNow)}`;
+    if (outEl) outEl.textContent = formatCurVal(fxSimTo, outNow);
 
     if (!delta.valid) {
       pillEl.className = 'fx-radar-badge is-neutral shrink-0';
       pillEl.textContent = 'En vivo';
-      textEl.textContent = `1 ${from === 'USD' ? 'USDC' : from} = ${rateNow.toFixed(4)} ${to === 'USD' ? 'USDC' : to}`;
+      textEl.textContent = `1 ${lbl(fxSimFrom)} = ${rateNow.toFixed(4)} ${lbl(fxSimTo)}`;
       return;
     }
 
     if (delta.pct >= 0.25) {
       pillEl.className = 'fx-radar-badge is-up shrink-0';
       pillEl.textContent = `Favorable ${delta.text}`;
-      textEl.textContent = `+${formatCurVal(to, Math.abs(diffOut))} vs hace ${winLabel} · Buen punto para convertir o reponer ${to === 'USD' ? 'USDC' : to}.`;
+      textEl.textContent = `+${formatCurVal(fxSimTo, Math.abs(diffOut))} vs ${winLabel} · Buen punto para reponer ${lbl(fxSimTo)}`;
     } else if (delta.pct <= -0.25) {
       pillEl.className = 'fx-radar-badge is-down shrink-0';
       pillEl.textContent = `Pide +margen ${delta.text}`;
-      textEl.textContent = `${formatCurVal(to, diffOut)} vs hace ${winLabel} · Sube un poco tu spread para cubrir reposición.`;
+      textEl.textContent = `${formatCurVal(fxSimTo, diffOut)} vs ${winLabel} · Sube un poco tu spread`;
     } else {
       pillEl.className = 'fx-radar-badge is-neutral shrink-0';
       pillEl.textContent = `Neutro ${delta.text}`;
-      textEl.textContent = `1 ${from === 'USD' ? 'USDC' : from} = ${rateNow.toFixed(4)} ${to === 'USD' ? 'USDC' : to} · Opera normal con tu margen habitual.`;
+      textEl.textContent = `1 ${lbl(fxSimFrom)} = ${rateNow.toFixed(4)} ${lbl(fxSimTo)} · Opera normal`;
     }
   }
 
   window.renderFxSimVerdict = renderFxSimVerdict;
 
+  window.cycleFxSimCurrency = function(side) {
+    const order = ['USD', 'PEN', 'EUR'];
+    if (side === 'from') {
+      let next = order[(order.indexOf(fxSimFrom) + 1) % order.length];
+      if (next === fxSimTo) next = order[(order.indexOf(next) + 1) % order.length];
+      fxSimFrom = next;
+    } else {
+      let next = order[(order.indexOf(fxSimTo) + 1) % order.length];
+      if (next === fxSimFrom) next = order[(order.indexOf(next) + 1) % order.length];
+      fxSimTo = next;
+    }
+    renderFxSimVerdict();
+  };
+
   window.swapFxSimCurrencies = function() {
-    const fromEl = document.getElementById('fx-sim-from');
-    const toEl = document.getElementById('fx-sim-to');
-    if (!fromEl || !toEl) return;
-    const tmp = fromEl.value;
-    fromEl.value = toEl.value;
-    toEl.value = tmp;
+    const tmp = fxSimFrom;
+    fxSimFrom = fxSimTo;
+    fxSimTo = tmp;
     renderFxSimVerdict();
   };
 
   window.selectFxSimPair = function(from, to) {
-    const fromEl = document.getElementById('fx-sim-from');
-    const toEl = document.getElementById('fx-sim-to');
-    if (fromEl) fromEl.value = from;
-    if (toEl) toEl.value = to;
+    fxSimFrom = from;
+    fxSimTo = to;
     renderFxSimVerdict();
   };
 
+  window.setFxActivePair = function(pair) {
+    fxActivePair = ['EURUSD', 'USDPEN', 'EURPEN'].includes(pair) ? pair : 'EURUSD';
+    document.getElementById('fx-pair-tab-eurusd')?.classList.toggle('is-active', fxActivePair === 'EURUSD');
+    document.getElementById('fx-pair-tab-usdpen')?.classList.toggle('is-active', fxActivePair === 'USDPEN');
+    document.getElementById('fx-pair-tab-eurpen')?.classList.toggle('is-active', fxActivePair === 'EURPEN');
+    renderFxRadarWidget();
+  };
+
   function renderFxRadarWidget() {
-    const grid = document.getElementById('fx-radar-pairs-grid');
+    const kickerEl = document.getElementById('fx-hero-kicker');
+    const rateEl = document.getElementById('fx-hero-rate');
+    const unitEl = document.getElementById('fx-hero-unit');
+    const deltaEl = document.getElementById('fx-hero-delta-pill');
+    const boundsEl = document.getElementById('fx-hero-bounds');
     const goodList = document.getElementById('fx-radar-good-list');
     const avoidList = document.getElementById('fx-radar-avoid-list');
-    const strengthBar = document.getElementById('fx-strength-bar');
-    const subEl = document.getElementById('fx-radar-subtitle');
-    if (!grid) return;
+    if (!rateEl) return;
 
     const now = getCurrentFxSnapshot();
     const ref = fxRadarWindow === '30d' ? fxRadarData?.d30 : fxRadarData?.d7;
-    const winLabel = fxRadarWindow === '30d' ? '30D' : '7D';
-    if (subEl) subEl.textContent = fxRadarWindow === '30d' ? 'Fuerza vs último mes (30 días)' : 'Fuerza vs última semana (7 días)';
+    const winLabel = fxRadarWindow === '30d' ? '30 DÍAS' : '7 DÍAS';
+    const winShort = fxRadarWindow === '30d' ? '30D' : '7D';
 
-    const dEurUsd = formatPctDelta(now.eurUsd, ref?.eurUsd);
-    const dUsdPen = formatPctDelta(now.usdPen, ref?.usdPen);
-    const dEurPen = formatPctDelta(now.eurPen, ref?.eurPen);
+    const pairMeta = {
+      EURUSD: { kicker: `1 EURO EN DÓLARES · ${winLabel}`, now: now.eurUsd, prev: ref?.eurUsd, range: ref?.range?.eurUsd, series: ref?.series?.EURUSD, dec: 4, unit: '$', up: 'Euro fuerte', down: 'Euro débil' },
+      USDPEN: { kicker: `1 DÓLAR EN SOLES · ${winLabel}`, now: now.usdPen, prev: ref?.usdPen, range: ref?.range?.usdPen, series: ref?.series?.USDPEN, dec: 3, unit: 'S/.', up: 'Dólar fuerte', down: 'Sol fuerte' },
+      EURPEN: { kicker: `1 EURO EN SOLES · ${winLabel}`, now: now.eurPen, prev: ref?.eurPen, range: ref?.range?.eurPen, series: ref?.series?.EURPEN, dec: 3, unit: 'S/.', up: 'Euro caro', down: 'Euro barato' }
+    }[fxActivePair];
 
-    const buildTile = (label, fromCode, toCode, nowVal, prevVal, rangeObj, decimals, unit, delta) => {
-      const thresh = 0.25;
-      let deltaCls = 'text-apple-gray-400';
-      if (delta.valid) {
-        if (delta.pct >= thresh) deltaCls = 'text-apple-green';
-        else if (delta.pct <= -thresh) deltaCls = 'text-apple-red';
+    const delta = formatPctDelta(pairMeta.now, pairMeta.prev);
+    if (kickerEl) kickerEl.textContent = pairMeta.kicker;
+    rateEl.textContent = pairMeta.now.toFixed(pairMeta.dec).replace('.', ',');
+    if (unitEl) unitEl.textContent = pairMeta.unit;
+
+    if (deltaEl) {
+      if (!delta.valid) {
+        deltaEl.className = 'fx-radar-badge is-neutral';
+        deltaEl.textContent = 'En vivo';
+      } else if (delta.pct >= 0.25) {
+        deltaEl.className = 'fx-radar-badge is-up';
+        deltaEl.textContent = `▲ ${delta.text} · ${pairMeta.up}`;
+      } else if (delta.pct <= -0.25) {
+        deltaEl.className = 'fx-radar-badge is-down';
+        deltaEl.textContent = `▼ ${delta.text} · ${pairMeta.down}`;
+      } else {
+        deltaEl.className = 'fx-radar-badge is-neutral';
+        deltaEl.textContent = `${delta.text} · Estable`;
       }
-      const lo = rangeObj ? Math.min(rangeObj.min, nowVal) : 0;
-      const hi = rangeObj ? Math.max(rangeObj.max, nowVal) : 0;
-      const hasRange = lo > 0 && hi > lo;
-      const posPct = hasRange ? Math.max(4, Math.min(96, ((nowVal - lo) / (hi - lo)) * 100)) : 50;
-      const extremeTag = hasRange
-        ? (posPct <= 10 ? `<span class="fx-extreme-tag">MÍN</span>` : (posPct >= 90 ? `<span class="fx-extreme-tag">MÁX</span>` : ''))
-        : '';
-      const rangeLabels = hasRange
-        ? `<div class="flex items-center justify-between text-[8.5px] font-mono text-apple-gray-400 mt-1 tabular-nums"><span>${lo.toFixed(decimals === 4 ? 3 : 2)}</span><span>${hi.toFixed(decimals === 4 ? 3 : 2)}</span></div>`
-        : `<div class="text-[8.5px] font-mono text-apple-gray-400 mt-1">&nbsp;</div>`;
-
-      return `
-        <button type="button" onclick="selectFxSimPair('${fromCode}','${toCode}')" class="fx-radar-tile">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-[9.5px] font-bold tracking-wider text-apple-gray-400">${label}</span>
-            ${extremeTag}
-          </div>
-          <p class="text-[14px] sm:text-[15px] font-extrabold font-mono text-apple-gray-900 dark:text-white mt-0.5 leading-tight tabular-nums whitespace-nowrap">${nowVal.toFixed(decimals)}<span class="text-[10px] font-semibold text-apple-gray-400 ml-0.5">${unit}</span></p>
-          <span class="block text-[10px] font-bold font-mono ${deltaCls} mt-0.5 tabular-nums">${delta.valid ? delta.text : '—'}</span>
-          <div class="fx-range-track" title="${hasRange ? `Rango ${winLabel}: ${lo.toFixed(decimals)} – ${hi.toFixed(decimals)}` : ''}">
-            <span class="fx-range-dot" style="left:${posPct.toFixed(1)}%"></span>
-          </div>
-          ${rangeLabels}
-        </button>
-      `;
-    };
-
-    grid.innerHTML = [
-      buildTile('EUR/USD', 'EUR', 'USD', now.eurUsd, ref?.eurUsd, ref?.range?.eurUsd, 4, '$', dEurUsd),
-      buildTile('USD/PEN', 'USD', 'PEN', now.usdPen, ref?.usdPen, ref?.range?.usdPen, 3, 'S/', dUsdPen),
-      buildTile('EUR/PEN', 'EUR', 'PEN', now.eurPen, ref?.eurPen, ref?.range?.eurPen, 3, 'S/', dEurPen)
-    ].join('');
-
-    // Inventario real + fuerza relativa por divisa (conecta tus saldos con el mercado)
-    if (strengthBar) {
-      const scoreOf = (code) => {
-        if (!ref) return 0;
-        const others = ['EUR', 'USD', 'PEN'].filter(c => c !== code);
-        const sum = others.reduce((acc, o) => {
-          const d = formatPctDelta(getDirectionalRate(code, o, now), getDirectionalRate(code, o, ref));
-          return acc + (d.valid ? d.pct : 0);
-        }, 0);
-        return sum / others.length;
-      };
-
-      const usdcBal = Number(state?.airtmUsdcMeta?.usdc || 0) || (Number(state?.bancos?.Airtm || 0) * (now.eurUsd || 1));
-      const penBal = typeof calculateTotalBancosSoles === 'function' ? calculateTotalBancosSoles() : (Number(state?.bancos?.BCP || 0) + Number(state?.bancos?.Interbank || 0));
-      const eurBal = typeof calculateTotalBancosEuro === 'function' ? calculateTotalBancosEuro() : 0;
-
-      const items = [
-        { code: 'USD', label: 'USDC', bal: `$${Math.round(usdcBal).toLocaleString('es-ES')}`, score: scoreOf('USD') },
-        { code: 'PEN', label: 'PEN', bal: `S/. ${Math.round(penBal).toLocaleString('es-ES')}`, score: scoreOf('PEN') },
-        { code: 'EUR', label: 'EUR', bal: `${Math.round(eurBal).toLocaleString('es-ES')} €`, score: scoreOf('EUR') }
-      ].sort((a, b) => b.score - a.score);
-
-      strengthBar.innerHTML = items.map((item, idx) => {
-        const stateCls = !ref ? '' : (idx === 0 ? 'is-strong' : idx === 2 ? 'is-weak' : '');
-        const dotCls = !ref ? 'bg-apple-gray-400' : (idx === 0 ? 'bg-apple-green' : idx === 2 ? 'bg-apple-red' : 'bg-apple-gray-400');
-        const tagTxt = !ref ? '…' : (idx === 0 ? 'Fuerte' : idx === 2 ? 'Débil' : 'Media');
-        const tagColor = !ref ? 'text-apple-gray-400' : (idx === 0 ? 'text-apple-green' : idx === 2 ? 'text-apple-red' : 'text-apple-gray-400');
-        return `
-          <div class="fx-inv-pill ${stateCls}">
-            <div class="flex items-center justify-between gap-1">
-              <span class="inline-flex items-center gap-1 text-[9.5px] font-extrabold text-apple-gray-500 dark:text-gray-300"><span class="w-1.5 h-1.5 rounded-full ${dotCls}"></span>${item.label}</span>
-              <span class="text-[8.5px] font-bold uppercase tracking-wide ${tagColor}">${tagTxt}</span>
-            </div>
-            <strong class="text-[12px] font-extrabold font-mono text-apple-gray-900 dark:text-white tabular-nums truncate">${item.bal}</strong>
-          </div>
-        `;
-      }).join('');
     }
 
-    // Evaluar las 6 direcciones posibles para mostrar qué conviene vs qué evitar
+    const lo = pairMeta.range ? Math.min(pairMeta.range.min, pairMeta.now) : 0;
+    const hi = pairMeta.range ? Math.max(pairMeta.range.max, pairMeta.now) : 0;
+    if (boundsEl) {
+      boundsEl.textContent = (lo > 0 && hi > 0)
+        ? `Mín ${lo.toFixed(pairMeta.dec)} · Máx ${hi.toFixed(pairMeta.dec)}`
+        : `Ref. ${winShort}: ${pairMeta.prev ? pairMeta.prev.toFixed(pairMeta.dec) : '—'}`;
+    }
+
+    const curvePts = Array.isArray(pairMeta.series) && pairMeta.series.length >= 2
+      ? [...pairMeta.series, pairMeta.now]
+      : (pairMeta.prev > 0 ? [pairMeta.prev, pairMeta.now] : []);
+    renderFxSparkline(curvePts, delta.pct >= 0);
+
+    // Editorial 2-column decision list (top 2 favorable vs top 2 avoid)
     if (goodList && avoidList) {
       if (!ref) {
         goodList.innerHTML = '<span class="text-[10px] text-apple-gray-400">Cargando…</span>';
@@ -2317,23 +2332,21 @@
           ['PEN', 'EUR'], ['PEN', 'USD'], ['USD', 'EUR'],
           ['EUR', 'PEN'], ['USD', 'PEN'], ['EUR', 'USD']
         ].map(([from, to]) => {
-          const rNow = getDirectionalRate(from, to, now);
-          const rPrev = getDirectionalRate(from, to, ref);
-          const d = formatPctDelta(rNow, rPrev);
+          const d = formatPctDelta(getDirectionalRate(from, to, now), getDirectionalRate(from, to, ref));
           return { from, to, pct: d.pct, text: d.text, valid: d.valid };
         }).filter(x => x.valid);
 
         const lbl = (c) => (c === 'USD' ? 'USDC' : c);
-        const goodDirs = dirs.filter(d => d.pct >= 0.20).sort((a, b) => b.pct - a.pct).slice(0, 3);
-        const avoidDirs = dirs.filter(d => d.pct <= -0.20).sort((a, b) => a.pct - b.pct).slice(0, 3);
+        const goodDirs = dirs.filter(d => d.pct >= 0.15).sort((a, b) => b.pct - a.pct).slice(0, 3);
+        const avoidDirs = dirs.filter(d => d.pct <= -0.15).sort((a, b) => a.pct - b.pct).slice(0, 3);
 
         goodList.innerHTML = goodDirs.length
-          ? goodDirs.map(d => `<button type="button" onclick="selectFxSimPair('${d.from}','${d.to}')" class="fx-dir-chip is-good">${lbl(d.from)}→${lbl(d.to)} <span>${d.text}</span></button>`).join('')
-          : '<span class="text-[10px] text-apple-gray-400">Mercado lateral · opera normal</span>';
+          ? goodDirs.map(d => `<button type="button" onclick="selectFxSimPair('${d.from}','${d.to}')" class="fx-editorial-row"><span class="text-apple-gray-900 dark:text-white">${lbl(d.from)} → ${lbl(d.to)}</span><span class="text-apple-green">${d.text}</span></button>`).join('')
+          : '<span class="text-[10px] text-apple-gray-400">Mercado estable</span>';
 
         avoidList.innerHTML = avoidDirs.length
-          ? avoidDirs.map(d => `<button type="button" onclick="selectFxSimPair('${d.from}','${d.to}')" class="fx-dir-chip is-avoid">${lbl(d.from)}→${lbl(d.to)} <span>${d.text}</span></button>`).join('')
-          : '<span class="text-[10px] text-apple-gray-400">Sin alertas fuertes</span>';
+          ? avoidDirs.map(d => `<button type="button" onclick="selectFxSimPair('${d.from}','${d.to}')" class="fx-editorial-row"><span class="text-apple-gray-900 dark:text-white">${lbl(d.from)} → ${lbl(d.to)}</span><span class="text-apple-red">${d.text}</span></button>`).join('')
+          : '<span class="text-[10px] text-apple-gray-400">Sin alertas</span>';
       }
     }
 
