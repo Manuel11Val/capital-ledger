@@ -3165,13 +3165,33 @@ html.dark .capital-dot-btn { background: rgba(255, 255, 255, 0.25); }
 .capital-dot-btn[aria-selected="true"] { width: 20px; background: #007aff; }
 html.dark .capital-dot-btn[aria-selected="true"] { background: rgba(255, 255, 255, 0.92); }
 
-/* Radar FX Hero (Estética gemela a #hero-capital-card: frameless en móvil, sparkline + hero grande) */
-.fx-hero-card { background: radial-gradient(ellipse at 85% 0%, rgba(10, 132, 255, 0.14), transparent 46%), linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(244, 248, 253, 0.94)) !important; }
-html.dark .fx-hero-card { background: radial-gradient(ellipse at 85% 0%, rgba(10, 132, 255, 0.2), transparent 48%), linear-gradient(145deg, rgba(26, 31, 42, 0.97), rgba(18, 22, 31, 0.97)) !important; border-color: rgba(155, 178, 211, 0.14) !important; }
-@media (max-width: 679px) {
-  html body #app-shell #view-airtm #fx-radar-widget.fx-hero-card { background: transparent !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-radius: 0 !important; padding: 6px 2px 4px !important; }
+/* Radar FX Hero (Sin cuadro exterior: flota limpio sobre el fondo como Patrimonio, con animaciones de curva y números) */
+.fx-hero-card { background: transparent !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 8px 4px 4px !important; }
+@media (min-width: 680px) {
+  .fx-hero-card { padding: 16px 20px 14px !important; }
 }
-.fx-sparkline-backdrop { position: absolute; left: 0; right: 0; top: 48px; height: 136px; pointer-events: none; z-index: 1; opacity: 0.78; mask-image: linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.95) 35%, rgba(0,0,0,0.85) 75%, rgba(0,0,0,0) 100%); -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.95) 35%, rgba(0,0,0,0.85) 75%, rgba(0,0,0,0) 100%); }
+.fx-sparkline-backdrop { position: absolute; left: 0; right: 0; top: 48px; height: 136px; pointer-events: none; z-index: 1; opacity: 0.82; mask-image: linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.95) 35%, rgba(0,0,0,0.85) 75%, rgba(0,0,0,0) 100%); -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.95) 35%, rgba(0,0,0,0.85) 75%, rgba(0,0,0,0) 100%); }
+@keyframes fxSparkDraw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes fxSparkAreaIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fxSparkDotPop {
+  0% { opacity: 0; transform: scale(0.2); }
+  70% { opacity: 1; transform: scale(1.22); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.fx-spark-line-anim { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fxSparkDraw 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.fx-spark-area-anim { opacity: 0; animation: fxSparkAreaIn 0.48s ease 0.08s forwards; }
+.fx-spark-dot-anim { transform-box: fill-box; transform-origin: center; opacity: 0; animation: fxSparkDotPop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.34s forwards; }
+@keyframes fxNumPop {
+  0% { opacity: 0.55; transform: translateY(4px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.fx-num-pop { animation: fxNumPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .fx-hero-rate-num { font-size: clamp(46px, 12.2vw, 56px); letter-spacing: -0.045em; }
 .fx-seg-group { display: inline-flex; align-items: center; padding: 2.5px; border-radius: 999px; background: rgba(120, 120, 128, 0.13); border: 1px solid rgba(120, 120, 128, 0.12); }
 html.dark .fx-seg-group { background: rgba(255, 255, 255, 0.075); border-color: rgba(255, 255, 255, 0.11); }

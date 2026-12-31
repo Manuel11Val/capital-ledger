@@ -103,7 +103,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261231j">
+  <link rel="stylesheet" href="styles.css?v=20261231k">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -118,7 +118,7 @@
   <script src="js/04-personal.js?v=20261231a" defer></script>
   <script src="js/05-loans.js?v=20261230f" defer></script>
   <script src="js/06-modals-ui.js?v=20261231a" defer></script>
-  <script src="js/07-enhancements.js?v=20261231i" defer></script>
+  <script src="js/07-enhancements.js?v=20261231k" defer></script>
   <script src="js/08-integrations.js?v=20261231c" defer></script>
 </head>
 
@@ -408,9 +408,9 @@
         </div>
             </div>
 
-            <!-- Slide 2: Radar FX (7D / 30D) — Hero con sparkline real, estética gemela a Slide 1 -->
+            <!-- Slide 2: Radar FX (7D / 30D) — Hero sin marco exterior, con sparkline animado -->
             <div id="capital-hero-slide-fx" class="capital-hero-slide">
-              <div id="fx-radar-widget" class="fx-hero-card apple-card rounded-[30px] p-5 sm:p-6 shadow-ios-card relative overflow-hidden flex flex-col justify-between gap-3">
+              <div id="fx-radar-widget" class="fx-hero-card rounded-[30px] p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between gap-3">
                 <!-- Glowing SVG Sparkline Backdrop (real 7D/30D curve of selected pair) -->
                 <div class="fx-sparkline-backdrop" aria-hidden="true">
                   <svg id="fx-radar-sparkline-svg" class="w-full h-full" viewBox="0 0 420 120" preserveAspectRatio="none"></svg>

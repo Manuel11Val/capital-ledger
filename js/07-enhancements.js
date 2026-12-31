@@ -2144,6 +2144,42 @@
     return { pct, valid: true, text: `${sign}${pct.toFixed(2)}%` };
   }
 
+  const fxAnimMap = new WeakMap();
+  function animateFxNumber(el, targetVal, formatter, duration = 340) {
+    if (!el) return;
+    const target = Number(targetVal);
+    if (!Number.isFinite(target)) { el.textContent = '—'; return; }
+    const prevAnim = fxAnimMap.get(el);
+    if (prevAnim && prevAnim.raf) cancelAnimationFrame(prevAnim.raf);
+    const startVal = (prevAnim && Number.isFinite(prevAnim.current)) ? prevAnim.current : target;
+    if (Math.abs(target - startVal) < 0.00001) {
+      el.textContent = formatter(target);
+      fxAnimMap.set(el, { current: target, raf: 0 });
+      return;
+    }
+    el.classList.remove('fx-num-pop');
+    void el.offsetWidth;
+    el.classList.add('fx-num-pop');
+    const t0 = performance.now();
+    const stateObj = { current: startVal, raf: 0 };
+    fxAnimMap.set(el, stateObj);
+    const step = (nowTs) => {
+      const p = Math.min(1, (nowTs - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const cur = startVal + (target - startVal) * eased;
+      stateObj.current = cur;
+      el.textContent = formatter(cur);
+      if (p < 1) {
+        stateObj.raf = requestAnimationFrame(step);
+      } else {
+        stateObj.current = target;
+        stateObj.raf = 0;
+        el.textContent = formatter(target);
+      }
+    };
+    stateObj.raf = requestAnimationFrame(step);
+  }
+
   function renderFxSparkline(points, isUp) {
     const svg = document.getElementById('fx-radar-sparkline-svg');
     if (!svg) return;
@@ -2174,10 +2210,10 @@
           <stop offset="100%" stop-color="${color}" stop-opacity="0.0" />
         </linearGradient>
       </defs>
-      <path d="${area}" fill="url(#fxSparkGrad)" />
-      <path d="${d}" fill="none" stroke="${color}" stroke-opacity="0.22" stroke-width="7" stroke-linecap="round" />
-      <path d="${d}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" />
-      <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4" fill="${color}" stroke="#FFFFFF" stroke-width="1.5" />
+      <path d="${area}" fill="url(#fxSparkGrad)" class="fx-spark-area-anim" />
+      <path d="${d}" fill="none" stroke="${color}" stroke-opacity="0.22" stroke-width="7" stroke-linecap="round" pathLength="1" class="fx-spark-line-anim" />
+      <path d="${d}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" pathLength="1" class="fx-spark-line-anim" />
+      <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4.2" fill="${color}" stroke="#FFFFFF" stroke-width="1.6" class="fx-spark-dot-anim" />
     `;
   }
 
@@ -2206,7 +2242,7 @@
     const diffOut = ratePrev > 0 ? (outNow - outPrev) : 0;
     const delta = formatPctDelta(rateNow, ratePrev);
 
-    if (outEl) outEl.textContent = formatCurVal(fxSimTo, outNow);
+    if (outEl) animateFxNumber(outEl, outNow, (v) => formatCurVal(fxSimTo, v), 280);
 
     if (!delta.valid) {
       pillEl.className = 'fx-radar-badge is-neutral shrink-0';
@@ -2290,7 +2326,7 @@
 
     const delta = formatPctDelta(pairMeta.now, pairMeta.prev);
     if (kickerEl) kickerEl.textContent = pairMeta.kicker;
-    rateEl.textContent = pairMeta.now.toFixed(pairMeta.dec).replace('.', ',');
+    animateFxNumber(rateEl, pairMeta.now, (v) => v.toFixed(pairMeta.dec).replace('.', ','), 360);
     if (unitEl) unitEl.textContent = pairMeta.unit;
 
     if (deltaEl) {
