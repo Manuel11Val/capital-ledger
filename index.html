@@ -103,7 +103,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261231d">
+  <link rel="stylesheet" href="styles.css?v=20261231e">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -118,7 +118,7 @@
   <script src="js/04-personal.js?v=20261231a" defer></script>
   <script src="js/05-loans.js?v=20261230f" defer></script>
   <script src="js/06-modals-ui.js?v=20261231a" defer></script>
-  <script src="js/07-enhancements.js?v=20261231d" defer></script>
+  <script src="js/07-enhancements.js?v=20261231e" defer></script>
   <script src="js/08-integrations.js?v=20261231c" defer></script>
 </head>
 
@@ -251,6 +251,10 @@
       <!-- ========================================================== -->
       <section id="view-airtm" class="space-y-5 sm:space-y-6 block">
 
+        <!-- Horizontal Swipeable Hero Carousel (Slide 1: #hero-capital-card intacto | Slide 2: Radar FX) -->
+        <div id="capital-hero-carousel-wrap">
+          <div id="capital-hero-carousel-track">
+            <div id="capital-hero-slide-main" class="capital-hero-slide">
         <!-- Hero Card: Total Capital Consolidated + Apple Banking Portfolio Breakdown -->
         <div id="hero-capital-card" class="apple-card rounded-[30px] p-5 sm:p-7 lg:p-8 shadow-ios-card relative overflow-hidden">
           <div id="airtm-halo" class="absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-green/10"></div>
@@ -260,9 +264,6 @@
             <svg id="capital-evolution-svg" class="w-full h-full" viewBox="0 0 640 160" preserveAspectRatio="none"></svg>
           </div>
 
-          <!-- Horizontal Swipeable Hero Carousel (Slide 1: Patrimonio | Slide 2: Radar FX) -->
-          <div id="capital-hero-carousel-track" class="relative z-10">
-            <div id="capital-hero-slide-main" class="capital-hero-slide">
           <div class="relative z-10 flex flex-col md:flex-row md:items-start justify-between gap-4 sm:gap-6">
             <div class="space-y-2 sm:space-y-2.5 flex-1 min-w-0">
               <div class="flex items-center justify-between sm:justify-start gap-2.5">
@@ -404,11 +405,12 @@
               <span class="hero-metric-sub text-[9px] text-apple-gray-500 dark:text-apple-gray-400 block mt-0.5">Rendimiento neto</span>
             </div>
           </div>
+        </div>
             </div>
 
-            <!-- Slide 2: Radar FX (7D / 30D) integrado al deslizar a la derecha -->
+            <!-- Slide 2: Radar FX (7D / 30D) adaptado al tamaño del hero principal -->
             <div id="capital-hero-slide-fx" class="capital-hero-slide">
-              <div id="fx-radar-widget" class="flex flex-col justify-between h-full gap-3">
+              <div id="fx-radar-widget" class="apple-card rounded-[30px] p-5 sm:p-7 lg:p-8 shadow-ios-card flex flex-col justify-between gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="w-8 h-8 rounded-xl bg-apple-blue/14 text-apple-blue flex items-center justify-center shrink-0">
@@ -431,7 +433,7 @@
                   </div>
                 </div>
 
-                <div id="fx-radar-pairs-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div id="fx-radar-pairs-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div class="fx-radar-tile">
                     <div class="flex items-center justify-between gap-1">
                       <span class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400">EUR / USD</span>
@@ -458,7 +460,7 @@
                   </div>
                 </div>
 
-                <div id="fx-radar-advice" class="px-3.5 py-3 rounded-2xl bg-apple-blue/8 dark:bg-apple-blue/12 border border-apple-blue/18 text-[11.5px] sm:text-xs text-apple-gray-700 dark:text-gray-200 leading-snug flex items-start gap-2">
+                <div id="fx-radar-advice" class="px-3.5 py-2.5 rounded-2xl bg-apple-blue/8 dark:bg-apple-blue/12 border border-apple-blue/18 text-[11px] sm:text-xs text-apple-gray-700 dark:text-gray-200 leading-snug flex items-start gap-2">
                   <i data-lucide="sparkles" class="w-4 h-4 text-apple-blue shrink-0 mt-0.5"></i>
                   <span id="fx-radar-advice-text">Analizando tendencia de Euro, Dólar y Sol frente a la última semana…</span>
                 </div>

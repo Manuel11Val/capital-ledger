@@ -2208,7 +2208,14 @@
 
   function syncCapitalHeroHeight(idx) {
     const track = document.getElementById('capital-hero-carousel-track');
+    const heroCard = document.getElementById('hero-capital-card');
+    const fxCard = document.getElementById('fx-radar-widget');
     if (!track) return;
+    // Slide 2 (Radar FX) siempre se adecua a la altura mínima del Slide 1 original, sin alterar Slide 1
+    if (heroCard && fxCard) {
+      const heroH = heroCard.offsetHeight;
+      if (heroH > 80) fxCard.style.minHeight = `${heroH}px`;
+    }
     const slides = track.querySelectorAll('.capital-hero-slide');
     const activeSlide = slides[idx] || slides[0];
     if (!activeSlide) return;
