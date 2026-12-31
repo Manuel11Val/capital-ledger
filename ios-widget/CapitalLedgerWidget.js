@@ -1893,23 +1893,27 @@ async function fetchFxRadarForWidget() {
     };
 
     const [ecbSeries, api7, api30] = await Promise.all([
-      fetchFxJsonSafe(`https://api.frankfurter.dev/v1/${d30}..${todayStr}?symbols=USD`, 5),
+      fetchFxJsonSafe(`https://api.frankfurter.dev/v1/${fxIsoDaysAgo(35)}..${todayStr}?symbols=USD`, 5),
       fetchCurApi(d7),
       fetchCurApi(d30),
     ]);
 
-    const ecb7 = pickClosestEcb(ecbSeries?.rates, d7);
-    const ecb30 = pickClosestEcb(ecbSeries?.rates, d30);
+    const ecbRates = ecbSeries?.rates || {};
+    const ecbDates = Object.keys(ecbRates).sort();
+    const ecb7 = pickClosestEcb(ecbRates, d7);
+    const ecb30 = pickClosestEcb(ecbRates, d30);
+    const ecb7Pts = ecbDates.filter((d) => d >= d7).map((d) => Number(ecbRates[d]?.USD)).filter((v) => v > 0);
+    const ecb30Pts = ecbDates.filter((d) => d >= d30).map((d) => Number(ecbRates[d]?.USD)).filter((v) => v > 0);
 
-    const buildRef = (apiRef, ecbUsd) => {
+    const buildRef = (apiRef, ecbUsd, pts) => {
       const eurUsd = ecbUsd || apiRef?.eurUsd || 0;
       const eurPen = apiRef?.eurPen || 0;
       const usdPen = (eurPen > 0 && eurUsd > 0) ? (eurPen / eurUsd) : (apiRef?.usdPen || 0);
-      return (eurUsd > 0 || eurPen > 0) ? { eurUsd, eurPen, usdPen } : null;
+      return (eurUsd > 0 || eurPen > 0) ? { eurUsd, eurPen, usdPen, seriesEurUsd: pts } : null;
     };
 
-    hist7 = buildRef(api7, ecb7) || hist7;
-    hist30 = buildRef(api30, ecb30) || hist30;
+    hist7 = buildRef(api7, ecb7, ecb7Pts) || hist7;
+    hist30 = buildRef(api30, ecb30, ecb30Pts) || hist30;
   }
 
   const nowObj = { eurUsd: liveEurUsd, eurPen: liveEurPen, usdPen: liveUsdPen };
@@ -2023,97 +2027,152 @@ function buildFxRadarWidget(fxData, mode, family, tapUrl) {
     return w;
   }
 
-  // MEDIUM (4x2) & LARGE (4x4)
+  // MEDIUM (4x2) & LARGE (4x4) — Nuevo estilo pulido: Hero con sparkline real + Conviene / Evita editorial
   const isLarge = family === "large" || family === "extraLarge";
-  w.setPadding(isLarge ? 16 : 12, isLarge ? 16 : 13, isLarge ? 16 : 12, isLarge ? 16 : 13);
+  w.setPadding(isLarge ? 16 : 12, isLarge ? 16 : 14, isLarge ? 16 : 12, isLarge ? 16 : 14);
 
+  const dirRate = (from, to, snap) => {
+    if (!snap) return 0;
+    if (from === "EUR" && to === "USD") return snap.eurUsd || 0;
+    if (from === "USD" && to === "EUR") return snap.eurUsd > 0 ? 1 / snap.eurUsd : 0;
+    if (from === "EUR" && to === "PEN") return snap.eurPen || 0;
+    if (from === "PEN" && to === "EUR") return snap.eurPen > 0 ? 1 / snap.eurPen : 0;
+    if (from === "USD" && to === "PEN") return snap.usdPen || 0;
+    if (from === "PEN" && to === "USD") return snap.usdPen > 0 ? 1 / snap.usdPen : 0;
+    return 0;
+  };
+  const allDirs = [
+    ["PEN", "EUR"], ["PEN", "USD"], ["USD", "EUR"],
+    ["EUR", "PEN"], ["USD", "PEN"], ["EUR", "USD"],
+  ].map(([from, to]) => {
+    const d = calcDelta(dirRate(from, to, now), dirRate(from, to, ref));
+    const lbl = (c) => (c === "USD" ? "USDC" : c);
+    return { pair: `${lbl(from)}→${lbl(to)}`, pct: d.pct, text: d.text, valid: d.valid };
+  }).filter((x) => x.valid);
+
+  const goodDirs = allDirs.filter((d) => d.pct >= 0.15).sort((a, b) => b.pct - a.pct).slice(0, isLarge ? 3 : 2);
+  const avoidDirs = allDirs.filter((d) => d.pct <= -0.15).sort((a, b) => a.pct - b.pct).slice(0, isLarge ? 3 : 2);
+
+  // Header
   const head = w.addStack();
   head.centerAlignContent();
   const dot = head.addText("● ");
-  dot.font = Font.systemFont(9);
+  dot.font = Font.systemFont(8.5);
   dot.textColor = new Color("#0A84FF");
-  const title = head.addText(`RADAR FX · FUERZA ${winLabel}`);
+  const title = head.addText(`RADAR FX · ${winLabel}`);
   title.font = Font.boldSystemFont(isLarge ? 10.5 : 9.5);
   title.textColor = new Color("#D1D6E2");
   head.addSpacer();
-  const tm = head.addText(`Actualizado ${timeStr}`);
-  tm.font = Font.mediumMonospacedSystemFont(isLarge ? 9.5 : 8.5);
-  tm.textColor = new Color("#6E7687");
+  const ratesMini = head.addText(
+    `${now.usdPen > 0 ? `1$=${now.usdPen.toFixed(2)}S/` : ""} · ${now.eurPen > 0 ? `1€=${now.eurPen.toFixed(2)}S/` : ""} · ${timeStr}`
+  );
+  ratesMini.font = Font.mediumMonospacedSystemFont(isLarge ? 9 : 8);
+  ratesMini.textColor = new Color("#8E95A5");
 
-  w.addSpacer(isLarge ? 12 : 7);
+  w.addSpacer(isLarge ? 10 : 5);
 
-  const cardsRow = w.addStack();
-  cardsRow.layoutHorizontally();
-  const addFxCard = (pair, curStr, prevStr, delta, tag) => {
-    const c = cardsRow.addStack();
-    c.layoutVertically();
-    c.backgroundColor = new Color("#FFFFFF", 0.055);
-    c.cornerRadius = 12;
-    c.setPadding(isLarge ? 11 : 8, isLarge ? 10 : 8, isLarge ? 11 : 8, isLarge ? 10 : 8);
+  // Hero EUR/USD con sparkline real detrás (estilo gemelo a la app)
+  const sparkPts = Array.isArray(ref?.seriesEurUsd) && ref.seriesEurUsd.length >= 2
+    ? [...ref.seriesEurUsd, now.eurUsd]
+    : (ref?.eurUsd > 0 && now.eurUsd > 0 ? [ref.eurUsd, now.eurUsd] : []);
 
-    const top = c.addStack();
-    top.centerAlignContent();
-    const pLbl = top.addText(pair);
-    pLbl.font = Font.boldSystemFont(isLarge ? 9.5 : 8);
-    pLbl.textColor = new Color("#8E95A5");
-    top.addSpacer();
-    const dTxt = top.addText(delta.text);
-    dTxt.font = Font.boldMonospacedSystemFont(isLarge ? 9.5 : 8);
-    dTxt.textColor = new Color(delta.color);
+  const heroBox = w.addStack();
+  heroBox.layoutVertically();
+  heroBox.centerAlignContent();
+  if (sparkPts.length >= 2) {
+    heroBox.backgroundImage = drawSparkline(sparkPts, dEurUsd.pct >= 0, 316, isLarge ? 96 : 56, true);
+  }
+  heroBox.setPadding(isLarge ? 10 : 3, 6, isLarge ? 10 : 3, 6);
 
-    c.addSpacer(isLarge ? 6 : 3);
-    const val = c.addText(curStr);
-    val.font = Font.boldMonospacedSystemFont(isLarge ? 15 : 12.5);
-    val.textColor = Color.white();
-    val.minimumScaleFactor = 0.72;
-    val.lineLimit = 1;
+  const heroRow = heroBox.addStack();
+  heroRow.centerAlignContent();
+  heroRow.addSpacer();
+  const heroNum = heroRow.addText(now.eurUsd > 0 ? `${now.eurUsd.toFixed(4).replace(".", ",")} $` : "—");
+  heroNum.font = Font.boldRoundedSystemFont(isLarge ? 38 : 26);
+  heroNum.textColor = Color.white();
+  heroNum.lineLimit = 1;
+  heroRow.addSpacer(8);
+  const pillWrap = heroRow.addStack();
+  pillWrap.backgroundColor = new Color(dEurUsd.color, 0.2);
+  pillWrap.cornerRadius = 999;
+  pillWrap.setPadding(2.5, 7, 2.5, 7);
+  const pillTxt = pillWrap.addText(`${dEurUsd.pct >= 0 ? "▲" : "▼"} ${dEurUsd.text} · ${pairTag(dEurUsd, "Euro fuerte", "Euro débil")}`);
+  pillTxt.font = Font.boldSystemFont(isLarge ? 10 : 8.5);
+  pillTxt.textColor = new Color(dEurUsd.color);
+  pillTxt.lineLimit = 1;
+  heroRow.addSpacer();
 
-    c.addSpacer(isLarge ? 4 : 2);
-    const tagTxt = c.addText(tag);
-    tagTxt.font = Font.boldSystemFont(isLarge ? 9.5 : 8);
-    tagTxt.textColor = new Color(delta.color);
-    tagTxt.lineLimit = 1;
+  w.addSpacer(isLarge ? 12 : 6);
 
-    if (isLarge) {
-      c.addSpacer(3);
-      const prev = c.addText(prevStr);
-      prev.font = Font.mediumMonospacedSystemFont(8.5);
-      prev.textColor = new Color("#6E7687");
-      prev.lineLimit = 1;
-    }
-  };
+  // Editorial 2-column Conviene / Evita (sin box-soup)
+  const splitRow = w.addStack();
+  splitRow.layoutHorizontally();
 
-  addFxCard("EUR/USD", now.eurUsd > 0 ? `${now.eurUsd.toFixed(4)} $` : "—", ref?.eurUsd ? `${winLabel}: ${ref.eurUsd.toFixed(4)}` : "—", dEurUsd, pairTag(dEurUsd, "Euro fuerte", "Euro débil"));
-  cardsRow.addSpacer(7);
-  addFxCard("USD/PEN", now.usdPen > 0 ? `${now.usdPen.toFixed(3)} S/` : "—", ref?.usdPen ? `${winLabel}: ${ref.usdPen.toFixed(3)}` : "—", dUsdPen, pairTag(dUsdPen, "Dólar fuerte", "Sol fuerte"));
-  cardsRow.addSpacer(7);
-  addFxCard("EUR/PEN", now.eurPen > 0 ? `${now.eurPen.toFixed(3)} S/` : "—", ref?.eurPen ? `${winLabel}: ${ref.eurPen.toFixed(3)}` : "—", dEurPen, pairTag(dEurPen, "Euro caro", "Euro barato"));
+  const leftCol = splitRow.addStack();
+  leftCol.layoutVertically();
+  const lHead = leftCol.addText("● CONVIENE HOY");
+  lHead.font = Font.boldSystemFont(isLarge ? 9.5 : 8);
+  lHead.textColor = new Color("#30D158");
+  leftCol.addSpacer(isLarge ? 6 : 3);
+  if (goodDirs.length) {
+    goodDirs.forEach((d, idx) => {
+      const r = leftCol.addStack();
+      r.centerAlignContent();
+      const pT = r.addText(d.pair);
+      pT.font = Font.boldMonospacedSystemFont(isLarge ? 12 : 10);
+      pT.textColor = Color.white();
+      r.addSpacer();
+      const vT = r.addText(d.text);
+      vT.font = Font.boldMonospacedSystemFont(isLarge ? 12 : 10);
+      vT.textColor = new Color("#30D158");
+      if (idx < goodDirs.length - 1) leftCol.addSpacer(isLarge ? 5 : 2.5);
+    });
+  } else {
+    const nt = leftCol.addText("Mercado estable");
+    nt.font = Font.systemFont(9.5);
+    nt.textColor = new Color("#8E95A5");
+  }
 
-  w.addSpacer(isLarge ? 12 : 7);
+  splitRow.addSpacer(12);
 
-  const advBox = w.addStack();
-  advBox.layoutVertically();
-  advBox.backgroundColor = new Color("#0A84FF", 0.14);
-  advBox.cornerRadius = 12;
-  advBox.setPadding(isLarge ? 11 : 7, 10, isLarge ? 11 : 7, 10);
-  const advT = advBox.addText(`✦ ${adviceText}`);
-  advT.font = Font.mediumSystemFont(isLarge ? 11.5 : 9.5);
-  advT.textColor = new Color("#DBEAFE");
-  advT.lineLimit = isLarge ? 4 : 2;
+  const rightCol = splitRow.addStack();
+  rightCol.layoutVertically();
+  const rHead = rightCol.addText("● EVITA / +MARGEN");
+  rHead.font = Font.boldSystemFont(isLarge ? 9.5 : 8);
+  rHead.textColor = new Color("#FF453A");
+  rightCol.addSpacer(isLarge ? 6 : 3);
+  if (avoidDirs.length) {
+    avoidDirs.forEach((d, idx) => {
+      const r = rightCol.addStack();
+      r.centerAlignContent();
+      const pT = r.addText(d.pair);
+      pT.font = Font.boldMonospacedSystemFont(isLarge ? 12 : 10);
+      pT.textColor = Color.white();
+      r.addSpacer();
+      const vT = r.addText(d.text);
+      vT.font = Font.boldMonospacedSystemFont(isLarge ? 12 : 10);
+      vT.textColor = new Color("#FF453A");
+      if (idx < avoidDirs.length - 1) rightCol.addSpacer(isLarge ? 5 : 2.5);
+    });
+  } else {
+    const nt = rightCol.addText("Sin alertas");
+    nt.font = Font.systemFont(9.5);
+    nt.textColor = new Color("#8E95A5");
+  }
 
   if (isLarge && now.eurUsd > 0 && now.eurPen > 0) {
-    w.addSpacer(10);
+    w.addSpacer(14);
     const refStrip = w.addStack();
-    refStrip.backgroundColor = new Color("#FFFFFF", 0.045);
-    refStrip.cornerRadius = 12;
+    refStrip.backgroundColor = new Color("#FFFFFF", 0.055);
+    refStrip.cornerRadius = 14;
     refStrip.setPadding(10, 12, 10, 12);
     refStrip.centerAlignContent();
-    const s1 = refStrip.addText(`1.000 USDC ≈ ${(1000 / now.eurUsd).toFixed(0)} €`);
-    s1.font = Font.boldMonospacedSystemFont(10.5);
+    const s1 = refStrip.addText(`1.000 USDC → ${(1000 / now.eurUsd).toFixed(0)} €`);
+    s1.font = Font.boldMonospacedSystemFont(11);
     s1.textColor = new Color("#30D158");
     refStrip.addSpacer();
-    const s2 = refStrip.addText(`S/. 1.000 ≈ ${(1000 / now.eurPen).toFixed(0)} € · ${(1000 / now.usdPen).toFixed(0)} $`);
-    s2.font = Font.boldMonospacedSystemFont(10.5);
+    const s2 = refStrip.addText(`S/. 1.000 → ${(1000 / now.eurPen).toFixed(0)} € · ${(1000 / now.usdPen).toFixed(0)} $`);
+    s2.font = Font.boldMonospacedSystemFont(11);
     s2.textColor = new Color("#64B5FF");
   }
 
