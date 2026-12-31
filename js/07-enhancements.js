@@ -2206,7 +2206,35 @@
     };
   }
 
+  window.goToCapitalHeroSlide = function(idx) {
+    const track = document.getElementById('capital-hero-carousel-track');
+    if (!track) return;
+    const clamped = Math.max(0, Math.min(1, Number(idx) || 0));
+    track.scrollTo({ left: clamped * track.clientWidth, behavior: 'smooth' });
+  };
+
+  function syncCapitalHeroDots() {
+    const track = document.getElementById('capital-hero-carousel-track');
+    if (!track || !track.clientWidth) return;
+    const idx = Math.round(track.scrollLeft / track.clientWidth);
+    document.querySelectorAll('#capital-hero-dots .capital-dot-btn').forEach((btn, i) => {
+      btn.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+    });
+  }
+
   __onLedgerDOMReady(() => {
+    const track = document.getElementById('capital-hero-carousel-track');
+    if (track) {
+      let scrollRaf = 0;
+      track.addEventListener('scroll', () => {
+        if (!scrollRaf) {
+          scrollRaf = requestAnimationFrame(() => {
+            scrollRaf = 0;
+            syncCapitalHeroDots();
+          });
+        }
+      }, { passive: true });
+    }
     renderFxRadarWidget();
     loadFxRadarHistory(false).then(() => renderFxRadarWidget());
   });

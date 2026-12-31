@@ -1221,7 +1221,7 @@
       if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) return false;
       if (document.body.classList.contains('any-modal-open') || document.body.classList.contains('dialog-modal-open')) return false;
       if (document.documentElement.classList.contains('auth-gate-pending')) return false;
-      if (target && target.closest && target.closest('.table-scroll, #cycle-carousel-track, #wallet-v6-legend, [role="dialog"], dialog, input, textarea, select')) return false;
+      if (target && target.closest && target.closest('.table-scroll, #cycle-carousel-track, #capital-hero-carousel-track, #wallet-v6-legend, [role="dialog"], dialog, input, textarea, select')) return false;
       return true;
     };
 

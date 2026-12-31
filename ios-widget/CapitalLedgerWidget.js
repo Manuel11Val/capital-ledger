@@ -6,13 +6,15 @@
 // - "bancos"          -> Widget de todos los bancos (Euros y Soles separados)
 // - "espana" / "eur"  -> Widget solo Banco España (EUR)
 // - "peru"   / "pen"  -> Widget solo Banco Perú (S/.)
+// - "fx"              -> Widget Radar FX (fuerza EUR/USD/PEN vs 7 días + consejo)
+// - "fx30"            -> Widget Radar FX (fuerza EUR/USD/PEN vs 30 días + consejo)
 // ============================================================================
 
 const DEFAULT_WIDGET_URL = "https://twslpgpawqrxpadrrshb.supabase.co/functions/v1/capital-widget";
 const DEFAULT_WIDGET_TOKEN = "PEGA_TU_TOKEN_AQUI";
 
 const BANK_CUSTOM_LOGOS = {
-  "BCP": "https://cdn.brandfetch.io/bcp.com.pe/w/128/h/128/icon",
+  "BCP": "https://cdn.brandfetch.io/viabcp.com/w/128/h/128",
 };
 
 const BANK_DOMAINS = {
@@ -30,7 +32,7 @@ const BANK_DOMAINS = {
   "Sabadell":   "bancsabadell.com",
   "Monzo":      "monzo.com",
   "Airtm":      "airtm.com",
-  "BCP":        "bcp.com.pe",
+  "BCP":        "viabcp.com",
   "Interbank":  "interbank.pe",
 };
 
@@ -212,6 +214,12 @@ function getWidgetMode(overrideConfig) {
   if (p === "alto" || p === "tall" || p === "full" || p === "xl") {
     return { type: "capital", tall: true };
   }
+  if (p === "fx30" || p === "radar30" || p === "mes") {
+    return { type: "fx", window: "30d" };
+  }
+  if (p === "fx" || p === "fx7" || p.includes("radar") || p.includes("divisa")) {
+    return { type: "fx", window: "7d" };
+  }
   if (p === "es" || p.includes("eur") || p.includes("espana")) {
     return { type: "banks", filter: "es", title: "BANCOS ESPAÑA" };
   }
@@ -246,7 +254,9 @@ function buildRefreshUrl(mode, family) {
   if (!base) return null;
   const params = ["action=refresh"];
   let modeParam = "";
-  if (mode && mode.type === "banks") {
+  if (mode && mode.type === "fx") {
+    modeParam = mode.window === "30d" ? "fx30" : "fx";
+  } else if (mode && mode.type === "banks") {
     modeParam = mode.filter === "es" ? "es" : mode.filter === "pe" ? "pe" : "bancos";
   } else if (mode && mode.tall) {
     modeParam = "alto";
@@ -1816,6 +1826,300 @@ function buildWidget(data, cached, tapUrl, overrideConfig, errorReason = null) {
   return w;
 }
 
+function fxIsoDaysAgo(days) {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+async function fetchFxJsonSafe(url, timeout = 5) {
+  try {
+    const req = new Request(url);
+    req.timeoutInterval = timeout;
+    req.headers = { Accept: "application/json" };
+    return await req.loadJSON();
+  } catch (_) {
+    return null;
+  }
+}
+
+async function fetchFxRadarForWidget() {
+  const fm = FileManager.local();
+  const cachePath = fm.joinPath(fm.cacheDirectory(), "capital_ledger_fx_radar_v1.json");
+  const todayStr = fxIsoDaysAgo(0);
+  const d7 = fxIsoDaysAgo(7);
+  const d30 = fxIsoDaysAgo(30);
+
+  let cachedHist = null;
+  if (fm.fileExists(cachePath)) {
+    try {
+      const parsed = JSON.parse(fm.readString(cachePath));
+      if (parsed && parsed.cachedDate === todayStr) cachedHist = parsed;
+    } catch (_) {}
+  }
+
+  const [erLive, ecbLive] = await Promise.all([
+    fetchFxJsonSafe("https://open.er-api.com/v6/latest/EUR", 5),
+    fetchFxJsonSafe("https://api.frankfurter.dev/v1/latest?symbols=USD", 5),
+  ]);
+
+  const liveEurUsd = Number(ecbLive?.rates?.USD) || Number(erLive?.rates?.USD) || Number(cachedHist?.now?.eurUsd) || 0;
+  const liveEurPen = Number(erLive?.rates?.PEN) || Number(cachedHist?.now?.eurPen) || 0;
+  const liveUsdPen = (liveEurPen > 0 && liveEurUsd > 0) ? (liveEurPen / liveEurUsd) : (Number(cachedHist?.now?.usdPen) || 0);
+
+  let hist7 = cachedHist?.d7 || null;
+  let hist30 = cachedHist?.d30 || null;
+
+  if (!hist7 || !hist30) {
+    const fetchCurApi = async (dateStr) => {
+      const j =
+        (await fetchFxJsonSafe(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${dateStr}/v1/currencies/eur.json`, 5)) ||
+        (await fetchFxJsonSafe(`https://${dateStr}.currency-api.pages.dev/v1/currencies/eur.json`, 5));
+      const pen = Number(j?.eur?.pen);
+      const usd = Number(j?.eur?.usd);
+      return (pen > 0 && usd > 0) ? { eurPen: pen, eurUsd: usd, usdPen: pen / usd } : null;
+    };
+
+    const pickClosestEcb = (ratesMap, targetIso) => {
+      if (!ratesMap || typeof ratesMap !== "object") return 0;
+      const dates = Object.keys(ratesMap).sort();
+      if (!dates.length) return 0;
+      let chosen = dates[0];
+      for (const d of dates) {
+        if (d <= targetIso) chosen = d;
+      }
+      return Number(ratesMap[chosen]?.USD) || 0;
+    };
+
+    const [ecbSeries, api7, api30] = await Promise.all([
+      fetchFxJsonSafe(`https://api.frankfurter.dev/v1/${d30}..${todayStr}?symbols=USD`, 5),
+      fetchCurApi(d7),
+      fetchCurApi(d30),
+    ]);
+
+    const ecb7 = pickClosestEcb(ecbSeries?.rates, d7);
+    const ecb30 = pickClosestEcb(ecbSeries?.rates, d30);
+
+    const buildRef = (apiRef, ecbUsd) => {
+      const eurUsd = ecbUsd || apiRef?.eurUsd || 0;
+      const eurPen = apiRef?.eurPen || 0;
+      const usdPen = (eurPen > 0 && eurUsd > 0) ? (eurPen / eurUsd) : (apiRef?.usdPen || 0);
+      return (eurUsd > 0 || eurPen > 0) ? { eurUsd, eurPen, usdPen } : null;
+    };
+
+    hist7 = buildRef(api7, ecb7) || hist7;
+    hist30 = buildRef(api30, ecb30) || hist30;
+  }
+
+  const nowObj = { eurUsd: liveEurUsd, eurPen: liveEurPen, usdPen: liveUsdPen };
+  const result = {
+    cachedDate: todayStr,
+    updatedAt: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
+    now: nowObj,
+    d7: hist7,
+    d30: hist30,
+  };
+
+  if (liveEurUsd > 0 || liveEurPen > 0) {
+    try { fm.writeString(cachePath, JSON.stringify(result)); } catch (_) {}
+  }
+  return result;
+}
+
+function buildFxRadarWidget(fxData, mode, family, tapUrl) {
+  const w = new ListWidget();
+  const bg = new LinearGradient();
+  bg.locations = [0, 0.55, 1];
+  bg.colors = [new Color("#0B0F1A"), new Color("#101726"), new Color("#080C15")];
+  w.backgroundGradient = bg;
+  if (tapUrl) w.url = tapUrl;
+
+  const winKey = mode?.window === "30d" ? "30d" : "7d";
+  const winLabel = winKey === "30d" ? "30D" : "7D";
+  const now = fxData?.now || { eurUsd: 0, eurPen: 0, usdPen: 0 };
+  const ref = winKey === "30d" ? fxData?.d30 : fxData?.d7;
+  const timeStr = fxData?.updatedAt || "--:--";
+
+  const calcDelta = (cur, prev) => {
+    if (!(cur > 0) || !(prev > 0)) return { valid: false, pct: 0, text: "—", color: "#8E95A5" };
+    const pct = ((cur - prev) / prev) * 100;
+    const sign = pct > 0.005 ? "+" : "";
+    const color = pct >= 0.25 ? "#30D158" : pct <= -0.25 ? "#FF453A" : "#8E95A5";
+    return { valid: true, pct, text: `${sign}${pct.toFixed(2)}%`, color };
+  };
+
+  const dEurUsd = calcDelta(now.eurUsd, ref?.eurUsd);
+  const dUsdPen = calcDelta(now.usdPen, ref?.usdPen);
+  const dEurPen = calcDelta(now.eurPen, ref?.eurPen);
+
+  const pairTag = (d, upLbl, downLbl) => {
+    if (!d.valid) return "Sin ref.";
+    if (d.pct >= 0.25) return upLbl;
+    if (d.pct <= -0.25) return downLbl;
+    return "Estable";
+  };
+
+  // Consejo corto y accionable para cajero
+  const adviceParts = [];
+  if (dEurUsd.valid) {
+    if (dEurUsd.pct >= 0.35) adviceParts.push(`Euro fuerte (${dEurUsd.text}): rinde más pasar EUR→USDC.`);
+    else if (dEurUsd.pct <= -0.35) adviceParts.push(`Euro débil (${dEurUsd.text}): mejor acumular EUR con USDC.`);
+    else adviceParts.push(`EUR/USD estable (${dEurUsd.text}).`);
+  }
+  if (dUsdPen.valid && dEurPen.valid) {
+    if (dUsdPen.pct <= -0.35 && dEurPen.pct <= -0.35) adviceParts.push("Sol fuerte: conviene PEN→USDC/EUR, evita EUR→PEN.");
+    else if (dUsdPen.pct >= 0.35 && dEurPen.pct >= 0.35) adviceParts.push("USD/EUR altos vs Sol: buen punto para soltar a PEN.");
+    else if (dEurPen.pct <= -0.35) adviceParts.push("EUR barato en S/.: favorable PEN→EUR.");
+    else if (dEurPen.pct >= 0.35) adviceParts.push("EUR caro en S/.: favorable EUR→PEN.");
+  }
+  const adviceText = adviceParts.length ? adviceParts.join(" ") : "Cargando histórico FX para recomendación…";
+
+  if (family === "small") {
+    w.setPadding(12, 12, 12, 12);
+    const h = w.addStack();
+    h.centerAlignContent();
+    const dot = h.addText("● ");
+    dot.font = Font.systemFont(8);
+    dot.textColor = new Color("#0A84FF");
+    const t = h.addText(`RADAR FX · ${winLabel}`);
+    t.font = Font.boldSystemFont(9);
+    t.textColor = new Color("#A1A8B8");
+    h.addSpacer();
+    const tm = h.addText(timeStr);
+    tm.font = Font.mediumMonospacedSystemFont(8);
+    tm.textColor = new Color("#6E7687");
+
+    w.addSpacer(6);
+
+    const rows = [
+      ["EUR/USD", now.eurUsd > 0 ? `${now.eurUsd.toFixed(4)} $` : "—", dEurUsd],
+      ["USD/PEN", now.usdPen > 0 ? `${now.usdPen.toFixed(3)} S/` : "—", dUsdPen],
+      ["EUR/PEN", now.eurPen > 0 ? `${now.eurPen.toFixed(3)} S/` : "—", dEurPen],
+    ];
+    for (let i = 0; i < rows.length; i++) {
+      const [lbl, val, delta] = rows[i];
+      const r = w.addStack();
+      r.centerAlignContent();
+      const l = r.addText(lbl);
+      l.font = Font.boldSystemFont(8.5);
+      l.textColor = new Color("#8E95A5");
+      r.addSpacer();
+      const v = r.addText(val);
+      v.font = Font.boldMonospacedSystemFont(11);
+      v.textColor = Color.white();
+      r.addSpacer(5);
+      const p = r.addText(delta.text);
+      p.font = Font.boldMonospacedSystemFont(9);
+      p.textColor = new Color(delta.color);
+      if (i < rows.length - 1) w.addSpacer(5);
+    }
+
+    w.addSpacer();
+    const adv = w.addText(adviceText);
+    adv.font = Font.mediumSystemFont(8.5);
+    adv.textColor = new Color("#93C5FD");
+    adv.lineLimit = 2;
+    return w;
+  }
+
+  // MEDIUM (4x2) & LARGE (4x4)
+  const isLarge = family === "large" || family === "extraLarge";
+  w.setPadding(isLarge ? 16 : 12, isLarge ? 16 : 13, isLarge ? 16 : 12, isLarge ? 16 : 13);
+
+  const head = w.addStack();
+  head.centerAlignContent();
+  const dot = head.addText("● ");
+  dot.font = Font.systemFont(9);
+  dot.textColor = new Color("#0A84FF");
+  const title = head.addText(`RADAR FX · FUERZA ${winLabel}`);
+  title.font = Font.boldSystemFont(isLarge ? 10.5 : 9.5);
+  title.textColor = new Color("#D1D6E2");
+  head.addSpacer();
+  const tm = head.addText(`Actualizado ${timeStr}`);
+  tm.font = Font.mediumMonospacedSystemFont(isLarge ? 9.5 : 8.5);
+  tm.textColor = new Color("#6E7687");
+
+  w.addSpacer(isLarge ? 12 : 7);
+
+  const cardsRow = w.addStack();
+  cardsRow.layoutHorizontally();
+  const addFxCard = (pair, curStr, prevStr, delta, tag) => {
+    const c = cardsRow.addStack();
+    c.layoutVertically();
+    c.backgroundColor = new Color("#FFFFFF", 0.055);
+    c.cornerRadius = 12;
+    c.setPadding(isLarge ? 11 : 8, isLarge ? 10 : 8, isLarge ? 11 : 8, isLarge ? 10 : 8);
+
+    const top = c.addStack();
+    top.centerAlignContent();
+    const pLbl = top.addText(pair);
+    pLbl.font = Font.boldSystemFont(isLarge ? 9.5 : 8);
+    pLbl.textColor = new Color("#8E95A5");
+    top.addSpacer();
+    const dTxt = top.addText(delta.text);
+    dTxt.font = Font.boldMonospacedSystemFont(isLarge ? 9.5 : 8);
+    dTxt.textColor = new Color(delta.color);
+
+    c.addSpacer(isLarge ? 6 : 3);
+    const val = c.addText(curStr);
+    val.font = Font.boldMonospacedSystemFont(isLarge ? 15 : 12.5);
+    val.textColor = Color.white();
+    val.minimumScaleFactor = 0.72;
+    val.lineLimit = 1;
+
+    c.addSpacer(isLarge ? 4 : 2);
+    const tagTxt = c.addText(tag);
+    tagTxt.font = Font.boldSystemFont(isLarge ? 9.5 : 8);
+    tagTxt.textColor = new Color(delta.color);
+    tagTxt.lineLimit = 1;
+
+    if (isLarge) {
+      c.addSpacer(3);
+      const prev = c.addText(prevStr);
+      prev.font = Font.mediumMonospacedSystemFont(8.5);
+      prev.textColor = new Color("#6E7687");
+      prev.lineLimit = 1;
+    }
+  };
+
+  addFxCard("EUR/USD", now.eurUsd > 0 ? `${now.eurUsd.toFixed(4)} $` : "—", ref?.eurUsd ? `${winLabel}: ${ref.eurUsd.toFixed(4)}` : "—", dEurUsd, pairTag(dEurUsd, "Euro fuerte", "Euro débil"));
+  cardsRow.addSpacer(7);
+  addFxCard("USD/PEN", now.usdPen > 0 ? `${now.usdPen.toFixed(3)} S/` : "—", ref?.usdPen ? `${winLabel}: ${ref.usdPen.toFixed(3)}` : "—", dUsdPen, pairTag(dUsdPen, "Dólar fuerte", "Sol fuerte"));
+  cardsRow.addSpacer(7);
+  addFxCard("EUR/PEN", now.eurPen > 0 ? `${now.eurPen.toFixed(3)} S/` : "—", ref?.eurPen ? `${winLabel}: ${ref.eurPen.toFixed(3)}` : "—", dEurPen, pairTag(dEurPen, "Euro caro", "Euro barato"));
+
+  w.addSpacer(isLarge ? 12 : 7);
+
+  const advBox = w.addStack();
+  advBox.layoutVertically();
+  advBox.backgroundColor = new Color("#0A84FF", 0.14);
+  advBox.cornerRadius = 12;
+  advBox.setPadding(isLarge ? 11 : 7, 10, isLarge ? 11 : 7, 10);
+  const advT = advBox.addText(`✦ ${adviceText}`);
+  advT.font = Font.mediumSystemFont(isLarge ? 11.5 : 9.5);
+  advT.textColor = new Color("#DBEAFE");
+  advT.lineLimit = isLarge ? 4 : 2;
+
+  if (isLarge && now.eurUsd > 0 && now.eurPen > 0) {
+    w.addSpacer(10);
+    const refStrip = w.addStack();
+    refStrip.backgroundColor = new Color("#FFFFFF", 0.045);
+    refStrip.cornerRadius = 12;
+    refStrip.setPadding(10, 12, 10, 12);
+    refStrip.centerAlignContent();
+    const s1 = refStrip.addText(`1.000 USDC ≈ ${(1000 / now.eurUsd).toFixed(0)} €`);
+    s1.font = Font.boldMonospacedSystemFont(10.5);
+    s1.textColor = new Color("#30D158");
+    refStrip.addSpacer();
+    const s2 = refStrip.addText(`S/. 1.000 ≈ ${(1000 / now.eurPen).toFixed(0)} € · ${(1000 / now.usdPen).toFixed(0)} $`);
+    s2.font = Font.boldMonospacedSystemFont(10.5);
+    s2.textColor = new Color("#64B5FF");
+  }
+
+  return w;
+}
+
 async function runCapitalWidget(overrideConfig = {}) {
   const widgetUrl = overrideConfig.endpoint || DEFAULT_WIDGET_URL;
   let widgetToken = String(overrideConfig.token || "").trim();
@@ -1835,6 +2139,22 @@ async function runCapitalWidget(overrideConfig = {}) {
     family === "accessoryInline";
   const mode = getWidgetMode(overrideConfig);
   const tapUrl = buildRefreshUrl(mode, family);
+
+  if (mode.type === "fx") {
+    const fxData = await fetchFxRadarForWidget();
+    const fxWidget = buildFxRadarWidget(fxData, mode, family, tapUrl);
+    fxWidget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+    Script.setWidget(fxWidget);
+    if (!config.runsInWidget) {
+      if (family === "small") await fxWidget.presentSmall();
+      else if (family === "large") await fxWidget.presentLarge();
+      else if (family === "extraLarge") await fxWidget.presentExtraLarge();
+      else await fxWidget.presentMedium();
+    }
+    Script.complete();
+    return;
+  }
+
   const needsBankLogos =
     !isLockScreen &&
     (mode.type === "banks" || family === "large" || family === "extraLarge");
