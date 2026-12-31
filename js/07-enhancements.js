@@ -2140,6 +2140,7 @@
     const fromEl = document.getElementById('fx-sim-from');
     const toEl = document.getElementById('fx-sim-to');
     const amtEl = document.getElementById('fx-sim-amount');
+    const outEl = document.getElementById('fx-sim-output');
     const pillEl = document.getElementById('fx-sim-pill');
     const textEl = document.getElementById('fx-sim-text');
     if (!fromEl || !toEl || !pillEl || !textEl) return;
@@ -2152,9 +2153,10 @@
     const winLabel = fxRadarWindow === '30d' ? '30D' : '7D';
 
     if (from === to) {
-      pillEl.className = 'fx-radar-badge is-neutral shrink-0 mt-0.5';
+      if (outEl) outEl.textContent = formatCurVal(from, amount);
+      pillEl.className = 'fx-radar-badge is-neutral shrink-0';
       pillEl.textContent = 'Misma divisa';
-      textEl.textContent = 'Elige dos divisas distintas para ver el veredicto.';
+      textEl.textContent = 'Elige dos divisas distintas para ver la guía.';
       return;
     }
 
@@ -2165,25 +2167,27 @@
     const diffOut = ratePrev > 0 ? (outNow - outPrev) : 0;
     const delta = formatPctDelta(rateNow, ratePrev);
 
+    if (outEl) outEl.textContent = `${formatCurVal(to, outNow)}`;
+
     if (!delta.valid) {
-      pillEl.className = 'fx-radar-badge is-neutral shrink-0 mt-0.5';
+      pillEl.className = 'fx-radar-badge is-neutral shrink-0';
       pillEl.textContent = 'En vivo';
-      textEl.textContent = `${formatCurVal(from, amount)} ≈ ${formatCurVal(to, outNow)}`;
+      textEl.textContent = `1 ${from === 'USD' ? 'USDC' : from} = ${rateNow.toFixed(4)} ${to === 'USD' ? 'USDC' : to}`;
       return;
     }
 
     if (delta.pct >= 0.25) {
       pillEl.className = 'fx-radar-badge is-up shrink-0';
       pillEl.textContent = `Favorable ${delta.text}`;
-      textEl.textContent = `${formatCurVal(to, outNow)} (+${formatCurVal(to, Math.abs(diffOut))} vs ${winLabel})`;
+      textEl.textContent = `+${formatCurVal(to, Math.abs(diffOut))} vs hace ${winLabel} · Buen punto para convertir o reponer ${to === 'USD' ? 'USDC' : to}.`;
     } else if (delta.pct <= -0.25) {
       pillEl.className = 'fx-radar-badge is-down shrink-0';
       pillEl.textContent = `Pide +margen ${delta.text}`;
-      textEl.textContent = `${formatCurVal(to, outNow)} (${formatCurVal(to, diffOut)} vs ${winLabel})`;
+      textEl.textContent = `${formatCurVal(to, diffOut)} vs hace ${winLabel} · Sube un poco tu spread para cubrir reposición.`;
     } else {
       pillEl.className = 'fx-radar-badge is-neutral shrink-0';
       pillEl.textContent = `Neutro ${delta.text}`;
-      textEl.textContent = `${formatCurVal(to, outNow)} · opera normal`;
+      textEl.textContent = `1 ${from === 'USD' ? 'USDC' : from} = ${rateNow.toFixed(4)} ${to === 'USD' ? 'USDC' : to} · Opera normal con tu margen habitual.`;
     }
   }
 
@@ -2211,7 +2215,7 @@
     const grid = document.getElementById('fx-radar-pairs-grid');
     const goodList = document.getElementById('fx-radar-good-list');
     const avoidList = document.getElementById('fx-radar-avoid-list');
-    const strengthEl = document.getElementById('fx-strength-ranks');
+    const strengthBar = document.getElementById('fx-strength-bar');
     const subEl = document.getElementById('fx-radar-subtitle');
     if (!grid) return;
 
@@ -2238,6 +2242,9 @@
       const extremeTag = hasRange
         ? (posPct <= 10 ? `<span class="fx-extreme-tag">MÍN</span>` : (posPct >= 90 ? `<span class="fx-extreme-tag">MÁX</span>` : ''))
         : '';
+      const rangeLabels = hasRange
+        ? `<div class="flex items-center justify-between text-[8.5px] font-mono text-apple-gray-400 mt-1 tabular-nums"><span>${lo.toFixed(decimals === 4 ? 3 : 2)}</span><span>${hi.toFixed(decimals === 4 ? 3 : 2)}</span></div>`
+        : `<div class="text-[8.5px] font-mono text-apple-gray-400 mt-1">&nbsp;</div>`;
 
       return `
         <button type="button" onclick="selectFxSimPair('${fromCode}','${toCode}')" class="fx-radar-tile">
@@ -2250,6 +2257,7 @@
           <div class="fx-range-track" title="${hasRange ? `Rango ${winLabel}: ${lo.toFixed(decimals)} – ${hi.toFixed(decimals)}` : ''}">
             <span class="fx-range-dot" style="left:${posPct.toFixed(1)}%"></span>
           </div>
+          ${rangeLabels}
         </button>
       `;
     };
@@ -2260,27 +2268,43 @@
       buildTile('EUR/PEN', 'EUR', 'PEN', now.eurPen, ref?.eurPen, ref?.range?.eurPen, 3, 'S/', dEurPen)
     ].join('');
 
-    // Ranking de fuerza relativa entre EUR, USDC y PEN
-    if (strengthEl) {
-      if (!ref) {
-        strengthEl.innerHTML = '<span class="text-apple-gray-400 font-normal">Cargando…</span>';
-      } else {
-        const scoreOf = (code) => {
-          const others = ['EUR', 'USD', 'PEN'].filter(c => c !== code);
-          const sum = others.reduce((acc, o) => {
-            const d = formatPctDelta(getDirectionalRate(code, o, now), getDirectionalRate(code, o, ref));
-            return acc + (d.valid ? d.pct : 0);
-          }, 0);
-          return sum / others.length;
-        };
-        const ranked = ['EUR', 'USD', 'PEN']
-          .map(c => ({ code: c, label: c === 'USD' ? 'USDC' : c, score: scoreOf(c) }))
-          .sort((a, b) => b.score - a.score);
-        const dotColors = ['bg-apple-green', 'bg-apple-gray-400', 'bg-apple-red'];
-        strengthEl.innerHTML = ranked.map((r, i) =>
-          `<span class="inline-flex items-center gap-1 text-apple-gray-900 dark:text-white"><span class="w-1.5 h-1.5 rounded-full ${dotColors[i]}"></span>${r.label}</span>`
-        ).join('<span class="text-apple-gray-400 font-normal">›</span>');
-      }
+    // Inventario real + fuerza relativa por divisa (conecta tus saldos con el mercado)
+    if (strengthBar) {
+      const scoreOf = (code) => {
+        if (!ref) return 0;
+        const others = ['EUR', 'USD', 'PEN'].filter(c => c !== code);
+        const sum = others.reduce((acc, o) => {
+          const d = formatPctDelta(getDirectionalRate(code, o, now), getDirectionalRate(code, o, ref));
+          return acc + (d.valid ? d.pct : 0);
+        }, 0);
+        return sum / others.length;
+      };
+
+      const usdcBal = Number(state?.airtmUsdcMeta?.usdc || 0) || (Number(state?.bancos?.Airtm || 0) * (now.eurUsd || 1));
+      const penBal = typeof calculateTotalBancosSoles === 'function' ? calculateTotalBancosSoles() : (Number(state?.bancos?.BCP || 0) + Number(state?.bancos?.Interbank || 0));
+      const eurBal = typeof calculateTotalBancosEuro === 'function' ? calculateTotalBancosEuro() : 0;
+
+      const items = [
+        { code: 'USD', label: 'USDC', bal: `$${Math.round(usdcBal).toLocaleString('es-ES')}`, score: scoreOf('USD') },
+        { code: 'PEN', label: 'PEN', bal: `S/. ${Math.round(penBal).toLocaleString('es-ES')}`, score: scoreOf('PEN') },
+        { code: 'EUR', label: 'EUR', bal: `${Math.round(eurBal).toLocaleString('es-ES')} €`, score: scoreOf('EUR') }
+      ].sort((a, b) => b.score - a.score);
+
+      strengthBar.innerHTML = items.map((item, idx) => {
+        const stateCls = !ref ? '' : (idx === 0 ? 'is-strong' : idx === 2 ? 'is-weak' : '');
+        const dotCls = !ref ? 'bg-apple-gray-400' : (idx === 0 ? 'bg-apple-green' : idx === 2 ? 'bg-apple-red' : 'bg-apple-gray-400');
+        const tagTxt = !ref ? '…' : (idx === 0 ? 'Fuerte' : idx === 2 ? 'Débil' : 'Media');
+        const tagColor = !ref ? 'text-apple-gray-400' : (idx === 0 ? 'text-apple-green' : idx === 2 ? 'text-apple-red' : 'text-apple-gray-400');
+        return `
+          <div class="fx-inv-pill ${stateCls}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="inline-flex items-center gap-1 text-[9.5px] font-extrabold text-apple-gray-500 dark:text-gray-300"><span class="w-1.5 h-1.5 rounded-full ${dotCls}"></span>${item.label}</span>
+              <span class="text-[8.5px] font-bold uppercase tracking-wide ${tagColor}">${tagTxt}</span>
+            </div>
+            <strong class="text-[12px] font-extrabold font-mono text-apple-gray-900 dark:text-white tabular-nums truncate">${item.bal}</strong>
+          </div>
+        `;
+      }).join('');
     }
 
     // Evaluar las 6 direcciones posibles para mostrar qué conviene vs qué evitar
@@ -2342,6 +2366,15 @@
     window.updateFxUI = function() {
       origUpdateFxUI.apply(this, arguments);
       renderFxRadarWidget();
+    };
+  }
+
+  const origRenderAirtmForFx = window.renderAirtmModule;
+  if (typeof origRenderAirtmForFx === 'function') {
+    window.renderAirtmModule = function() {
+      const res = origRenderAirtmForFx.apply(this, arguments);
+      renderFxRadarWidget();
+      return res;
     };
   }
 

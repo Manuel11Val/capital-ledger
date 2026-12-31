@@ -103,7 +103,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261231g">
+  <link rel="stylesheet" href="styles.css?v=20261231h">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -118,7 +118,7 @@
   <script src="js/04-personal.js?v=20261231a" defer></script>
   <script src="js/05-loans.js?v=20261230f" defer></script>
   <script src="js/06-modals-ui.js?v=20261231a" defer></script>
-  <script src="js/07-enhancements.js?v=20261231g" defer></script>
+  <script src="js/07-enhancements.js?v=20261231h" defer></script>
   <script src="js/08-integrations.js?v=20261231c" defer></script>
 </head>
 
@@ -439,12 +439,11 @@
                   <div class="fx-radar-tile"><span class="text-[9.5px] font-bold text-apple-gray-400">EUR/PEN</span><p class="text-sm font-extrabold font-mono mt-0.5">—</p></div>
                 </div>
 
-                <!-- Ranking de fuerza relativa (1 línea limpia) -->
-                <div id="fx-strength-bar" class="fx-strength-bar">
-                  <span class="text-[9px] font-extrabold uppercase tracking-wider text-apple-gray-400 shrink-0">Fuerza</span>
-                  <div id="fx-strength-ranks" class="flex items-center gap-1.5 min-w-0 flex-1 justify-end text-[10.5px] font-bold font-mono">
-                    <span class="text-apple-gray-400">Calculando…</span>
-                  </div>
+                <!-- Inventario real + fuerza relativa por divisa (conecta tus saldos con el mercado) -->
+                <div id="fx-strength-bar" class="grid grid-cols-3 gap-1.5 sm:gap-2">
+                  <div class="fx-inv-pill"><span class="text-[9px] text-apple-gray-400">USDC</span><strong class="text-[11px] font-mono">—</strong></div>
+                  <div class="fx-inv-pill"><span class="text-[9px] text-apple-gray-400">PEN</span><strong class="text-[11px] font-mono">—</strong></div>
+                  <div class="fx-inv-pill"><span class="text-[9px] text-apple-gray-400">EUR</span><strong class="text-[11px] font-mono">—</strong></div>
                 </div>
 
                 <!-- 2 tiras horizontales: Conviene vs Evita -->
@@ -481,9 +480,12 @@
                     </select>
                     <input type="number" id="fx-sim-amount" value="1000" min="1" step="any" inputmode="decimal" oninput="renderFxSimVerdict()" aria-label="Monto a simular" class="fx-sim-amount shrink-0">
                   </div>
-                  <div id="fx-sim-verdict" class="mt-1.5 flex items-center gap-1.5 text-[10.5px] leading-snug">
-                    <span id="fx-sim-pill" class="fx-radar-badge is-neutral shrink-0">…</span>
-                    <span id="fx-sim-text" class="text-apple-gray-700 dark:text-gray-200 font-medium truncate">Calculando…</span>
+                  <div id="fx-sim-verdict" class="mt-2 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span id="fx-sim-output" class="text-[13px] font-extrabold font-mono text-apple-gray-900 dark:text-white tabular-nums truncate">—</span>
+                      <span id="fx-sim-pill" class="fx-radar-badge is-neutral shrink-0">…</span>
+                    </div>
+                    <p id="fx-sim-text" class="text-[10px] text-apple-gray-400 leading-snug">Calculando ventaja y guía para cajero…</p>
                   </div>
                 </div>
               </div>

@@ -3187,8 +3187,12 @@ html.dark .fx-radar-badge.is-neutral { background: rgba(255, 255, 255, 0.1); col
 html.dark .fx-range-track { background: rgba(255, 255, 255, 0.12); }
 .fx-range-dot { position: absolute; top: 50%; width: 7px; height: 7px; border-radius: 999px; background: #007AFF; border: 1.5px solid #FFFFFF; transform: translate(-50%, -50%); box-shadow: 0 1px 4px rgba(0, 122, 255, 0.45); }
 html.dark .fx-range-dot { border-color: #1C1C1E; background: #64B5FF; }
-.fx-strength-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(120, 120, 128, 0.05); border: 1px solid rgba(120, 120, 128, 0.1); }
-html.dark .fx-strength-bar { background: rgba(255, 255, 255, 0.03); border-color: rgba(255, 255, 255, 0.07); }
+.fx-inv-pill { padding: 7px 9px; border-radius: 12px; background: rgba(120, 120, 128, 0.05); border: 1px solid rgba(120, 120, 128, 0.11); display: flex; flex-direction: column; gap: 2px; }
+html.dark .fx-inv-pill { background: rgba(255, 255, 255, 0.032); border-color: rgba(255, 255, 255, 0.075); }
+.fx-inv-pill.is-strong { border-color: rgba(52, 199, 89, 0.24); }
+.fx-inv-pill.is-weak { border-color: rgba(255, 59, 48, 0.22); }
+html.dark .fx-inv-pill.is-strong { border-color: rgba(48, 209, 88, 0.26); }
+html.dark .fx-inv-pill.is-weak { border-color: rgba(255, 69, 58, 0.24); }
 .fx-action-strip { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 12px; border: 1px solid rgba(120, 120, 128, 0.12); background: rgba(120, 120, 128, 0.04); }
 .fx-action-strip.is-good { border-color: rgba(52, 199, 89, 0.2); background: rgba(52, 199, 89, 0.055); }
 .fx-action-strip.is-avoid { border-color: rgba(255, 59, 48, 0.2); background: rgba(255, 59, 48, 0.055); }
