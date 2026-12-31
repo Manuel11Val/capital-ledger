@@ -103,7 +103,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261231e">
+  <link rel="stylesheet" href="styles.css?v=20261231f">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -118,7 +118,7 @@
   <script src="js/04-personal.js?v=20261231a" defer></script>
   <script src="js/05-loans.js?v=20261230f" defer></script>
   <script src="js/06-modals-ui.js?v=20261231a" defer></script>
-  <script src="js/07-enhancements.js?v=20261231e" defer></script>
+  <script src="js/07-enhancements.js?v=20261231f" defer></script>
   <script src="js/08-integrations.js?v=20261231c" defer></script>
 </head>
 
@@ -460,9 +460,47 @@
                   </div>
                 </div>
 
-                <div id="fx-radar-advice" class="px-3.5 py-2.5 rounded-2xl bg-apple-blue/8 dark:bg-apple-blue/12 border border-apple-blue/18 text-[11px] sm:text-xs text-apple-gray-700 dark:text-gray-200 leading-snug flex items-start gap-2">
-                  <i data-lucide="sparkles" class="w-4 h-4 text-apple-blue shrink-0 mt-0.5"></i>
-                  <span id="fx-radar-advice-text">Analizando tendencia de Euro, Dólar y Sol frente a la última semana…</span>
+                <div id="fx-radar-advice" class="grid grid-cols-2 gap-2">
+                  <div class="fx-action-box is-good">
+                    <div class="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-apple-green mb-1">
+                      <span>✓ Conviene hoy</span>
+                    </div>
+                    <div id="fx-radar-good-list" class="flex flex-wrap gap-1">
+                      <span class="text-[10px] text-apple-gray-400">Analizando…</span>
+                    </div>
+                  </div>
+                  <div class="fx-action-box is-avoid">
+                    <div class="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-apple-red mb-1">
+                      <span>✕ Evita / +margen</span>
+                    </div>
+                    <div id="fx-radar-avoid-list" class="flex flex-wrap gap-1">
+                      <span class="text-[10px] text-apple-gray-400">Analizando…</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Simulador express de 1 línea para decisión inmediata -->
+                <div class="fx-sim-box">
+                  <div class="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+                    <select id="fx-sim-from" onchange="renderFxSimVerdict()" aria-label="Divisa origen" class="fx-sim-select">
+                      <option value="PEN" selected>PEN (S/.)</option>
+                      <option value="USD">USDC ($)</option>
+                      <option value="EUR">EUR (€)</option>
+                    </select>
+                    <button type="button" onclick="swapFxSimCurrencies()" class="ios-tap fx-sim-swap-btn" title="Invertir divisas" aria-label="Invertir divisas">
+                      <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <select id="fx-sim-to" onchange="renderFxSimVerdict()" aria-label="Divisa destino" class="fx-sim-select">
+                      <option value="EUR" selected>EUR (€)</option>
+                      <option value="USD">USDC ($)</option>
+                      <option value="PEN">PEN (S/.)</option>
+                    </select>
+                    <input type="number" id="fx-sim-amount" value="1000" min="1" step="any" inputmode="decimal" oninput="renderFxSimVerdict()" aria-label="Monto a simular" class="fx-sim-amount">
+                  </div>
+                  <div id="fx-sim-verdict" class="mt-2 flex items-start gap-2 text-[11px] leading-snug">
+                    <span id="fx-sim-pill" class="fx-radar-badge is-neutral shrink-0 mt-0.5">…</span>
+                    <span id="fx-sim-text" class="text-apple-gray-700 dark:text-gray-200 font-medium">Calculando equivalencia y ventaja frente al periodo…</span>
+                  </div>
                 </div>
               </div>
             </div>
