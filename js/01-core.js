@@ -213,7 +213,9 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
     // Caché en memoria de estado de logos para no reintentar URLs caídas ni repintar innecesariamente
     const BANK_LOGO_CACHE = new Map();
-    const BANK_CUSTOM_LOGOS = {};
+    const BANK_CUSTOM_LOGOS = {
+      BCP: 'https://upload.wikimedia.org/wikipedia/commons/0/0d/Logo-bcp-vector.svg'
+    };
     const BANK_DOMAINS = {
       Airtm: 'airtm.com',
       N26: 'n26.com',

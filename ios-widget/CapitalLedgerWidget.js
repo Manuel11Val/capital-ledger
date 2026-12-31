@@ -14,7 +14,7 @@ const DEFAULT_WIDGET_URL = "https://twslpgpawqrxpadrrshb.supabase.co/functions/v
 const DEFAULT_WIDGET_TOKEN = "PEGA_TU_TOKEN_AQUI";
 
 const BANK_CUSTOM_LOGOS = {
-  "BCP": "https://cdn.brandfetch.io/viabcp.com/w/128/h/128",
+  "BCP": "https://upload.wikimedia.org/wikipedia/commons/5/5e/Logobcp.png",
 };
 
 const BANK_DOMAINS = {
@@ -70,7 +70,7 @@ async function preloadBankLogos(accounts) {
     if (!domain) return;
 
     const safe = name.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase();
-    const filePath = fm.joinPath(cacheDir, `cl_bank_logo_v3_${safe}.png`);
+    const filePath = fm.joinPath(cacheDir, `cl_bank_logo_v4_${safe}.png`);
 
     if (fm.fileExists(filePath)) {
       try {
