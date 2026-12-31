@@ -103,7 +103,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261231a">
+  <link rel="stylesheet" href="styles.css?v=20261231b">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -118,7 +118,7 @@
   <script src="js/04-personal.js?v=20261231a" defer></script>
   <script src="js/05-loans.js?v=20261230f" defer></script>
   <script src="js/06-modals-ui.js?v=20261231a" defer></script>
-  <script src="js/07-enhancements.js?v=20261231a" defer></script>
+  <script src="js/07-enhancements.js?v=20261231b" defer></script>
   <script src="js/08-integrations.js?v=20261230j" defer></script>
 </head>
 
@@ -400,6 +400,62 @@
               <p id="stat-profit-hoy" class="stat-metric-number text-lg sm:text-xl font-black font-mono text-apple-green mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">+€0.00</p>
               <span class="hero-metric-sub text-[9px] text-apple-gray-500 dark:text-apple-gray-400 block mt-0.5">Rendimiento neto</span>
             </div>
+          </div>
+        </div>
+
+        <!-- Radar FX: Fortaleza de divisas (7D / 30D) para operativa de cajero -->
+        <div id="fx-radar-widget" class="apple-card rounded-3xl p-4 sm:p-5 shadow-ios-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-7 h-7 rounded-xl bg-apple-blue/12 text-apple-blue flex items-center justify-center shrink-0">
+                <i data-lucide="radar" class="w-4 h-4"></i>
+              </span>
+              <div class="min-w-0">
+                <h2 class="text-xs sm:text-sm font-bold text-apple-gray-900 dark:text-white leading-tight truncate">Radar FX · Fuerza de Divisas</h2>
+                <p id="fx-radar-subtitle" class="text-[10px] text-apple-gray-400 truncate">Comparativa frente a los últimos 7 días</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="inline-flex items-center p-0.5 rounded-full bg-apple-gray-200/75 dark:bg-apple-gray-800/80 border border-black/5 dark:border-white/5">
+                <button type="button" id="fx-radar-btn-7d" onclick="setFxRadarWindow('7d')" class="fx-radar-tab is-active ios-tap">7D</button>
+                <button type="button" id="fx-radar-btn-30d" onclick="setFxRadarWindow('30d')" class="fx-radar-tab ios-tap">30D</button>
+              </div>
+              <button type="button" onclick="refreshFxRadar(true)" class="ios-tap w-7 h-7 rounded-full bg-apple-gray-200/70 dark:bg-apple-gray-800/80 text-apple-gray-500 hover:text-apple-blue flex items-center justify-center transition" title="Actualizar comparativa FX" aria-label="Actualizar Radar FX">
+                <i data-lucide="refresh-cw" id="fx-radar-refresh-icon" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="fx-radar-pairs-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="fx-radar-tile">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400">EUR / USD</span>
+                <span class="fx-radar-badge is-neutral">Cargando…</span>
+              </div>
+              <p class="text-base font-extrabold font-mono text-apple-gray-900 dark:text-white mt-1">—</p>
+              <span class="text-[10px] text-apple-gray-400 block mt-0.5">—</span>
+            </div>
+            <div class="fx-radar-tile">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400">USD / PEN</span>
+                <span class="fx-radar-badge is-neutral">Cargando…</span>
+              </div>
+              <p class="text-base font-extrabold font-mono text-apple-gray-900 dark:text-white mt-1">—</p>
+              <span class="text-[10px] text-apple-gray-400 block mt-0.5">—</span>
+            </div>
+            <div class="fx-radar-tile">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400">EUR / PEN</span>
+                <span class="fx-radar-badge is-neutral">Cargando…</span>
+              </div>
+              <p class="text-base font-extrabold font-mono text-apple-gray-900 dark:text-white mt-1">—</p>
+              <span class="text-[10px] text-apple-gray-400 block mt-0.5">—</span>
+            </div>
+          </div>
+
+          <div id="fx-radar-advice" class="mt-2.5 px-3 py-2.5 rounded-2xl bg-apple-blue/8 dark:bg-apple-blue/12 border border-apple-blue/18 text-[11px] sm:text-xs text-apple-gray-700 dark:text-apple-gray-200 leading-snug flex items-start gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-apple-blue shrink-0 mt-0.5"></i>
+            <span id="fx-radar-advice-text">Analizando tendencia de Euro, Dólar y Sol frente a la última semana…</span>
           </div>
         </div>
 

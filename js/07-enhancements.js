@@ -1974,3 +1974,242 @@
 })();
 
 
+/* --- [fx-radar-7d-30d-advisor] --- */
+(function() {
+  'use strict';
+  const FX_RADAR_CACHE_KEY = 'CAPITAL_LEDGER_FX_RADAR_CACHE_V1';
+  let fxRadarWindow = '7d';
+  let fxRadarData = null;
+
+  function isoDaysAgo(days) {
+    const d = new Date();
+    d.setDate(d.getDate() - days);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  async function fetchCurrencyApiDate(dateStr) {
+    const urls = [
+      `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${dateStr}/v1/currencies/eur.json`,
+      `https://${dateStr}.currency-api.pages.dev/v1/currencies/eur.json`
+    ];
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { headers: { Accept: 'application/json' } });
+        if (!res.ok) continue;
+        const json = await res.json();
+        const pen = Number(json?.eur?.pen);
+        const usd = Number(json?.eur?.usd);
+        if (Number.isFinite(pen) && pen > 0 && Number.isFinite(usd) && usd > 0) {
+          return { eurPen: pen, eurUsd: usd, usdPen: pen / usd, date: String(json?.date || dateStr) };
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function pickClosestRate(ratesMap, targetIso) {
+    if (!ratesMap || typeof ratesMap !== 'object') return null;
+    const dates = Object.keys(ratesMap).sort();
+    if (!dates.length) return null;
+    let chosen = dates[0];
+    for (const d of dates) {
+      if (d <= targetIso) chosen = d;
+    }
+    const usd = Number(ratesMap[chosen]?.USD);
+    return Number.isFinite(usd) && usd > 0 ? { eurUsd: usd, date: chosen } : null;
+  }
+
+  async function loadFxRadarHistory(force = false) {
+    const todayStr = isoDaysAgo(0);
+    const d7 = isoDaysAgo(7);
+    const d30 = isoDaysAgo(30);
+
+    if (!force) {
+      try {
+        const raw = localStorage.getItem(FX_RADAR_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.cachedDate === todayStr && parsed.d7 && parsed.d30) {
+            fxRadarData = parsed;
+            return parsed;
+          }
+        }
+      } catch (_) {}
+    }
+
+    const [ecbSeries, api7, api30] = await Promise.all([
+      fetch(`https://api.frankfurter.dev/v1/${d30}..${todayStr}?symbols=USD`, { headers: { Accept: 'application/json' } })
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null),
+      fetchCurrencyApiDate(d7),
+      fetchCurrencyApiDate(d30)
+    ]);
+
+    const ecb7 = pickClosestRate(ecbSeries?.rates, d7);
+    const ecb30 = pickClosestRate(ecbSeries?.rates, d30);
+
+    const buildRef = (apiRef, ecbRef) => {
+      const eurUsd = ecbRef?.eurUsd || apiRef?.eurUsd || 0;
+      const eurPen = apiRef?.eurPen || 0;
+      const usdPen = (eurPen > 0 && eurUsd > 0) ? (eurPen / eurUsd) : (apiRef?.usdPen || 0);
+      return (eurUsd > 0 || eurPen > 0) ? { eurUsd, eurPen, usdPen, date: ecbRef?.date || apiRef?.date || '' } : null;
+    };
+
+    const payload = {
+      cachedDate: todayStr,
+      d7: buildRef(api7, ecb7),
+      d30: buildRef(api30, ecb30)
+    };
+
+    if (payload.d7 || payload.d30) {
+      fxRadarData = payload;
+      try { localStorage.setItem(FX_RADAR_CACHE_KEY, JSON.stringify(payload)); } catch (_) {}
+    }
+    return fxRadarData;
+  }
+
+  function getCurrentFxSnapshot() {
+    const eurUsd = (state?.fxRates?.ECB_LIVE && Number(state?.fxRates?.ECB_USD) > 0)
+      ? Number(state.fxRates.ECB_USD)
+      : Number(state?.fxRates?.USD || 1.08);
+    const eurPen = Number(state?.fxRates?.PEN || 3.88);
+    const usdPen = eurUsd > 0 ? eurPen / eurUsd : 0;
+    return { eurUsd, eurPen, usdPen };
+  }
+
+  function formatPctDelta(nowVal, prevVal) {
+    if (!(nowVal > 0) || !(prevVal > 0)) return { pct: 0, valid: false, text: 'Sin ref.' };
+    const pct = ((nowVal - prevVal) / prevVal) * 100;
+    const sign = pct > 0.005 ? '+' : '';
+    return { pct, valid: true, text: `${sign}${pct.toFixed(2)}%` };
+  }
+
+  function renderFxRadarWidget() {
+    const grid = document.getElementById('fx-radar-pairs-grid');
+    const adviceEl = document.getElementById('fx-radar-advice-text');
+    const subEl = document.getElementById('fx-radar-subtitle');
+    if (!grid || !adviceEl) return;
+
+    const now = getCurrentFxSnapshot();
+    const ref = fxRadarWindow === '30d' ? fxRadarData?.d30 : fxRadarData?.d7;
+    const winLabel = fxRadarWindow === '30d' ? '30D' : '7D';
+    if (subEl) subEl.textContent = fxRadarWindow === '30d' ? 'Comparativa frente al último mes (30 días)' : 'Comparativa frente a la última semana (7 días)';
+
+    const dEurUsd = formatPctDelta(now.eurUsd, ref?.eurUsd);
+    const dUsdPen = formatPctDelta(now.usdPen, ref?.usdPen);
+    const dEurPen = formatPctDelta(now.eurPen, ref?.eurPen);
+
+    const buildTile = (label, currentText, prevText, delta, upLabel, downLabel) => {
+      const thresh = 0.25;
+      let cls = 'is-neutral';
+      let tag = 'Estable';
+      if (delta.valid) {
+        if (delta.pct >= thresh) { cls = 'is-up'; tag = `${delta.text} · ${upLabel}`; }
+        else if (delta.pct <= -thresh) { cls = 'is-down'; tag = `${delta.text} · ${downLabel}`; }
+        else { tag = `${delta.text} · Estable`; }
+      }
+      return `
+        <div class="fx-radar-tile">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400">${label}</span>
+            <span class="fx-radar-badge ${cls}">${tag}</span>
+          </div>
+          <p class="text-base font-extrabold font-mono text-apple-gray-900 dark:text-white mt-1 tabular-nums">${currentText}</p>
+          <span class="text-[10px] text-apple-gray-400 block mt-0.5 tabular-nums">${prevText}</span>
+        </div>
+      `;
+    };
+
+    grid.innerHTML = [
+      buildTile(
+        'EUR / USD',
+        `1€ = ${now.eurUsd.toFixed(4)} $`,
+        ref?.eurUsd ? `Hace ${winLabel}: ${ref.eurUsd.toFixed(4)} $` : 'Esperando histórico…',
+        dEurUsd,
+        'Euro fuerte',
+        'Euro débil'
+      ),
+      buildTile(
+        'USD / PEN',
+        `1$ = ${now.usdPen.toFixed(3)} S/.`,
+        ref?.usdPen ? `Hace ${winLabel}: ${ref.usdPen.toFixed(3)} S/.` : 'Esperando histórico…',
+        dUsdPen,
+        'Dólar fuerte',
+        'Sol fuerte'
+      ),
+      buildTile(
+        'EUR / PEN',
+        `1€ = ${now.eurPen.toFixed(3)} S/.`,
+        ref?.eurPen ? `Hace ${winLabel}: ${ref.eurPen.toFixed(3)} S/.` : 'Esperando histórico…',
+        dEurPen,
+        'Euro caro',
+        'Euro barato'
+      )
+    ].join('');
+
+    // Recomendación práctica para operativa de cajero (PEN / USDC / EUR)
+    const parts = [];
+    if (dEurUsd.valid) {
+      if (dEurUsd.pct >= 0.35) {
+        parts.push(`El Euro está más fuerte que hace ${winLabel} (${dEurUsd.text} vs USD): tus EUR rinden más si necesitas pasar a USDC/USD.`);
+      } else if (dEurUsd.pct <= -0.35) {
+        parts.push(`El Euro está más débil que hace ${winLabel} (${dEurUsd.text} vs USD): te cuesta menos USDC acumular EUR y te conviene evitar vender EUR barato.`);
+      } else {
+        parts.push(`EUR/USD estable frente a hace ${winLabel} (${dEurUsd.text}): opera normal con tu margen de cajero.`);
+      }
+    }
+
+    if (dUsdPen.valid && dEurPen.valid) {
+      if (dUsdPen.pct <= -0.35 && dEurPen.pct <= -0.35) {
+        parts.push(`El Sol está fuerte (USD ${dUsdPen.text} · EUR ${dEurPen.text}): muy buen punto para convertir PEN → USDC o EUR; evita pasar EUR → PEN salvo necesidad.`);
+      } else if (dUsdPen.pct >= 0.35 && dEurPen.pct >= 0.35) {
+        parts.push(`Dólar y Euro subieron frente al Sol (USD ${dUsdPen.text} · EUR ${dEurPen.text}): buen momento si te toca soltar USD/EUR a Soles.`);
+      } else if (dEurPen.pct <= -0.35) {
+        parts.push(`El Euro está más barato en Soles (${dEurPen.text}): favorable para comprar EUR desde PEN.`);
+      } else if (dEurPen.pct >= 0.35) {
+        parts.push(`El Euro está más alto en Soles (${dEurPen.text}): favorable si cambias EUR a PEN.`);
+      }
+    }
+
+    adviceEl.textContent = parts.length
+      ? parts.join(' ')
+      : 'Actualizando histórico de 7 y 30 días para calcular la recomendación…';
+  }
+
+  window.setFxRadarWindow = function(win) {
+    fxRadarWindow = win === '30d' ? '30d' : '7d';
+    document.getElementById('fx-radar-btn-7d')?.classList.toggle('is-active', fxRadarWindow === '7d');
+    document.getElementById('fx-radar-btn-30d')?.classList.toggle('is-active', fxRadarWindow === '30d');
+    renderFxRadarWidget();
+  };
+
+  window.refreshFxRadar = async function(force = false) {
+    const icon = document.getElementById('fx-radar-refresh-icon');
+    if (icon) icon.classList.add('animate-spin');
+    try {
+      if (force && typeof fetchLiveFxRates === 'function') {
+        await fetchLiveFxRates(false);
+      }
+      await loadFxRadarHistory(force);
+      renderFxRadarWidget();
+    } finally {
+      if (icon) icon.classList.remove('animate-spin');
+    }
+  };
+
+  const origUpdateFxUI = window.updateFxUI;
+  if (typeof origUpdateFxUI === 'function') {
+    window.updateFxUI = function() {
+      origUpdateFxUI.apply(this, arguments);
+      renderFxRadarWidget();
+    };
+  }
+
+  __onLedgerDOMReady(() => {
+    renderFxRadarWidget();
+    loadFxRadarHistory(false).then(() => renderFxRadarWidget());
+  });
+})();
+
+
