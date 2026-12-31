@@ -1977,7 +1977,7 @@
 /* --- [fx-radar-7d-30d-advisor] --- */
 (function() {
   'use strict';
-  const FX_RADAR_CACHE_KEY = 'CAPITAL_LEDGER_FX_RADAR_CACHE_V3';
+  const FX_RADAR_CACHE_KEY = 'CAPITAL_LEDGER_FX_RADAR_CACHE_V4';
   let fxRadarWindow = '7d';
   let fxActivePair = 'EURUSD';
   let fxSimFrom = 'USD';
@@ -2037,6 +2037,7 @@
     const d14 = isoDaysAgo(14);
     const d21 = isoDaysAgo(21);
     const d30 = isoDaysAgo(30);
+    const d35 = isoDaysAgo(35);
 
     if (!force) {
       try {
@@ -2052,7 +2053,7 @@
     }
 
     const [ecbSeries, api2, api4, api7, api14, api21, api30] = await Promise.all([
-      fetch(`https://api.frankfurter.dev/v1/${d30}..${todayStr}?symbols=USD`, { headers: { Accept: 'application/json' } })
+      fetch(`https://api.frankfurter.dev/v1/${d35}..${todayStr}?symbols=USD`, { headers: { Accept: 'application/json' } })
         .then(r => (r.ok ? r.json() : null))
         .catch(() => null),
       fetchCurrencyApiDate(d2),
@@ -2068,7 +2069,7 @@
     const ecb7 = pickClosestRate(ecbRates, d7);
     const ecb30 = pickClosestRate(ecbRates, d30);
     const ecb7Vals = ecbDates.filter(d => d >= d7).map(d => Number(ecbRates[d]?.USD));
-    const ecb30Vals = ecbDates.map(d => Number(ecbRates[d]?.USD));
+    const ecb30Vals = ecbDates.filter(d => d >= d30).map(d => Number(ecbRates[d]?.USD));
 
     const samples7 = [api7, api4, api2].filter(Boolean);
     const samples30 = [api30, api21, api14, api7, api4, api2].filter(Boolean);
@@ -2218,8 +2219,8 @@
   }
 
   function renderFxSimVerdict() {
-    const fromBtn = document.getElementById('fx-sim-from-btn');
-    const toBtn = document.getElementById('fx-sim-to-btn');
+    const fromLbl = document.getElementById('fx-sim-from-label');
+    const toLbl = document.getElementById('fx-sim-to-label');
     const amtEl = document.getElementById('fx-sim-amount');
     const outEl = document.getElementById('fx-sim-output');
     const pillEl = document.getElementById('fx-sim-pill');
@@ -2227,8 +2228,8 @@
     if (!pillEl || !textEl) return;
 
     const lbl = (c) => (c === 'USD' ? 'USDC' : c);
-    if (fromBtn) fromBtn.textContent = lbl(fxSimFrom);
-    if (toBtn) toBtn.textContent = lbl(fxSimTo);
+    if (fromLbl) fromLbl.textContent = lbl(fxSimFrom);
+    if (toLbl) toLbl.textContent = lbl(fxSimTo);
 
     const amount = Math.max(0, Number(amtEl?.value || 0));
     const now = getCurrentFxSnapshot();
