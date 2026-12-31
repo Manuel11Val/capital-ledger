@@ -1844,9 +1844,66 @@ async function fetchFxJsonSafe(url, timeout = 5) {
   }
 }
 
+function drawFxSparkline(points, isPositive, width = 316, height = 58) {
+  const dc = new DrawContext();
+  dc.size = new Size(width, height);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+
+  if (!Array.isArray(points) || points.length < 2) return dc.getImage();
+
+  const rawMin = Math.min(...points);
+  const rawMax = Math.max(...points);
+  const lastVal = points[points.length - 1];
+  const minSpan = Math.max(Math.abs(lastVal) * 0.0015, 0.0005);
+  const center = (rawMin + rawMax) / 2;
+  const halfSpan = Math.max((rawMax - rawMin) / 2, minSpan / 2);
+  const min = center - halfSpan;
+  const span = Math.max(0.0001, halfSpan * 2);
+  const padX = 8;
+  const padTop = 8;
+  const padBottom = 8;
+  const usableW = width - padX * 2;
+  const usableH = height - padTop - padBottom;
+
+  const coords = points.map((v, i) => {
+    const x = padX + (i / (points.length - 1)) * usableW;
+    const y = padTop + usableH - ((v - min) / span) * usableH;
+    return new Point(x, y);
+  });
+
+  const hex = isPositive ? "#30D158" : "#FF9500";
+  const path = new Path();
+  path.move(coords[0]);
+  for (let i = 1; i < coords.length; i++) {
+    const prev = coords[i - 1];
+    const curr = coords[i];
+    const midX = (prev.x + curr.x) / 2;
+    path.addCurve(curr, new Point(midX, prev.y), new Point(midX, curr.y));
+  }
+
+  dc.addPath(path);
+  dc.setStrokeColor(new Color(hex, 0.12));
+  dc.setLineWidth(6);
+  dc.strokePath();
+
+  dc.addPath(path);
+  dc.setStrokeColor(new Color(hex, 0.42));
+  dc.setLineWidth(2);
+  dc.strokePath();
+
+  const last = coords[coords.length - 1];
+  dc.setFillColor(new Color(hex, 0.25));
+  dc.fillEllipse(new Rect(last.x - 4, last.y - 4, 8, 8));
+  dc.setFillColor(new Color(hex, 0.85));
+  dc.fillEllipse(new Rect(last.x - 2, last.y - 2, 4, 4));
+
+  return dc.getImage();
+}
+
 async function fetchFxRadarForWidget() {
   const fm = FileManager.local();
-  const cachePath = fm.joinPath(fm.cacheDirectory(), "capital_ledger_fx_radar_v1.json");
+  const cachePath = fm.joinPath(fm.cacheDirectory(), "capital_ledger_fx_radar_v2.json");
   const todayStr = fxIsoDaysAgo(0);
   const d7 = fxIsoDaysAgo(7);
   const d30 = fxIsoDaysAgo(30);
@@ -1997,25 +2054,29 @@ function buildFxRadarWidget(fxData, mode, family, tapUrl) {
     w.addSpacer(6);
 
     const rows = [
-      ["EUR/USD", now.eurUsd > 0 ? `${now.eurUsd.toFixed(4)} $` : "—", dEurUsd],
-      ["USD/PEN", now.usdPen > 0 ? `${now.usdPen.toFixed(3)} S/` : "—", dUsdPen],
-      ["EUR/PEN", now.eurPen > 0 ? `${now.eurPen.toFixed(3)} S/` : "—", dEurPen],
+      ["EUR/USD", now.eurUsd > 0 ? `${now.eurUsd.toFixed(4)}$` : "—", dEurUsd],
+      ["USD/PEN", now.usdPen > 0 ? `${now.usdPen.toFixed(3)}S/` : "—", dUsdPen],
+      ["EUR/PEN", now.eurPen > 0 ? `${now.eurPen.toFixed(3)}S/` : "—", dEurPen],
     ];
     for (let i = 0; i < rows.length; i++) {
       const [lbl, val, delta] = rows[i];
       const r = w.addStack();
       r.centerAlignContent();
       const l = r.addText(lbl);
-      l.font = Font.boldSystemFont(8.5);
+      l.font = Font.boldSystemFont(8);
       l.textColor = new Color("#8E95A5");
+      l.lineLimit = 1;
       r.addSpacer();
       const v = r.addText(val);
-      v.font = Font.boldMonospacedSystemFont(11);
+      v.font = Font.boldMonospacedSystemFont(10.5);
       v.textColor = Color.white();
-      r.addSpacer(5);
+      v.lineLimit = 1;
+      v.minimumScaleFactor = 0.72;
+      r.addSpacer(4);
       const p = r.addText(delta.text);
-      p.font = Font.boldMonospacedSystemFont(9);
+      p.font = Font.boldMonospacedSystemFont(8.5);
       p.textColor = new Color(delta.color);
+      p.lineLimit = 1;
       if (i < rows.length - 1) w.addSpacer(5);
     }
 
@@ -2080,9 +2141,9 @@ function buildFxRadarWidget(fxData, mode, family, tapUrl) {
   heroBox.layoutVertically();
   heroBox.centerAlignContent();
   if (sparkPts.length >= 2) {
-    heroBox.backgroundImage = drawSparkline(sparkPts, dEurUsd.pct >= 0, 316, isLarge ? 96 : 56, true);
+    heroBox.backgroundImage = drawFxSparkline(sparkPts, dEurUsd.pct >= 0, 316, isLarge ? 96 : 56);
   }
-  heroBox.setPadding(isLarge ? 10 : 3, 6, isLarge ? 10 : 3, 6);
+  heroBox.setPadding(isLarge ? 10 : 4, 6, isLarge ? 10 : 4, 6);
 
   const heroRow = heroBox.addStack();
   heroRow.centerAlignContent();
@@ -2093,12 +2154,12 @@ function buildFxRadarWidget(fxData, mode, family, tapUrl) {
   heroNum.lineLimit = 1;
   heroRow.addSpacer(8);
   const pillWrap = heroRow.addStack();
-  pillWrap.backgroundColor = new Color(dEurUsd.color, 0.2);
+  pillWrap.backgroundColor = new Color(dEurUsd.pct >= 0.25 ? "#122B1E" : dEurUsd.pct <= -0.25 ? "#2B1419" : "#1C2333", 0.92);
   pillWrap.cornerRadius = 999;
-  pillWrap.setPadding(2.5, 7, 2.5, 7);
+  pillWrap.setPadding(3, 8, 3, 8);
   const pillTxt = pillWrap.addText(`${dEurUsd.pct >= 0 ? "▲" : "▼"} ${dEurUsd.text} · ${pairTag(dEurUsd, "Euro fuerte", "Euro débil")}`);
   pillTxt.font = Font.boldSystemFont(isLarge ? 10 : 8.5);
-  pillTxt.textColor = new Color(dEurUsd.color);
+  pillTxt.textColor = new Color(dEurUsd.pct >= 0.25 ? "#4ADE80" : dEurUsd.pct <= -0.25 ? "#FF6961" : "#D1D6E2");
   pillTxt.lineLimit = 1;
   heroRow.addSpacer();
 
