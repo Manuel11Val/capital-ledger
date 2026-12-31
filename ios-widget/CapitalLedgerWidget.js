@@ -905,9 +905,11 @@ function addCenteredPenCards(parent, accounts, opts = {}) {
 }
 
 function addSmallPenCards(parent, accounts) {
+  const list = accounts.slice(0, 3);
+  const isCompact = list.length >= 3;
   const totalPos = accounts.reduce((s, a) => s + Math.max(0, Number(a.amount || 0)), 0);
-  accounts.slice(0, 3).forEach((acc, i) => {
-    if (i > 0) parent.addSpacer(5);
+  list.forEach((acc, i) => {
+    if (i > 0) parent.addSpacer(isCompact ? 5 : 6);
     const amtNum = Number(acc?.amount || 0);
     const isEmpty = Math.abs(amtNum) <= 0.01;
     const isNeg = amtNum < -0.005;
@@ -921,7 +923,7 @@ function addSmallPenCards(parent, accounts) {
     card.borderColor = isEmpty ? new Color("#FFFFFF", 0.09) : new Color(accentHex, 0.32);
     card.borderWidth = 0.85;
     card.cornerRadius = 9;
-    card.setPadding(5, 8, 5, 8);
+    card.setPadding(isCompact ? 5 : 7, 8, isCompact ? 5 : 7, 8);
 
     const r1 = card.addStack();
     r1.centerAlignContent();
@@ -1024,32 +1026,33 @@ function buildBanksWidget(w, data, cached, family, mode) {
     tt.font = Font.mediumMonospacedSystemFont(8.5);
     tt.textColor = new Color("#6E7687");
 
-    w.addSpacer(6);
+    w.addSpacer();
 
     if (filtered.length === 0) {
-      w.addSpacer();
       const empty = w.addText("Sin cuentas con saldo");
       empty.font = Font.mediumSystemFont(10.5);
       empty.textColor = new Color("#8E95A5");
       empty.centerAlignText();
-      w.addSpacer();
     } else if (mode.filter !== "pe") {
       const hasOverflow = filtered.length > 8;
       const smallItems = hasOverflow ? filtered.slice(0, 7) : filtered;
+      const itemCount = smallItems.length + (hasOverflow ? 1 : 0);
+      const isSparse = itemCount <= 4;
+      const isMediumDensity = itemCount > 4 && itemCount <= 6;
       addMultiColBankGrid(w, smallItems, 2, {
         hideName: true,
         rowMajor: true,
         compact: true,
         liquidityHint: mode.filter === "es",
-        fontSize: 10.5,
-        iconSize: 14,
+        fontSize: isSparse ? 11.5 : isMediumDensity ? 11 : 10.5,
+        iconSize: isSparse ? 16 : isMediumDensity ? 15 : 14,
         iconGap: 4,
         gapX: 5,
-        gapY: 4,
+        gapY: isSparse ? 6 : isMediumDensity ? 5 : 4,
         pillBg: true,
-        padV: 3.5,
-        padH: 4,
-        radius: 7,
+        padV: isSparse ? 7 : isMediumDensity ? 5 : 3.5,
+        padH: isSparse ? 6 : 4,
+        radius: isSparse ? 9 : isMediumDensity ? 8 : 7,
         fillerText: hasOverflow ? `+${filtered.length - 7} más` : null,
         fillerColor: new Color("#64B5FF"),
       });
@@ -1510,18 +1513,18 @@ function buildWidget(data, cached, tapUrl, overrideConfig, errorReason = null) {
     tTxt.font = Font.mediumMonospacedSystemFont(9);
     tTxt.textColor = new Color("#6E7687");
 
-    w.addSpacer();
+    w.addSpacer(4);
 
     addHeroWithSparklineBehind(w, data, profit, isPos, {
-      width: 132,
-      height: 62,
-      valSize: 26,
-      centsSize: 13,
-      pillSize: 9,
+      width: 136,
+      height: 74,
+      valSize: 29,
+      centsSize: 14,
+      pillSize: 9.5,
       padV: 4,
       padH: 4,
-      pillPadV: 2.5,
-      pillPadH: 7,
+      pillPadV: 3,
+      pillPadH: 8,
       compactPill: true,
     });
 
@@ -1533,7 +1536,7 @@ function buildWidget(data, cached, tapUrl, overrideConfig, errorReason = null) {
     foot.borderColor = new Color("#64B5FF", 0.24);
     foot.borderWidth = 0.85;
     foot.cornerRadius = 10;
-    foot.setPadding(5.5, 9, 5.5, 9);
+    foot.setPadding(6.5, 9, 6.5, 9);
 
     const flRow = foot.addStack();
     flRow.addSpacer();
@@ -2051,7 +2054,7 @@ function buildFxRadarWidget(fxData, mode, family, tapUrl) {
     tm.font = Font.mediumMonospacedSystemFont(8);
     tm.textColor = new Color("#6E7687");
 
-    w.addSpacer(6);
+    w.addSpacer();
 
     const rows = [
       ["EUR/USD", now.eurUsd > 0 ? `${now.eurUsd.toFixed(4)}$` : "—", dEurUsd],
@@ -2063,25 +2066,31 @@ function buildFxRadarWidget(fxData, mode, family, tapUrl) {
       const r = w.addStack();
       r.centerAlignContent();
       const l = r.addText(lbl);
-      l.font = Font.boldSystemFont(8);
+      l.font = Font.boldSystemFont(8.5);
       l.textColor = new Color("#8E95A5");
       l.lineLimit = 1;
       r.addSpacer();
       const v = r.addText(val);
-      v.font = Font.boldMonospacedSystemFont(10.5);
+      v.font = Font.boldMonospacedSystemFont(11.5);
       v.textColor = Color.white();
       v.lineLimit = 1;
       v.minimumScaleFactor = 0.72;
       r.addSpacer(4);
       const p = r.addText(delta.text);
-      p.font = Font.boldMonospacedSystemFont(8.5);
+      p.font = Font.boldMonospacedSystemFont(9);
       p.textColor = new Color(delta.color);
       p.lineLimit = 1;
-      if (i < rows.length - 1) w.addSpacer(5);
+      if (i < rows.length - 1) w.addSpacer(7);
     }
 
     w.addSpacer();
-    const adv = w.addText(adviceText);
+    const advBox = w.addStack();
+    advBox.backgroundColor = new Color("#FFFFFF", 0.06);
+    advBox.borderColor = new Color("#64B5FF", 0.22);
+    advBox.borderWidth = 0.75;
+    advBox.cornerRadius = 8;
+    advBox.setPadding(5, 8, 5, 8);
+    const adv = advBox.addText(adviceText);
     adv.font = Font.mediumSystemFont(8.5);
     adv.textColor = new Color("#93C5FD");
     adv.lineLimit = 2;
