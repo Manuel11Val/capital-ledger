@@ -68,7 +68,7 @@
 
     function __hashFixedFast() {
       const fixed = Array.isArray(state.personalFixedExpenses) ? state.personalFixedExpenses : [];
-      const fPart = fixed.map(f => `${f?.id}:${f?.amount}:${f?.concept}:${f?.bank}:${f?.chargeDay}:${f?.category || ''}:${f?.subcategory || ''}`).join(';');
+      const fPart = fixed.map(f => `${f?.id}:${f?.amount}:${f?.concept}:${f?.bank}:${f?.chargeDay}:${f?.category || ''}:${f?.subcategory || ''}:${f?.split?.totalAmount || ''}:${f?.split?.parts || ''}:${f?.split?.people || ''}`).join(';');
       let sPart = '';
       const cs = state.fixedExpensesCycleState;
       if (cs && typeof cs === 'object') {
@@ -479,9 +479,13 @@
                  </button>`);
 
         const freqTag = isBimonthly ? ' · Cada 2 meses' : '';
+        const hasSplitTpl = !!(f.split && f.split.enabled && Number(f.split.totalAmount || 0) > Number(f.amount || 0));
+        const splitTag = hasSplitTpl
+          ? ` · 1/${f.split.parts || 2} de ${formatEUR(f.split.totalAmount)}${f.split.people ? ` (${escapeHTML(f.split.people)})` : ''}`
+          : '';
         const subtitleLine = isPaid
-          ? `Pagado (${escapeHTML(paymentInfo.bank || f.bank)})${recurringDetailsChanged ? ` · Próximo: ${escapeHTML(f.concept)} · ${formatEUR(f.amount)}` : ''}`
-          : (isOffCycle ? `No toca este ciclo · Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}` : `Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}${freqTag}`);
+          ? `Pagado (${escapeHTML(paymentInfo.bank || f.bank)})${paymentInfo?.paidOriginalAmount > cycleAmount ? ` · Total ${formatEUR(paymentInfo.paidOriginalAmount)}` : ''}${recurringDetailsChanged ? ` · Próximo: ${escapeHTML(f.concept)} · ${formatEUR(f.amount)}` : ''}`
+          : (isOffCycle ? `No toca este ciclo · Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}` : `Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}${freqTag}${splitTag}`);
 
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2 flex-1 min-w-0">
@@ -522,6 +526,80 @@
       refreshIcons(list);
     }
 
+    function togglePayFixedSplitPanel() {
+      const enabled = !!document.getElementById('pay-fixed-split-toggle')?.checked;
+      const panel = document.getElementById('pay-fixed-split-panel');
+      if (panel) panel.classList.toggle('hidden', !enabled);
+      const helper = document.getElementById('pay-fixed-amount-helper');
+      if (helper) {
+        helper.textContent = enabled
+          ? 'Importe total cobrado en factura (se dividirá abajo)'
+          : 'Puedes ajustar el importe exacto de la factura de este ciclo';
+      }
+      if (enabled) updatePayFixedSplitPreview('total');
+    }
+
+    function setPayFixedSplitParts(parts) {
+      const total = Math.max(0, Number(document.getElementById('pay-fixed-amount-input')?.value || 0));
+      const p = Math.max(2, Number(parts) || 2);
+      const myShare = Math.round((total / p) * 100) / 100;
+      const otherShare = Math.max(0, Math.round((total - myShare) * 100) / 100);
+      const myIn = document.getElementById('pay-fixed-my-share');
+      const otherIn = document.getElementById('pay-fixed-other-share');
+      if (myIn) myIn.value = myShare.toFixed(2);
+      if (otherIn) otherIn.value = otherShare.toFixed(2);
+      updatePayFixedSplitPreview('my');
+    }
+
+    function updatePayFixedSplitPreview(source = 'total') {
+      const enabled = !!document.getElementById('pay-fixed-split-toggle')?.checked;
+      const hintEl = document.getElementById('pay-fixed-split-hint');
+      if (!enabled) {
+        if (hintEl) hintEl.textContent = '';
+        return;
+      }
+      const total = Math.max(0, Number(document.getElementById('pay-fixed-amount-input')?.value || 0));
+      const myIn = document.getElementById('pay-fixed-my-share');
+      const otherIn = document.getElementById('pay-fixed-other-share');
+      let myShare = Number(myIn?.value || 0);
+      let otherShare = Number(otherIn?.value || 0);
+
+      if (source === 'total') {
+        if (!(myShare > 0) || myShare >= total) {
+          myShare = Math.round((total / 2) * 100) / 100;
+        }
+        otherShare = Math.max(0, Math.round((total - myShare) * 100) / 100);
+        if (myIn && total > 0) myIn.value = myShare.toFixed(2);
+        if (otherIn && total > 0) otherIn.value = otherShare.toFixed(2);
+      } else if (source === 'my') {
+        myShare = Math.min(total, Math.max(0.01, Math.round(myShare * 100) / 100));
+        otherShare = Math.max(0, Math.round((total - myShare) * 100) / 100);
+        if (otherIn) otherIn.value = otherShare.toFixed(2);
+      } else if (source === 'other') {
+        otherShare = Math.min(Math.max(0, total - 0.01), Math.max(0, Math.round(otherShare * 100) / 100));
+        myShare = Math.max(0.01, Math.round((total - otherShare) * 100) / 100);
+        if (myIn) myIn.value = myShare.toFixed(2);
+      }
+
+      if (hintEl) {
+        const paidByOther = !!document.getElementById('pay-fixed-split-paid')?.checked;
+        const peopleList = typeof parseSplitPeopleList === 'function'
+          ? parseSplitPeopleList(document.getElementById('pay-fixed-split-people')?.value || '')
+          : [];
+        if (otherShare < 0.01) {
+          hintEl.textContent = `100% tu gasto (${formatEUR(total)}).`;
+        } else if (paidByOther) {
+          hintEl.textContent = `Tu gasto: ${formatEUR(myShare)} · Ya pagado por otros (${formatEUR(otherShare)}).`;
+        } else if (peopleList.length > 0 && typeof computePerPersonShares === 'function') {
+          const shares = computePerPersonShares(otherShare, peopleList);
+          const breakdown = shares.map(s => `${s.name} (${formatEUR(s.amount)})`).join(', ');
+          hintEl.textContent = `Tu gasto: ${formatEUR(myShare)} · Se añade a Deudores: ${breakdown}`;
+        } else {
+          hintEl.textContent = `Tu gasto: ${formatEUR(myShare)} · Escribe los nombres para añadir ${formatEUR(otherShare)} a Deudores.`;
+        }
+      }
+    }
+
     function openPayFixedModal(fixedId) {
       const f = (state.personalFixedExpenses || []).find(x => String(x.id) === String(fixedId));
       if (!f) return;
@@ -531,10 +609,12 @@
       const amtLabelEl = document.getElementById('pay-fixed-amount');
       const amtInput = document.getElementById('pay-fixed-amount-input');
       const dateInput = document.getElementById('pay-fixed-date');
+      const hasSplit = !!(f.split && f.split.enabled && Number(f.split.totalAmount || 0) > Number(f.amount || 0));
+      const initialTotal = hasSplit ? Number(f.split.totalAmount) : Number(f.amount || 0);
       if (idEl) idEl.value = f.id;
       if (conceptEl) conceptEl.innerText = f.concept;
-      if (amtLabelEl) amtLabelEl.innerText = formatEUR(f.amount);
-      if (amtInput) amtInput.value = Number(f.amount || 0).toFixed(2);
+      if (amtLabelEl) amtLabelEl.innerText = formatEUR(initialTotal);
+      if (amtInput) amtInput.value = initialTotal.toFixed(2);
       if (dateInput) {
         const cyc = calculatePersonalCycle();
         const now = new Date();
@@ -544,6 +624,33 @@
         }
         dateInput.value = getLocalDateISO(defaultDate);
       }
+
+      const dl = document.getElementById('split-person-datalist');
+      if (dl) {
+        const people = Array.from(new Set((state.loans || []).map(l => String(l.person || '').trim()).filter(Boolean))).sort();
+        dl.innerHTML = people.map(p => `<option value="${escapeHTML(p)}"></option>`).join('');
+      }
+
+      const splitToggle = document.getElementById('pay-fixed-split-toggle');
+      const myShareIn = document.getElementById('pay-fixed-my-share');
+      const otherShareIn = document.getElementById('pay-fixed-other-share');
+      const peopleIn = document.getElementById('pay-fixed-split-people');
+      const paidIn = document.getElementById('pay-fixed-split-paid');
+      if (splitToggle) splitToggle.checked = hasSplit;
+      if (paidIn) paidIn.checked = false;
+      if (hasSplit) {
+        const myS = Number(f.split.myShare ?? f.amount ?? 0);
+        const othS = Math.max(0, Math.round((initialTotal - myS) * 100) / 100);
+        if (myShareIn) myShareIn.value = myS.toFixed(2);
+        if (otherShareIn) otherShareIn.value = othS.toFixed(2);
+        if (peopleIn) peopleIn.value = String(f.split.people || '');
+      } else {
+        if (myShareIn) myShareIn.value = '';
+        if (otherShareIn) otherShareIn.value = '';
+        if (peopleIn) peopleIn.value = '';
+      }
+      togglePayFixedSplitPanel();
+      if (hasSplit) updatePayFixedSplitPreview('my');
 
       const selBank = document.getElementById('pay-fixed-bank-select');
       if (selBank) {
@@ -580,8 +687,30 @@
       const cyc = calculatePersonalCycle();
       const activeKey = cyc.activeKey;
       const amtInputVal = Number(document.getElementById('pay-fixed-amount-input')?.value);
-      const amount = (Number.isFinite(amtInputVal) && amtInputVal > 0) ? Math.round(amtInputVal * 100) / 100 : Number(f.amount || 0);
+      const totalCharge = (Number.isFinite(amtInputVal) && amtInputVal > 0) ? Math.round(amtInputVal * 100) / 100 : Number(f.amount || 0);
       const fixedExpenseId = `g_fixed_${activeKey}_${fixedId}`;
+
+      const splitActive = !!document.getElementById('pay-fixed-split-toggle')?.checked;
+      let personalAmount = totalCharge;
+      let otherShare = 0;
+      let peopleList = [];
+      let paidByOther = false;
+      if (splitActive) {
+        const rawMy = Number(document.getElementById('pay-fixed-my-share')?.value || 0);
+        personalAmount = (Number.isFinite(rawMy) && rawMy > 0 && rawMy < totalCharge)
+          ? Math.round(rawMy * 100) / 100
+          : totalCharge;
+        otherShare = Math.max(0, Math.round((totalCharge - personalAmount) * 100) / 100);
+        paidByOther = !!document.getElementById('pay-fixed-split-paid')?.checked;
+        peopleList = typeof parseSplitPeopleList === 'function'
+          ? parseSplitPeopleList(document.getElementById('pay-fixed-split-people')?.value || '')
+          : [];
+        if (otherShare >= 0.01 && !paidByOther && peopleList.length === 0) {
+          showToast('¿Quién te debe su parte?', 'Escribe el nombre de las personas (separadas por coma) o marca "Ya me pagaron".', false);
+          document.getElementById('pay-fixed-split-people')?.focus();
+          return;
+        }
+      }
 
       if (!state.fixedExpensesCycleState) state.fixedExpensesCycleState = {};
       if (!state.fixedExpensesCycleState[activeKey]) state.fixedExpensesCycleState[activeKey] = {};
@@ -593,15 +722,62 @@
         return;
       }
 
+      const debitTarget = (otherShare >= 0.01 && !paidByOther) ? totalCharge : personalAmount;
       const curBal = Number(state.bancos?.[bank] || 0);
-      const nextBal = autodebit ? Number(Math.max(0, curBal - amount).toFixed(2)) : curBal;
+      const nextBal = autodebit ? Number(Math.max(0, curBal - debitTarget).toFixed(2)) : curBal;
       const actualDebited = autodebit ? Number(Math.max(0, curBal - nextBal).toFixed(2)) : 0;
 
       try {
+        const createdLoanIds = [];
+        if (otherShare >= 0.01 && !paidByOther && peopleList.length > 0 && typeof computePerPersonShares === 'function') {
+          const shares = computePerPersonShares(otherShare, peopleList);
+          const baseTs = Date.now();
+          for (let idx = 0; idx < shares.length; idx++) {
+            const sh = shares[idx];
+            if (!(sh.amount >= 0.01)) continue;
+            const loanId = `p_fixed_${activeKey}_${fixedId}_${baseTs}_${idx}`;
+            const loanRow = {
+              id: loanId,
+              fecha: String(date).slice(0, 10),
+              persona: sh.name,
+              asunto: `Suscripción compartida: ${f.concept}`,
+              categoria: 'Le presté',
+              moneda: 'EUR',
+              monto: sh.amount
+            };
+            if (supabaseClient) {
+              const { error: loanErr } = await supabaseClient.from('prestamos').insert(loanRow);
+              if (loanErr) throw loanErr;
+            }
+            if (!Array.isArray(state.loans)) state.loans = [];
+            state.loans = [{
+              id: loanId, date: loanRow.fecha, person: loanRow.persona,
+              notes: loanRow.asunto, type: 'YO_PRESTE', currency: 'EUR', amount: sh.amount, lockedRate: 1
+            }, ...state.loans];
+            createdLoanIds.push(loanId);
+          }
+        }
+
+        const splitMeta = otherShare >= 0.01
+          ? {
+              mode: 'amount',
+              person: peopleList.join(', '),
+              people: peopleList,
+              myShare: personalAmount,
+              otherShare,
+              myPercent: Math.round((personalAmount / Math.max(0.01, totalCharge)) * 100),
+              paidByOther,
+              loanId: createdLoanIds[0] || null,
+              loanIds: createdLoanIds
+            }
+          : null;
+
         const expenseObj = {
           id: fixedExpenseId,
           fecha: date,
-          monto: amount,
+          monto: personalAmount,
+          original_amount: otherShare >= 0.01 ? totalCharge : null,
+          split_meta: splitMeta,
           concepto: f.concept,
           banco: bank,
           descontar_cuenta: actualDebited > 0,
@@ -610,8 +786,8 @@
 
         if (supabaseClient) {
           let { error } = await supabaseClient.from('gastos').insert(expenseObj);
-          if (error && /descontar_cuenta|monto_debitado/i.test(String(error.message || ''))) {
-            const { descontar_cuenta, monto_debitado, ...basicExpenseObj } = expenseObj;
+          if (error && /descontar_cuenta|monto_debitado|original_amount|split_meta/i.test(String(error.message || ''))) {
+            const { descontar_cuenta, monto_debitado, original_amount, split_meta, ...basicExpenseObj } = expenseObj;
             const retry = await supabaseClient.from('gastos').insert(basicExpenseObj);
             error = retry.error;
           }
@@ -624,6 +800,8 @@
             id: expenseObj.id,
             date: expenseObj.fecha,
             amount: expenseObj.monto,
+            originalAmount: expenseObj.original_amount,
+            splitMeta: expenseObj.split_meta,
             concept: expenseObj.concepto,
             bank: expenseObj.banco,
             autoDebit: actualDebited > 0,
@@ -637,18 +815,20 @@
           paid: true,
           paidAt: date,
           bank: bank,
-          paidAmount: amount,
+          paidAmount: personalAmount,
+          paidOriginalAmount: otherShare >= 0.01 ? totalCharge : personalAmount,
           paidConcept: f.concept,
           paidCategory: paidCategoryInfo.category || '',
           paidSubcategory: paidCategoryInfo.subcategory || '',
-          paidRecurringAmount: amount,
+          paidRecurringAmount: Number(f.amount || 0),
           paidRecurringConcept: f.concept,
           paidRecurringCategory: f.category || '',
           paidRecurringSubcategory: f.subcategory || '',
           paidChargeDay: Number(f.chargeDay || 1),
           paidRecurringBank: f.bank || '',
           amountDebited: actualDebited,
-          expenseId: fixedExpenseId
+          expenseId: fixedExpenseId,
+          loanIds: createdLoanIds
         };
 
         if (autodebit && actualDebited > 0) {
@@ -658,8 +838,12 @@
         await saveGlobalConfigToCloud();
         renderPersonalModule();
         renderAirtmModule();
+        if (createdLoanIds.length > 0 && typeof renderLoansModule === 'function') renderLoansModule();
         closeModal('modal-pay-fixed');
-        showToast('Gasto Fijo Pagado', `"${f.concept}" añadido a Gastos Personales${actualDebited > 0 ? ` y debitado (${formatEUR(actualDebited)}) de ${bank}` : ''}.`, true);
+        const splitToastExtra = createdLoanIds.length > 0
+          ? ` · ${createdLoanIds.length} deudor(es) añadidos (${formatEUR(otherShare)})`
+          : (otherShare >= 0.01 ? ` · Tu parte: ${formatEUR(personalAmount)}` : '');
+        showToast('Gasto Fijo Pagado', `"${f.concept}" registrado${actualDebited > 0 ? ` y debitado (${formatEUR(actualDebited)}) de ${bank}` : ''}${splitToastExtra}.`, true);
       } catch (error) {
         console.error('Error registrando gasto fijo:', error);
         showToast('No se registró el gasto fijo', error?.message || 'La operación no pudo completarse.', false);
@@ -697,6 +881,15 @@
         }
         state.personalExpenses = (state.personalExpenses || []).filter(x => String(x.id) !== String(expenseId));
 
+        const linkedLoanIds = Array.isArray(paymentInfo?.loanIds) ? paymentInfo.loanIds.filter(Boolean) : [];
+        if (linkedLoanIds.length > 0) {
+          if (supabaseClient) {
+            await supabaseClient.from('prestamos').delete().in('id', linkedLoanIds);
+          }
+          const idSet = new Set(linkedLoanIds.map(String));
+          state.loans = (state.loans || []).filter(l => !idSet.has(String(l.id)));
+        }
+
         if (refund && paymentInfo && paymentInfo.amountDebited > 0) {
           const bank = paymentInfo.bank || f.bank;
           const curBal = Number(state.bancos[bank] || 0);
@@ -710,6 +903,7 @@
         await saveGlobalConfigToCloud();
         renderPersonalModule();
         renderAirtmModule();
+        if (linkedLoanIds.length > 0 && typeof renderLoansModule === 'function') renderLoansModule();
         closeModal('modal-unpay-fixed');
         showToast('Gasto Restituido', `"${f.concept}" vuelve a estar pendiente y se retiró de Gastos Personales.`, true);
       } catch (error) {
@@ -893,56 +1087,68 @@
       if (btn) { btn.disabled = true; btn.classList.add('opacity-70'); }
 
       try {
-        const oldLoanId = exp.splitMeta?.loanId ? String(exp.splitMeta.loanId) : null;
-        let nextLoanId = null;
+        const oldLoanIds = Array.from(new Set([
+          ...(Array.isArray(exp.splitMeta?.loanIds) ? exp.splitMeta.loanIds : []),
+          ...(exp.splitMeta?.loanId ? [exp.splitMeta.loanId] : [])
+        ].map(String).filter(Boolean)));
+        let nextLoanIds = [];
         const parsed = parseExpenseConcept(exp.concept);
         const label = parsed.description || exp.merchantName || exp.concept || 'Gasto compartido';
+        const peopleList = typeof parseSplitPeopleList === 'function' ? parseSplitPeopleList(person) : (person ? [person] : []);
 
-        // Sync debtor record in public.prestamos
-        if (otherShare >= 0.01 && !paidByOther && person) {
-          const loanId = oldLoanId || ('p_split_' + Date.now());
-          const loanRow = {
-            id: loanId,
-            fecha: String(exp.date || exp.fecha || getLocalDateISO(new Date())).slice(0, 10),
-            persona: person,
-            asunto: `Gasto compartido: ${label}`,
-            categoria: 'Le presté',
-            moneda: 'EUR',
-            monto: otherShare
-          };
+        // Remove previous auto-created loans first when replacing/restoring
+        if (oldLoanIds.length > 0) {
           if (supabaseClient) {
-            const { error: loanErr } = oldLoanId
-              ? await supabaseClient.from('prestamos').update(loanRow).eq('id', oldLoanId)
-              : await supabaseClient.from('prestamos').insert(loanRow);
-            if (loanErr) throw loanErr;
-          }
-          if (!Array.isArray(state.loans)) state.loans = [];
-          const mappedLoan = {
-            id: loanId, date: loanRow.fecha, person: loanRow.persona,
-            notes: loanRow.asunto, type: 'YO_PRESTE', currency: 'EUR', amount: otherShare, lockedRate: 1
-          };
-          state.loans = oldLoanId
-            ? state.loans.map(l => String(l.id) === oldLoanId ? mappedLoan : l)
-            : [mappedLoan, ...state.loans];
-          nextLoanId = loanId;
-        } else if (oldLoanId) {
-          // If restored to 100% or marked "Ya me pagó", remove the pending auto-created loan
-          if (supabaseClient) {
-            const { error: delLoanErr } = await supabaseClient.from('prestamos').delete().eq('id', oldLoanId);
+            const { error: delLoanErr } = await supabaseClient.from('prestamos').delete().in('id', oldLoanIds);
             if (delLoanErr) throw delLoanErr;
           }
-          state.loans = (state.loans || []).filter(l => String(l.id) !== oldLoanId);
+          const oldSet = new Set(oldLoanIds);
+          state.loans = (state.loans || []).filter(l => !oldSet.has(String(l.id)));
+        }
+
+        // Sync debtor record(s) in public.prestamos (supports 1 or multiple comma-separated people)
+        if (otherShare >= 0.01 && !paidByOther && peopleList.length > 0) {
+          const shares = typeof computePerPersonShares === 'function'
+            ? computePerPersonShares(otherShare, peopleList)
+            : [{ name: person, amount: otherShare }];
+          const baseTs = Date.now();
+          for (let idx = 0; idx < shares.length; idx++) {
+            const sh = shares[idx];
+            if (!(sh.amount >= 0.01)) continue;
+            const loanId = shares.length === 1 ? `p_split_${baseTs}` : `p_split_${baseTs}_${idx}`;
+            const loanRow = {
+              id: loanId,
+              fecha: String(exp.date || exp.fecha || getLocalDateISO(new Date())).slice(0, 10),
+              persona: sh.name,
+              asunto: `Gasto compartido: ${label}`,
+              categoria: 'Le presté',
+              moneda: 'EUR',
+              monto: sh.amount
+            };
+            if (supabaseClient) {
+              const { error: loanErr } = await supabaseClient.from('prestamos').insert(loanRow);
+              if (loanErr) throw loanErr;
+            }
+            if (!Array.isArray(state.loans)) state.loans = [];
+            state.loans = [{
+              id: loanId, date: loanRow.fecha, person: loanRow.persona,
+              notes: loanRow.asunto, type: 'YO_PRESTE', currency: 'EUR', amount: sh.amount, lockedRate: 1
+            }, ...state.loans];
+            nextLoanIds.push(loanId);
+          }
         }
 
         const nextSplitMeta = otherShare >= 0.01
           ? {
               mode: __splitModalState.mode,
-              person,
+              person: peopleList.join(', '),
+              people: peopleList,
               myShare,
               otherShare,
               myPercent: Math.round((myShare / total) * 100),
               paidByOther,
-              loanId: nextLoanId
+              loanId: nextLoanIds[0] || null,
+              loanIds: nextLoanIds
             }
           : null;
 

@@ -25,6 +25,20 @@ function __onLedgerDOMReady(fn) {
         document.documentElement.classList.add('dark');
       }
     } catch(e) {}
+
+    // Bloqueo nativo de pinch-to-zoom (dos dedos) en iOS Safari / iPadOS / móvil
+    try {
+      const preventPinch = (e) => { if (e && e.cancelable) e.preventDefault(); };
+      document.addEventListener('gesturestart', preventPinch, { passive: false });
+      document.addEventListener('gesturechange', preventPinch, { passive: false });
+      document.addEventListener('gestureend', preventPinch, { passive: false });
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
+      }, { passive: false });
+      document.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
+      }, { passive: false });
+    } catch(e) {}
   })();
 
 
@@ -199,9 +213,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
 
     // Caché en memoria de estado de logos para no reintentar URLs caídas ni repintar innecesariamente
     const BANK_LOGO_CACHE = new Map();
-    const BANK_CUSTOM_LOGOS = {
-      BCP: 'assets/bcp-logo.svg'
-    };
+    const BANK_CUSTOM_LOGOS = {};
     const BANK_DOMAINS = {
       Airtm: 'airtm.com',
       N26: 'n26.com',
@@ -217,7 +229,7 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       Sabadell: 'bancsabadell.com',
       Monzo: 'monzo.com',
       Interbank: 'interbank.pe',
-      BCP: 'bcp.com.pe'
+      BCP: 'viabcp.com'
     };
 
     function preloadBankLogosIdle() {

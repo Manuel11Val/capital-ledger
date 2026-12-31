@@ -2,7 +2,7 @@
 <html lang="es" class="antialiased">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 
   <title>Capital & Ledger — Cloud Apple Edition</title>
 
@@ -103,7 +103,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261230i">
+  <link rel="stylesheet" href="styles.css?v=20261231a">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -112,13 +112,13 @@
   <script>
     document.documentElement.classList.add('auth-gate-pending');
   </script>
-  <script src="js/01-core.js?v=20261230f" defer></script>
+  <script src="js/01-core.js?v=20261231a" defer></script>
   <script src="js/02-sync-auth.js?v=20261230j" defer></script>
   <script src="js/03-airtm.js?v=20261230f" defer></script>
-  <script src="js/04-personal.js?v=20261230g" defer></script>
+  <script src="js/04-personal.js?v=20261231a" defer></script>
   <script src="js/05-loans.js?v=20261230f" defer></script>
-  <script src="js/06-modals-ui.js?v=20261230f" defer></script>
-  <script src="js/07-enhancements.js?v=20261230h" defer></script>
+  <script src="js/06-modals-ui.js?v=20261231a" defer></script>
+  <script src="js/07-enhancements.js?v=20261231a" defer></script>
   <script src="js/08-integrations.js?v=20261230j" defer></script>
 </head>
 
@@ -651,7 +651,7 @@
 <div class="flex items-center justify-between gap-2 mb-2.5">
 <div class="flex items-center gap-2 min-w-0">
 <div class="w-7 h-7 rounded-xl overflow-hidden shadow-ios-sm shrink-0 flex items-center justify-center bg-white">
-<img alt="BCP" class="bank-mini-logo-img" decoding="async" fetchpriority="low" height="28" loading="lazy" src="assets/bcp-logo.svg" width="28"/>
+<img alt="BCP" class="bank-mini-logo-img" decoding="async" fetchpriority="low" height="28" loading="lazy" referrerpolicy="no-referrer" src="https://cdn.brandfetch.io/viabcp.com/w/128/h/128" onerror="if(this.dataset.fb!=='1'){this.dataset.fb='1';this.src='https://www.google.com/s2/favicons?domain=viabcp.com&amp;sz=128';}" width="28"/>
 </div>
 <div class="min-w-0">
 <h3 class="text-xs font-bold text-apple-gray-900 dark:text-white leading-tight truncate">Crédito BCP</h3>
@@ -965,9 +965,46 @@ Historial
           <p id="pay-fixed-amount" class="hidden text-2xl font-black font-mono text-apple-gray-900 dark:text-white mt-0.5">€250.00</p>
           <div class="mt-1.5 flex items-center justify-center gap-1">
             <span class="text-lg font-black font-mono text-apple-gray-400">€</span>
-            <input type="number" step="0.01" min="0.01" required id="pay-fixed-amount-input" class="w-32 text-center text-2xl font-black font-mono bg-transparent border-b border-apple-gray-300/70 dark:border-apple-gray-600/70 text-apple-gray-900 dark:text-white focus:outline-none focus:border-apple-blue" inputmode="decimal">
+            <input type="number" step="0.01" min="0.01" required id="pay-fixed-amount-input" oninput="updatePayFixedSplitPreview('total')" class="w-32 text-center text-2xl font-black font-mono bg-transparent border-b border-apple-gray-300/70 dark:border-apple-gray-600/70 text-apple-gray-900 dark:text-white focus:outline-none focus:border-apple-blue" inputmode="decimal">
           </div>
-          <p class="text-[10px] text-apple-gray-400 mt-1.5">Puedes ajustar el importe exacto de la factura de este ciclo</p>
+          <p id="pay-fixed-amount-helper" class="text-[10px] text-apple-gray-400 mt-1.5">Puedes ajustar el importe exacto de la factura de este ciclo</p>
+        </div>
+
+        <div class="p-2.5 rounded-2xl bg-apple-gray-100/60 dark:bg-apple-gray-800/40 border border-apple-gray-200/50 dark:border-apple-gray-700/50 space-y-2.5">
+          <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <span class="flex items-center gap-1.5 text-xs font-bold text-apple-gray-900 dark:text-white">
+              <i data-lucide="split" class="w-3.5 h-3.5 text-apple-blue"></i>
+              <span>Dividir este pago</span>
+            </span>
+            <input type="checkbox" id="pay-fixed-split-toggle" onchange="togglePayFixedSplitPanel()" class="w-4 h-4 rounded text-apple-blue focus:ring-apple-blue">
+          </label>
+
+          <div id="pay-fixed-split-panel" class="hidden space-y-2 pt-1.5 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="setPayFixedSplitParts(2)" class="expense-split-chip ios-tap">÷ 2 (50%)</button>
+              <button type="button" onclick="setPayFixedSplitParts(3)" class="expense-split-chip ios-tap">÷ 3 (1/3)</button>
+              <button type="button" onclick="setPayFixedSplitParts(4)" class="expense-split-chip ios-tap">÷ 4 (25%)</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="min-w-0">
+                <label for="pay-fixed-my-share" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Tu gasto (€)</label>
+                <input type="number" step="0.01" min="0.01" id="pay-fixed-my-share" oninput="updatePayFixedSplitPreview('my')" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl text-xs font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-gray-900 dark:text-white" inputmode="decimal">
+              </div>
+              <div class="min-w-0">
+                <label for="pay-fixed-other-share" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Otros (€)</label>
+                <input type="number" step="0.01" min="0" id="pay-fixed-other-share" oninput="updatePayFixedSplitPreview('other')" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl text-xs font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-orange" inputmode="decimal">
+              </div>
+            </div>
+            <div>
+              <label for="pay-fixed-split-people" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">¿Con quién lo compartes? (separa por coma)</label>
+              <input type="text" id="pay-fixed-split-people" list="split-person-datalist" placeholder="Ej: Laura, Luis" autocomplete="off" oninput="updatePayFixedSplitPreview('people')" class="w-full px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-gray-900 dark:text-white">
+            </div>
+            <label class="flex items-center gap-2 text-[11px] font-semibold text-apple-gray-600 dark:text-apple-gray-300 cursor-pointer">
+              <input type="checkbox" id="pay-fixed-split-paid" onchange="updatePayFixedSplitPreview('paid')" class="w-3.5 h-3.5 rounded text-apple-green focus:ring-apple-green">
+              <span>Ya me pagaron su parte (no agregar a Deudores)</span>
+            </label>
+            <p id="pay-fixed-split-hint" class="text-[10px] font-semibold text-apple-blue leading-snug"></p>
+          </div>
         </div>
 
         <div>
@@ -1441,8 +1478,8 @@ Historial
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="min-w-0">
-            <label class="block text-xs font-medium text-apple-gray-500 mb-1">Monto (€)</label>
-            <input type="number" step="0.01" required name="amount" placeholder="0.00" class="w-full min-w-0 px-3 py-2 text-sm font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700" inputmode="decimal">
+            <label class="block text-xs font-medium text-apple-gray-500 mb-1">Monto total (€)</label>
+            <input type="number" step="0.01" required name="amount" id="fixed-expense-amount" oninput="updateFixedSplitPreview('total')" placeholder="0.00" class="w-full min-w-0 px-3 py-2 text-sm font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700" inputmode="decimal">
           </div>
           <div class="min-w-0">
             <label class="block text-xs font-medium text-apple-gray-500 mb-1">Día de Cobro</label>
@@ -1489,6 +1526,39 @@ Historial
             <option value="ING">ING</option>
             <option value="Monzo">Monzo</option>
           </select>
+        </div>
+
+        <div class="p-2.5 rounded-2xl bg-apple-gray-100/70 dark:bg-apple-gray-800/50 border border-apple-gray-200/60 dark:border-apple-gray-700/60 space-y-2.5">
+          <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <span class="flex items-center gap-1.5 text-xs font-bold text-apple-gray-900 dark:text-white">
+              <i data-lucide="split" class="w-3.5 h-3.5 text-apple-blue"></i>
+              <span>Suscripción / gasto compartido</span>
+            </span>
+            <input type="checkbox" id="fixed-expense-split-enabled" name="splitEnabled" onchange="toggleFixedSplitPanel()" class="w-4 h-4 rounded text-apple-blue focus:ring-apple-blue">
+          </label>
+
+          <div id="fixed-expense-split-panel" class="hidden space-y-2 pt-1.5 border-t border-apple-gray-200/60 dark:border-apple-gray-700/60">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="setFixedSplitParts(2)" class="expense-split-chip ios-tap">÷ 2 (50%)</button>
+              <button type="button" onclick="setFixedSplitParts(3)" class="expense-split-chip ios-tap">÷ 3 (1/3)</button>
+              <button type="button" onclick="setFixedSplitParts(4)" class="expense-split-chip ios-tap">÷ 4 (25%)</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="min-w-0">
+                <label for="fixed-expense-split-parts" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Personas</label>
+                <input type="number" min="2" max="20" step="1" id="fixed-expense-split-parts" name="splitParts" value="3" oninput="updateFixedSplitPreview('parts')" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl text-xs font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70" inputmode="numeric">
+              </div>
+              <div class="min-w-0">
+                <label for="fixed-expense-my-share" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Tu parte (€)</label>
+                <input type="number" min="0.01" step="0.01" id="fixed-expense-my-share" name="splitMyShare" oninput="updateFixedSplitPreview('custom')" placeholder="6.66" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl text-xs font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70" inputmode="decimal">
+              </div>
+            </div>
+            <div>
+              <label for="fixed-expense-split-people" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">¿Con quién lo compartes? (separa por coma)</label>
+              <input type="text" id="fixed-expense-split-people" name="splitPeople" list="split-person-datalist" placeholder="Ej: Laura, Luis" autocomplete="off" oninput="updateFixedSplitPreview('people')" class="w-full px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70">
+            </div>
+            <p id="fixed-expense-split-summary" class="text-[10px] font-semibold text-apple-blue leading-snug"></p>
+          </div>
         </div>
 
         <div class="ux-modal-actions pt-3 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50 flex justify-end gap-2.5">

@@ -3,7 +3,7 @@
  * Consolidated, deduplicated & GPU-optimized Liquid Glass stylesheet.
  * ============================================================================ */
 :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); --apple-gray-900: #1c1c1e; }
-html, body { overscroll-behavior-x: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+html, body { overscroll-behavior-x: none; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 body { padding-top: var(--sat); padding-left: var(--sal); padding-right: var(--sar); }
 .apple-glass { background: rgba(245, 245, 247, 0.88); backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%); }
 .dark .apple-glass { background: rgba(28, 28, 30, 0.88); backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%); }
@@ -835,8 +835,15 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 .dark .loan-currency-pill { background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.1); }
 .loan-currency-pill.is-active { border-color: #007AFF; background: rgba(0, 122, 255, 0.16); color: #007AFF; }
 .dark .loan-currency-pill.is-active { border-color: #0A84FF; color: #64D2FF; }
-#airtm-usdc-panel { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#airtm-usdc-panel { display: flex; flex-direction: column; gap: 8px; }
 #airtm-usdc-panel.hidden { display: none !important; }
+.airtm-usdc-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.airtm-usdc-input-row { display: flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(52, 199, 89, 0.25); }
+.dark .airtm-usdc-input-row { background: rgba(20, 20, 22, 0.65); border-color: rgba(48, 209, 88, 0.28); }
+.airtm-usdc-prefix { font-size: clamp(20px, 5vw, 26px); font-weight: 800; color: #34C759; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; user-select: none; line-height: 1; }
+.airtm-usdc-field { width: 100%; min-width: 0; background: transparent; border: 0; outline: none; padding: 0; margin: 0; font-size: clamp(26px, 6.8vw, 34px); line-height: 1.05; letter-spacing: -0.04em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 800; color: #1d1d1f; font-variant-numeric: tabular-nums; caret-color: #34C759; }
+.dark .airtm-usdc-field { color: #ffffff; }
+.airtm-usdc-field::placeholder { color: rgba(142, 142, 147, 0.45); }
 #personal-hero-card .relative.w-28.h-28, #personal-hero-card .sm\:w-44.sm\:h-44 { padding: 4px; }
 #personal-disp-eur { font-size: clamp(14px, 3.8vw, 22px) !important; letter-spacing: -0.04em !important; }
 @media (min-width: 640px) {
@@ -989,7 +996,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 .dark #modal-quick-balance .bank-editor-hero.is-airtm-mode { background: radial-gradient(circle at 95% 5%, rgba(10, 132, 255, 0.22), transparent 48%),
       radial-gradient(circle at 5% 95%, rgba(48, 209, 88, 0.14), transparent 48%),
       linear-gradient(145deg, rgba(28, 36, 50, 0.96), rgba(22, 24, 30, 0.98)) !important; border-color: rgba(100, 180, 255, 0.24) !important; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.45) !important; }
-#airtm-usdc-panel { margin-top: 10px !important; padding: 10px 13px !important; border-radius: 16px !important; background: linear-gradient(135deg, rgba(52, 199, 89, 0.10), rgba(0, 122, 255, 0.06)) !important; border: 1px solid rgba(52, 199, 89, 0.28) !important; box-shadow: 0 4px 14px rgba(52, 199, 89, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important; transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease; }
+#airtm-usdc-panel { margin-top: 8px !important; margin-bottom: 10px !important; padding: 12px 13px !important; border-radius: 20px !important; background: linear-gradient(135deg, rgba(52, 199, 89, 0.10), rgba(0, 122, 255, 0.06)) !important; border: 1px solid rgba(52, 199, 89, 0.28) !important; box-shadow: 0 4px 14px rgba(52, 199, 89, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important; transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease; }
 .dark #airtm-usdc-panel { background: linear-gradient(135deg, rgba(48, 209, 88, 0.14), rgba(10, 132, 255, 0.08)) !important; border-color: rgba(48, 209, 88, 0.32) !important; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important; }
 #airtm-usdc-panel:focus-within { border-color: #34C759 !important; box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.18), 0 6px 18px rgba(52, 199, 89, 0.10) !important; }
 .vault-header-right { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
@@ -3116,11 +3123,17 @@ html.dark #arqueo-table-scroll thead th { background: rgba(26, 31, 43, 0.94); }
   #view-prestamos #debtors-directory-card .grid.grid-cols-3 > button:nth-child(2) { border-color: rgba(255, 69, 58, 0.22) !important; }
 }
 
-/* Mobile polish: prevent balance horizontal crowding & iOS Safari input auto-zoom */
+/* Mobile polish: prevent balance horizontal crowding & iOS Safari input auto-zoom across the entire app */
 @media (max-width: 679px) {
   html body #app-shell #hero-capital-card #stat-airtm-capital-total { font-size: clamp(42px, 12.2vw, 60px) !important; }
   #arqueo-table-scroll { max-height: 360px; }
-  #arqueo-search, #personal-expense-search, #debtors-search-input { font-size: 16px !important; line-height: 1.25; }
+}
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not(.bank-hero-interactive-field):not(#bank-interactive-input):not(#airtm-usdc-input):not(#expense-amount-input):not(#pay-fixed-amount-input),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 /* Subtle custom scrollbars on desktop */

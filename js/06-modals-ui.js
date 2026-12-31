@@ -1739,6 +1739,80 @@
       await refreshProfitAfterExpenseChange();
     }
 
+    function parseSplitPeopleList(raw) {
+      return String(raw || '')
+        .split(/[,;]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function computePerPersonShares(otherShare, peopleList) {
+      const totalCents = Math.max(0, Math.round((Number(otherShare) || 0) * 100));
+      const count = Math.max(1, peopleList.length);
+      const baseCents = Math.floor(totalCents / count);
+      let remainder = totalCents - baseCents * count;
+      return peopleList.map((name) => {
+        const cents = baseCents + (remainder > 0 ? 1 : 0);
+        if (remainder > 0) remainder--;
+        return { name, amount: Number((cents / 100).toFixed(2)) };
+      });
+    }
+
+    function toggleFixedSplitPanel() {
+      const enabled = !!document.getElementById('fixed-expense-split-enabled')?.checked;
+      const panel = document.getElementById('fixed-expense-split-panel');
+      if (panel) panel.classList.toggle('hidden', !enabled);
+      if (enabled) {
+        const dl = document.getElementById('split-person-datalist');
+        if (dl) {
+          const people = Array.from(new Set((state.loans || []).map(l => String(l.person || '').trim()).filter(Boolean))).sort();
+          dl.innerHTML = people.map(p => `<option value="${escapeHTML(p)}"></option>`).join('');
+        }
+        updateFixedSplitPreview('parts');
+      }
+    }
+
+    function setFixedSplitParts(parts) {
+      const partsEl = document.getElementById('fixed-expense-split-parts');
+      if (partsEl) partsEl.value = String(Math.max(2, Number(parts) || 2));
+      updateFixedSplitPreview('parts');
+    }
+
+    function updateFixedSplitPreview(source = 'parts') {
+      const enabled = !!document.getElementById('fixed-expense-split-enabled')?.checked;
+      const summary = document.getElementById('fixed-expense-split-summary');
+      if (!enabled) {
+        if (summary) summary.textContent = '';
+        return;
+      }
+      const total = Math.max(0, Number(document.getElementById('fixed-expense-amount')?.value || 0));
+      const parts = Math.max(2, Math.min(20, Math.round(Number(document.getElementById('fixed-expense-split-parts')?.value || 2))));
+      const myShareInput = document.getElementById('fixed-expense-my-share');
+      let myShare = Number(myShareInput?.value || 0);
+
+      if (source === 'parts' || source === 'total' || !(myShare > 0) || myShare >= total) {
+        myShare = total > 0 ? Math.round((total / parts) * 100) / 100 : 0;
+        if (myShareInput && total > 0) myShareInput.value = myShare.toFixed(2);
+      } else {
+        myShare = Math.min(total, Math.max(0.01, Math.round(myShare * 100) / 100));
+      }
+
+      const otherShare = Math.max(0, Math.round((total - myShare) * 100) / 100);
+      const peopleList = parseSplitPeopleList(document.getElementById('fixed-expense-split-people')?.value || '');
+      if (summary) {
+        if (!(total > 0)) {
+          summary.textContent = 'Introduce el monto total para calcular tu parte.';
+        } else if (peopleList.length > 0) {
+          const shares = computePerPersonShares(otherShare, peopleList);
+          const breakdown = shares.map(s => `${s.name}: ${formatEUR(s.amount)}`).join(' · ');
+          summary.textContent = `Tu gasto: ${formatEUR(myShare)} · A cobrar (${formatEUR(otherShare)}): ${breakdown}`;
+        } else {
+          const perOther = parts > 1 ? Math.round((otherShare / (parts - 1)) * 100) / 100 : otherShare;
+          summary.textContent = `Tu gasto: ${formatEUR(myShare)} · Otros (${parts - 1} pers.): ${formatEUR(otherShare)} (~${formatEUR(perOther)} c/u)`;
+        }
+      }
+    }
+
     function editFixedExpense(id) {
       const f = (state.personalFixedExpenses || []).find(item => String(item.id) === String(id));
       if (!f) {
@@ -1756,9 +1830,20 @@
       form.reset();
       form.elements.namedItem('editId').value = String(f.id);
       form.elements.namedItem('concept').value = f.concept || '';
-      form.elements.namedItem('amount').value = Number(f.amount || 0).toFixed(2);
+      const hasSplit = !!(f.split && f.split.enabled && Number(f.split.totalAmount || 0) > Number(f.amount || 0));
+      form.elements.namedItem('amount').value = Number(hasSplit ? f.split.totalAmount : (f.amount || 0)).toFixed(2);
       form.elements.namedItem('chargeDay').value = String(f.chargeDay || 1);
       form.elements.namedItem('bank').value = f.bank || 'N26';
+      const splitToggle = document.getElementById('fixed-expense-split-enabled');
+      const splitPartsEl = document.getElementById('fixed-expense-split-parts');
+      const splitMyShareEl = document.getElementById('fixed-expense-my-share');
+      const splitPeopleEl = document.getElementById('fixed-expense-split-people');
+      if (splitToggle) splitToggle.checked = hasSplit;
+      if (splitPartsEl) splitPartsEl.value = String(hasSplit ? (f.split.parts || 3) : 3);
+      if (splitMyShareEl) splitMyShareEl.value = hasSplit ? Number(f.split.myShare ?? f.amount ?? 0).toFixed(2) : '';
+      if (splitPeopleEl) splitPeopleEl.value = hasSplit ? String(f.split.people || '') : '';
+      toggleFixedSplitPanel();
+      if (hasSplit) updateFixedSplitPreview('custom');
       const freqSel = document.getElementById('fixed-expense-frequency');
       if (freqSel) freqSel.value = f.frequency === 'bimonthly' ? 'bimonthly' : 'monthly';
       const anchorInput = document.getElementById('fixed-expense-anchor-cycle');
@@ -1799,6 +1884,12 @@
       if (!form) return;
       form.elements.namedItem('editId').value = '';
       form.dataset.editPaidThisCycle = '0';
+      const splitToggle = document.getElementById('fixed-expense-split-enabled');
+      if (splitToggle) splitToggle.checked = false;
+      const splitPanel = document.getElementById('fixed-expense-split-panel');
+      if (splitPanel) splitPanel.classList.add('hidden');
+      const splitSummary = document.getElementById('fixed-expense-split-summary');
+      if (splitSummary) splitSummary.textContent = '';
       const freqSel = document.getElementById('fixed-expense-frequency');
       if (freqSel) freqSel.value = 'monthly';
       toggleFixedAnchorVisibility();
@@ -1815,12 +1906,35 @@
       const form = e.target;
       const saveButton = form.querySelector('button[type="submit"]');
       if (form.dataset.saving === '1') return;
-      const amount = Number(form.elements.namedItem('amount')?.value);
+      const totalAmount = Number(form.elements.namedItem('amount')?.value);
       const chargeDay = Number(form.elements.namedItem('chargeDay')?.value);
       const concept = String(form.elements.namedItem('concept')?.value || '').trim();
-      if (!concept || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || !Number.isFinite(chargeDay) || chargeDay < 1 || chargeDay > 31) {
+      if (!concept || !Number.isFinite(totalAmount) || totalAmount <= 0 || totalAmount > 1000000 || !Number.isFinite(chargeDay) || chargeDay < 1 || chargeDay > 31) {
         showToast('Revisa los datos', 'Añade un concepto, un importe mayor que cero y un día entre 1 y 31.', false);
         return;
+      }
+      const splitEnabled = !!document.getElementById('fixed-expense-split-enabled')?.checked;
+      let effectiveAmount = Math.round(totalAmount * 100) / 100;
+      let splitConfig = null;
+      if (splitEnabled) {
+        const parts = Math.max(2, Math.min(20, Math.round(Number(document.getElementById('fixed-expense-split-parts')?.value || 2))));
+        const rawMyShare = Number(document.getElementById('fixed-expense-my-share')?.value || 0);
+        const myShare = (Number.isFinite(rawMyShare) && rawMyShare > 0 && rawMyShare < totalAmount)
+          ? Math.round(rawMyShare * 100) / 100
+          : Math.round((totalAmount / parts) * 100) / 100;
+        const otherShare = Math.max(0, Math.round((totalAmount - myShare) * 100) / 100);
+        const people = String(document.getElementById('fixed-expense-split-people')?.value || '').trim();
+        if (otherShare >= 0.01) {
+          effectiveAmount = myShare;
+          splitConfig = {
+            enabled: true,
+            totalAmount: Math.round(totalAmount * 100) / 100,
+            parts,
+            myShare,
+            otherShare,
+            people
+          };
+        }
       }
       const editId = String(form.elements.namedItem('editId')?.value || '').trim();
       const existing = editId ? (state.personalFixedExpenses || []).find(x => String(x.id) === editId) : null;
@@ -1833,7 +1947,7 @@
       const obj = {
         id: editId ? existing.id : Date.now(),
         concept,
-        amount: Math.round(amount * 100) / 100,
+        amount: effectiveAmount,
         chargeDay: Math.trunc(chargeDay),
         bank: form.elements.namedItem('bank')?.value || 'N26',
         category: form.elements.namedItem('category')?.value || '',
@@ -1841,7 +1955,8 @@
         frequency,
         anchorCycle: frequency === 'bimonthly'
           ? (/^\d{4}-\d{2}$/.test(anchorCycleRaw) ? anchorCycleRaw : (calculatePersonalCycle().activeKey || getLocalMonthKey()))
-          : ''
+          : '',
+        split: splitConfig
       };
       const previous = existing ? { ...existing } : null;
       const paidChangesApplyForward = editId && form.dataset.editPaidThisCycle === '1';

@@ -214,7 +214,7 @@
 
   state.airtmUsdcMeta = state.airtmUsdcMeta || loadAirtmMeta();
 
-  // 1. Panel minimalista y directo de USDC dentro de #modal-quick-balance (sin textos largos)
+  // 1. Panel de USDC encima del hero EUR dentro de #modal-quick-balance (mismo orden que la app Airtm: USDC arriba, EUR abajo)
   function ensureAirtmUsdcPanel() {
     const hero = document.getElementById('bank-editor-hero');
     if (!hero) return;
@@ -225,16 +225,20 @@
     panel.id = 'airtm-usdc-panel';
     panel.className = 'hidden';
     panel.innerHTML = `
-      <div class="flex items-center gap-2.5 flex-1 min-w-0">
-        <span class="px-2.5 py-1 rounded-xl bg-apple-green/20 text-apple-green text-[11px] font-black font-mono shrink-0 tracking-tight">USDC</span>
-        <input id="airtm-usdc-input" type="text" inputmode="decimal" autocomplete="off" placeholder="Saldo en USDC..."
-               class="w-full bg-transparent text-base font-extrabold font-mono text-apple-gray-900 dark:text-white placeholder-apple-gray-400/70 focus:outline-none">
+      <div class="airtm-usdc-top-row">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-2.5 py-1 rounded-xl bg-apple-green/20 text-apple-green text-[10.5px] font-black font-mono shrink-0 tracking-tight">USDC</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 truncate">Saldo Airtm</span>
+        </div>
+        <span id="airtm-usdc-rate-badge" class="text-[11px] font-black font-mono text-apple-green leading-tight whitespace-nowrap shrink-0">1 USDC = — €</span>
       </div>
-      <div class="text-right font-mono shrink-0 pl-3 border-l border-apple-green/25 flex items-center">
-        <span id="airtm-usdc-rate-badge" class="block text-xs font-black text-apple-green leading-tight whitespace-nowrap">1 USDC = — €</span>
+      <div class="airtm-usdc-input-row">
+        <span class="airtm-usdc-prefix" aria-hidden="true">$</span>
+        <input id="airtm-usdc-input" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"
+               class="airtm-usdc-field">
       </div>
     `;
-    hero.insertAdjacentElement('afterend', panel);
+    hero.insertAdjacentElement('beforebegin', panel);
   }
 
   const AIRTM_DEFAULT_ECB_SPREAD = 0.0063; // Calibrado con histórico real Airtm vs BCE (+0,61% a +0,65%)
@@ -396,7 +400,11 @@
       const calc = computeAirtmEurFromUsdc(usdc, ecbRate, spread);
       if (calc) {
         eurInput.value = calc.eur.toFixed(2);
-        if (typeof updateBankEditorDeltaBadge === 'function') updateBankEditorDeltaBadge();
+        if (typeof eurInput._updateBaseInteractiveState === 'function') {
+          eurInput._updateBaseInteractiveState();
+        } else if (typeof updateBankEditorDeltaBadge === 'function') {
+          updateBankEditorDeltaBadge();
+        }
       }
     }
 
@@ -507,12 +515,22 @@
             }
             if (eurInput) {
               const prevHandler = eurInput.oninput;
+              eurInput._updateBaseInteractiveState = typeof prevHandler === 'function' ? prevHandler : null;
               eurInput.oninput = function(ev) {
                 if (typeof prevHandler === 'function') prevHandler.call(this, ev);
                 updateAirtmUsdcCalculation('eur');
               };
             }
             updateAirtmUsdcCalculation('init');
+            // En Airtm, el campo superior es USDC: enfocarlo suavemente
+            if (usdcInput) {
+              setTimeout(() => {
+                try {
+                  usdcInput.focus({ preventScroll: true });
+                  usdcInput.select();
+                } catch (_) {}
+              }, 70);
+            }
           } else {
             panel.classList.add('hidden');
           }
