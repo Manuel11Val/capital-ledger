@@ -21,6 +21,7 @@
 
       const statCap = document.getElementById('stat-airtm-capital-total');
       if (statCap) animateNumericValue(statCap, capitalTotal, formatEUR);
+      if (typeof window.__refreshSmartHeldSummary === 'function') window.__refreshSmartHeldSummary();
 
       const statAirtm = document.getElementById('stat-airtm-balance');
       if (statAirtm) animateNumericValue(statAirtm, airtm, formatEUR);

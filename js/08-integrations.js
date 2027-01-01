@@ -16,11 +16,9 @@
  panel.setAttribute('aria-label','Movimientos inteligentes');
  document.body.append(panel);
 
- const trigger=document.createElement('button');
- trigger.type='button';
+ const trigger=document.createElement('div');
  trigger.id='v252-smart-trigger';
- trigger.className='apple-card v252-trigger ios-tap';
- trigger.setAttribute('aria-haspopup','dialog');
+ trigger.className='apple-card v252-trigger v252-split-block';
  grid.parentElement.before(trigger);
 
  function el(tag,txt,parent,cls){const x=document.createElement(tag);if(txt)x.textContent=txt;if(cls)x.className=cls;if(parent)parent.append(x);return x;}
@@ -41,17 +39,69 @@
  close.onclick=()=>{panel.close();syncDialogBody();};
  panel.addEventListener('close',syncDialogBody);
 
- const triggerIcon=el('span','',trigger,'v252-symbol');
- icon('arrow-left-right',triggerIcon,'w-4 h-4');
- const triggerCopy=el('span','',trigger,'v252-trigger-copy');
- el('strong','Movimientos inteligentes',triggerCopy);
+ const leftHalf=el('button','',trigger,'v252-half is-inbox ios-tap');
+ leftHalf.type='button';
+ leftHalf.setAttribute('aria-haspopup','dialog');
+ const triggerIcon=el('span','',leftHalf,'v252-symbol');
+ icon('bell',triggerIcon,'w-4 h-4');
+ const triggerCopy=el('span','',leftHalf,'v252-trigger-copy');
+ const leftTitleRow=el('span','',triggerCopy,'v252-half-title-row');
+ el('strong','Notificaciones',leftTitleRow);
+ const count=el('span','',leftTitleRow,'v252-count');
  const triggerStatus=el('small','Conectar Smart Inbox',triggerCopy);
- const count=el('span','',trigger,'v252-count');
- const chevronWrap=el('span','',trigger,'v252-chevron');
+ const chevronWrap=el('span','',leftHalf,'v252-chevron');
  icon('chevron-right',chevronWrap,'w-4 h-4');
 
- trigger.onclick=()=>{if(!panel.open){panel.showModal();syncDialogBody();if(typeof window.__syncModalViewport==='function')requestAnimationFrame(window.__syncModalViewport);}};
+ const rightHalf=el('button','',trigger,'v252-half is-held ios-tap');
+ rightHalf.type='button';
+ const heldHead=el('span','',rightHalf,'v252-held-head');
+ const heldDot=el('span','',heldHead,'v252-held-dot');
+ const heldLabel=el('span','Retenido',heldHead,'v252-held-label');
+ const heldAmount=el('strong','0,00 €',rightHalf,'v252-held-amount');
+ const heldSub=el('small','Sin retenciones',rightHalf,'v252-held-sub');
+
+ let latestTransitCount=0;
+ let latestTransitEur=0;
+ const openSmartDialog=()=>{if(!panel.open){panel.showModal();syncDialogBody();if(typeof window.__syncModalViewport==='function')requestAnimationFrame(window.__syncModalViewport);}};
+ leftHalf.onclick=openSmartDialog;
+ rightHalf.onclick=()=>{
+  const sharedNet=typeof calculateSharedFixedNetEUR==='function'?Number(calculateSharedFixedNetEUR()||0):0;
+  if(latestTransitCount>0){openSmartDialog();return;}
+  if(Math.abs(sharedNet)>=0.01 && typeof switchTab==='function'){
+   switchTab('personal');
+   setTimeout(()=>{document.getElementById('personal-fixed-card')?.scrollIntoView({behavior:'smooth',block:'start'});},80);
+   return;
+  }
+  openSmartDialog();
+ };
  panel.addEventListener('click',e=>{if(e.target===panel){panel.close();syncDialogBody();}});
+
+ const updateHeldSummary=()=>{
+  const tEur=Number(latestTransitEur||state?.inTransitEur||0);
+  const sEur=typeof calculateSharedFixedNetEUR==='function'?Number(calculateSharedFixedNetEUR()||0):0;
+  const combined=Number((tEur+sEur).toFixed(2));
+  const hasT=Math.abs(tEur)>=0.01 || latestTransitCount>0;
+  const hasS=Math.abs(sEur)>=0.01;
+  const sign=combined>0?'+':'';
+  heldAmount.textContent=Math.abs(combined)>=0.01?`${sign}${fmt(combined,'EUR')}`:'0,00 €';
+  rightHalf.classList.toggle('is-negative',combined<-0.005);
+  rightHalf.classList.toggle('is-positive',combined>0.005);
+  if(hasT && hasS){
+   heldLabel.textContent='Tránsito y fijos';
+   heldSub.textContent=`Tránsito ${tEur>=0?'+':''}${fmt(tEur,'EUR')} · Fijos ${sEur>=0?'+':''}${fmt(sEur,'EUR')}`;
+  }else if(hasT){
+   heldLabel.textContent='En tránsito';
+   heldSub.textContent=`${latestTransitCount||1} pendiente(s) en banco`;
+  }else if(hasS){
+   heldLabel.textContent=sEur<0?'Retenido (piso/fijos)':'Por cobrar (fijos)';
+   heldSub.textContent=sEur<0?'Descontado del capital':'Sumado al capital';
+  }else{
+   heldLabel.textContent='Retenido / Tránsito';
+   heldSub.textContent='Sin retenciones';
+  }
+ };
+ window.__refreshSmartHeldSummary=updateHeldSummary;
+ updateHeldSummary();
 
  const msg=el('div','Conecta tu cuenta privada para consultar movimientos pendientes.',panel,'sm-muted v252-lead-msg');
  const controls=el('div','',panel,'sm-row v252-toolbar');
@@ -349,19 +399,18 @@
 
   const newCount=newEntries.length;
   const transitCount=transitEntries.length;
+  latestTransitCount=transitCount;
+  latestTransitEur=transitTotalEur;
   const totalPending=newCount+transitCount;
   const prev=count.textContent;
-  count.textContent=totalPending?String(totalPending)+(totalPending>=100?'+':''):'';
-  if(newCount && transitCount){
-   triggerStatus.textContent=`${newCount} nueva(s) · ${transitCount} en tránsito`;
-  }else if(newCount){
-   triggerStatus.textContent=`${newCount} ${newCount===1?'notificación nueva':'notificaciones nuevas'}`;
-  }else if(transitCount){
-   triggerStatus.textContent=`${transitCount} en tránsito (${transitTotalEur>=0?'+':''}${fmt(transitTotalEur,'EUR')})`;
+  count.textContent=newCount?String(newCount)+(newCount>=100?'+':''):'';
+  if(newCount){
+   triggerStatus.textContent=`${newCount} ${newCount===1?'nueva por revisar':'nuevas por revisar'}`;
   }else{
-   triggerStatus.textContent='Sin movimientos pendientes';
+   triggerStatus.textContent='Al día · sin nuevas';
   }
-  trigger.classList.toggle('has-pending',!!totalPending);
+  updateHeldSummary();
+  trigger.classList.toggle('has-pending',!!newCount);
   if(count.textContent&&prev!==count.textContent){trigger.classList.remove('v252-arrival');void trigger.offsetWidth;trigger.classList.add('v252-arrival');}
   summary.textContent=totalPending?`Movimientos · ${newCount} nueva(s) / ${transitCount} tránsito`:'Movimientos inteligentes';
   msg.textContent=totalPending
