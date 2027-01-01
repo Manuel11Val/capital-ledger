@@ -3249,12 +3249,14 @@ html.dark .fx-conv-swap { background: #1B2434; color: #64B5FF; border-color: rgb
   flex-direction: column;
   align-items: stretch !important;
   gap: 8px;
-  padding: 11px 13px !important;
+  padding: 11px 14px !important;
   border-radius: 18px !important;
   background: rgba(255, 255, 255, 0.72);
   border: 1px solid rgba(120, 120, 128, 0.14);
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.14s ease;
 }
+.fx-fixed-row:active { transform: scale(0.992); }
 html.dark .fx-fixed-row {
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.022) 100%);
   border-color: rgba(255, 255, 255, 0.085);
@@ -3442,18 +3444,40 @@ html.dark .rev-sheet-row + .rev-sheet-row {
   white-space: nowrap;
 }
 html.dark .rev-sheet-label { color: rgba(235, 235, 245, 0.65); }
-.rev-sheet-control {
+.rev-sheet-control,
+html body [id^="modal-"] .rev-sheet-control,
+html.dark body [id^="modal-"] .rev-sheet-control {
   background: transparent !important;
   border: 0 !important;
   outline: none !important;
   box-shadow: none !important;
-  font-size: 12.5px;
-  font-weight: 700;
-  text-align: right;
-  color: #1C1C1E;
+  border-radius: 0 !important;
+  padding: 4px 0 !important;
+  min-height: 0 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  text-align: right !important;
+  color: #1C1C1E !important;
   min-width: 0;
 }
-html.dark .rev-sheet-control { color: #FFFFFF; }
+html.dark body [id^="modal-"] .rev-sheet-control { color: #FFFFFF !important; }
+html body [id^="modal-"] .rev-sheet-control:focus-visible {
+  box-shadow: none !important;
+  color: #0A84FF !important;
+}
+html body [id^="modal-"] .rev-participant-row input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 2px 0 !important;
+  min-height: 0 !important;
+}
+html body #modal-pay-fixed #pay-fixed-amount-input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
 .rev-sheet-control option { background: #1C1C1E; color: #FFFFFF; }
 .rev-hero-box {
   padding: 16px 14px 14px;
@@ -3724,13 +3748,10 @@ html.dark .rev-fixed-tab.is-active {
   min-width: 100%;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-  height: 224px;
+  height: 214px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-}
-.rev-fixed-slide > .rev-sheet-group {
-  min-height: 100%;
 }
 .rev-fixed-dots {
   display: flex;

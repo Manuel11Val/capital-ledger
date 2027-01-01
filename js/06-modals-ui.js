@@ -1964,9 +1964,6 @@
       const splitEqualEl = document.getElementById('fixed-expense-split-equal');
       const participantsListEl = document.getElementById('fixed-expense-participants-list');
       if (participantsListEl) participantsListEl.innerHTML = '';
-      const splitDot = document.getElementById('fixed-tab-split-dot');
-      if (splitDot) splitDot.classList.add('hidden');
-      requestAnimationFrame(() => goToFixedExpenseSlide(0, true));
       if (splitToggle) splitToggle.checked = hasSplit;
       if (hasSplit) {
         const existingParticipants = typeof getSharedFixedParticipants === 'function' ? getSharedFixedParticipants(f) : [];
@@ -2005,9 +2002,19 @@
         : 'Actualiza importe, vencimiento, banco o categoría';
       if (submit) submit.textContent = isPaidThisCycle ? 'Guardar próximos cargos' : 'Guardar cambios';
       form.dataset.editPaidThisCycle = isPaidThisCycle ? '1' : '0';
+      const delBtn = document.getElementById('btn-delete-fixed-in-modal');
+      if (delBtn) delBtn.classList.remove('hidden');
       openModal('modal-add-fixed-expense');
       requestAnimationFrame(() => goToFixedExpenseSlide(0, true));
       setTimeout(() => form.elements.namedItem('concept')?.focus({preventScroll:true}), 120);
+    }
+
+    function deleteCurrentEditingFixedExpense() {
+      const form = document.getElementById('form-fixed-expense');
+      const editId = String(form?.elements?.namedItem('editId')?.value || '').trim();
+      if (!editId) return;
+      closeModal('modal-add-fixed-expense');
+      if (typeof deleteFixedExpense === 'function') deleteFixedExpense(Number(editId) || editId);
     }
 
     function toggleFixedAnchorVisibility() {
@@ -2037,6 +2044,8 @@
       if (participantsListEl) participantsListEl.innerHTML = '';
       const splitDot = document.getElementById('fixed-tab-split-dot');
       if (splitDot) splitDot.classList.add('hidden');
+      const delBtn = document.getElementById('btn-delete-fixed-in-modal');
+      if (delBtn) delBtn.classList.add('hidden');
       requestAnimationFrame(() => goToFixedExpenseSlide(0, true));
       const freqSel = document.getElementById('fixed-expense-frequency');
       if (freqSel) freqSel.value = 'monthly';

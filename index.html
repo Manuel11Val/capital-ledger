@@ -103,7 +103,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20270101h">
+  <link rel="stylesheet" href="styles.css?v=20270101i">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -115,9 +115,9 @@
   <script src="js/01-core.js?v=20270101d" defer></script>
   <script src="js/02-sync-auth.js?v=20270101d" defer></script>
   <script src="js/03-airtm.js?v=20270101g" defer></script>
-  <script src="js/04-personal.js?v=20270101e" defer></script>
+  <script src="js/04-personal.js?v=20270101i" defer></script>
   <script src="js/05-loans.js?v=20261230f" defer></script>
-  <script src="js/06-modals-ui.js?v=20270101h" defer></script>
+  <script src="js/06-modals-ui.js?v=20270101i" defer></script>
   <script src="js/07-enhancements.js?v=20261231l" defer></script>
   <script src="js/08-integrations.js?v=20270101g" defer></script>
 </head>
@@ -1577,9 +1577,14 @@ Historial
           <h3 id="fixed-expense-modal-title" class="text-base font-extrabold tracking-tight text-apple-gray-900 dark:text-white">Nuevo gasto fijo</h3>
           <p id="fixed-expense-modal-subtitle" class="text-[11px] text-apple-gray-400">Compromiso recurrente</p>
         </div>
-        <button onclick="closeModal('modal-add-fixed-expense')" class="w-8 h-8 rounded-full bg-apple-gray-100 dark:bg-white/10 flex items-center justify-center text-apple-gray-500 hover:text-apple-gray-800 dark:hover:text-white transition" type="button" aria-label="Cerrar">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-delete-fixed-in-modal" onclick="deleteCurrentEditingFixedExpense()" class="hidden w-8 h-8 rounded-full bg-apple-red/12 flex items-center justify-center text-apple-red hover:bg-apple-red/20 transition" type="button" title="Eliminar gasto fijo" aria-label="Eliminar gasto fijo">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+          <button onclick="closeModal('modal-add-fixed-expense')" class="w-8 h-8 rounded-full bg-apple-gray-100 dark:bg-white/10 flex items-center justify-center text-apple-gray-500 hover:text-apple-gray-800 dark:hover:text-white transition" type="button" aria-label="Cerrar">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
 
       <form id="form-fixed-expense" onsubmit="handleSaveFixedExpense(event)" class="space-y-3">

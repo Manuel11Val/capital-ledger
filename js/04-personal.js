@@ -563,24 +563,17 @@
             </div>
 
             <div class="fx-fixed-right">
-              <div class="fx-fixed-amount-col">
+              <div class="fx-fixed-amount-col" style="margin-right:0">
                 <div class="fx-fixed-amount font-mono ${isPaid ? 'text-apple-green' : (isOffCycle ? 'text-apple-gray-400' : 'text-apple-gray-900 dark:text-white')}">${formatEUR(cycleAmount)}</div>
                 ${hasSplitTotal ? `<div class="fx-fixed-total-sub font-mono">de ${formatEUR(f.split.totalAmount)}</div>` : ''}
               </div>
-              <button type="button" data-fixed-edit-id="${escapeHTML(f.id)}" class="ios-tap fx-fixed-action" title="${isPaid ? 'Editar próximos cargos' : 'Editar gasto fijo'}" aria-label="Editar ${escapeHTML(f.concept)}">
-                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              </button>
-              <button type="button" data-fixed-delete-id="${escapeHTML(f.id)}" class="ios-tap fx-fixed-action is-danger" title="Eliminar gasto fijo" aria-label="Eliminar ${escapeHTML(f.concept)}">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              </button>
             </div>
           </div>
           ${rentHoldChipsHtml}
         `;
-        card.querySelector('[data-fixed-unpay-id]')?.addEventListener('click', () => openUnpayFixedModal(f.id));
-        card.querySelector('[data-fixed-pay-id]')?.addEventListener('click', () => openPayFixedModal(f.id));
-        card.querySelector('[data-fixed-edit-id]')?.addEventListener('click', () => editFixedExpense(f.id));
-        card.querySelector('[data-fixed-delete-id]')?.addEventListener('click', () => deleteFixedExpense(f.id));
+        card.addEventListener('click', () => editFixedExpense(f.id));
+        card.querySelector('[data-fixed-unpay-id]')?.addEventListener('click', (e) => { e.stopPropagation(); openUnpayFixedModal(f.id); });
+        card.querySelector('[data-fixed-pay-id]')?.addEventListener('click', (e) => { e.stopPropagation(); openPayFixedModal(f.id); });
         card.querySelectorAll('[data-rent-hold-person]').forEach(btn => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
