@@ -1926,15 +1926,13 @@
 
       if (summary) {
         if (!(total > 0)) {
-          summary.textContent = 'Introduce el monto total para calcular las cuotas.';
+          summary.textContent = 'Introduce el monto total en Básicos para calcular las cuotas.';
         } else if (rows.length === 0) {
           summary.textContent = 'Añade al menos una persona con "+ Añadir persona".';
         } else if (otherShare > total + 0.005) {
-          summary.textContent = `⚠️ La suma de las personas (${formatEUR(otherShare)}) supera el total (${formatEUR(total)}).`;
+          summary.textContent = `⚠️ La suma (${formatEUR(otherShare)}) supera el total (${formatEUR(total)}).`;
         } else {
-          const named = rows.filter(r => r.name);
-          const breakdown = named.map(r => `${r.name}: ${formatEUR(r.amount)}`).join(' · ');
-          summary.textContent = `Tu parte: ${formatEUR(myShare)}${breakdown ? ` · ${breakdown}` : ''}`;
+          summary.textContent = '';
         }
       }
     }
@@ -2006,7 +2004,6 @@
       if (delBtn) delBtn.classList.remove('hidden');
       openModal('modal-add-fixed-expense');
       requestAnimationFrame(() => goToFixedExpenseSlide(0, true));
-      setTimeout(() => form.elements.namedItem('concept')?.focus({preventScroll:true}), 120);
     }
 
     function deleteCurrentEditingFixedExpense() {
