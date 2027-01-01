@@ -450,7 +450,7 @@ body.expense-editor-open { overflow: hidden !important; }
   .personal-budget-stat strong { font-size: 14px; }
   .personal-category-row { padding: 11px; border-radius: 15px; }
   .personal-studio-total { font-size: 25px; }
-  #personal-fixed-expenses-list>div { align-items: center; }
+  #personal-fixed-expenses-list>div { align-items: stretch; }
 }
 #modal-category-budgets { position: fixed !important; inset: 0 !important; justify-content: center; overflow-y: auto; box-sizing: border-box; }
 #modal-category-budgets.hidden { display: none !important; }
@@ -3247,6 +3247,7 @@ html.dark .fx-conv-swap { background: #1B2434; color: #64B5FF; border-color: rgb
 .fx-fixed-row {
   display: flex;
   flex-direction: column;
+  align-items: stretch !important;
   gap: 8px;
   padding: 11px 13px !important;
   border-radius: 18px !important;
@@ -3269,6 +3270,7 @@ html.dark .fx-fixed-row.is-paid {
 }
 .fx-fixed-row.is-offcycle { opacity: 0.56; }
 .fx-fixed-main {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3343,11 +3345,14 @@ html.dark .fx-fixed-row.is-paid {
 .fx-fixed-action:hover { background: rgba(120, 120, 128, 0.14); color: #007AFF; }
 .fx-fixed-action.is-danger:hover { background: rgba(255, 59, 48, 0.12); color: #FF453A; }
 .fx-shared-strip {
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-start;
   gap: 6px;
   padding-left: 36px;
+  box-sizing: border-box;
 }
 .fx-shared-chip {
   display: inline-flex;
