@@ -54,11 +54,13 @@
 
  const rightHalf=el('button','',trigger,'v252-half is-held ios-tap');
  rightHalf.type='button';
- const heldHead=el('span','',rightHalf,'v252-held-head');
- const heldDot=el('span','',heldHead,'v252-held-dot');
+ const heldIcon=el('span','',rightHalf,'v252-symbol v252-held-symbol');
+ icon('layers',heldIcon,'w-4 h-4');
+ const heldCopy=el('span','',rightHalf,'v252-trigger-copy');
+ const heldHead=el('span','',heldCopy,'v252-held-head');
  const heldLabel=el('span','Retenido',heldHead,'v252-held-label');
- const heldAmount=el('strong','0,00 €',rightHalf,'v252-held-amount');
- const heldSub=el('small','Sin retenciones',rightHalf,'v252-held-sub');
+ const heldAmount=el('strong','0,00 €',heldCopy,'v252-held-amount');
+ const heldSub=el('small','Sin retenciones',heldCopy,'v252-held-sub');
 
  let latestTransitCount=0;
  let latestTransitEur=0;
