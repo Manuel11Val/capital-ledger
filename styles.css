@@ -1840,7 +1840,7 @@ html #hero-capital-card #hero-metrics-grid .stat-metric-number { font-family: va
   html #view-personal #personal-workspace .copilot-cat-card { padding: 16px !important; border-radius: 17px !important; }
 }
 html body [id^="modal-"]>.apple-card { background: var(--v24-sheet) !important; border: 1px solid var(--v24-line) !important; box-shadow: 0 26px 72px rgba(0,0,0,.22),var(--v24-glass-hi) !important; backdrop-filter: blur(28px) saturate(190%) !important; -webkit-backdrop-filter: blur(28px) saturate(190%) !important; color: var(--v24-ink); }
-html body [id^="modal-"]>.apple-card :is(input:not([type=radio]):not([type=checkbox]):not([type=hidden]):not(#bank-interactive-input):not(#airtm-usdc-input):not(.bank-hero-interactive-field),select,textarea):not(.expense-wireframe-field *) { background: var(--v24-raised) !important; border: 1px solid var(--v24-line) !important; color: var(--v24-ink) !important; min-width: 0; box-shadow: none !important; }
+html body [id^="modal-"]>.apple-card :is(input:not([type=radio]):not([type=checkbox]):not([type=hidden]):not(#bank-interactive-input):not(#airtm-usdc-input):not(#pay-fixed-amount-input):not(.bank-hero-interactive-field):not(.rev-sheet-control),select:not(.rev-sheet-control),textarea:not(.rev-sheet-control)):not(.expense-wireframe-field *):not(.rev-participant-row *) { background: var(--v24-raised) !important; border: 1px solid var(--v24-line) !important; color: var(--v24-ink) !important; min-width: 0; box-shadow: none !important; }
 html body #modal-quick-balance :is(#bank-interactive-input,#airtm-usdc-input,.bank-hero-interactive-field) { background: transparent !important; border: 0 !important; box-shadow: none !important; outline: none !important; padding: 0 !important; border-radius: 0 !important; }
 html body #modal-quick-balance .bank-editor-sheet { overflow-x: hidden !important; }
 html body #modal-quick-balance .bank-editor-actions { background: transparent !important; border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
@@ -1944,7 +1944,7 @@ html body :is(.ios-bottom-tabbar button,.ios-bottom-tab,header button,#tab-deskt
 }
 html body :is(#app-shell,[id^="modal-"]) :is(input,textarea,select):focus { outline: none !important; }
 html body :is(#app-shell,[id^="modal-"]) :is(input,textarea,select):not(#bank-interactive-input):not(#airtm-usdc-input):focus-visible { box-shadow: inset 0 0 0 1.5px var(--v24-accent) !important; }
-html body #app-shell #view-personal #personal-fixed-expenses-list>div { padding: 10px 12px !important; gap: 7px !important; min-height: 0 !important; box-shadow: none !important; }
+html body #app-shell #view-personal #personal-fixed-expenses-list>.fx-fixed-section { padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
 html body #app-shell #view-personal #personal-fixed-expenses-list>div .line-through { text-decoration: none !important; }
 html body #app-shell #view-personal #personal-fixed-expenses-list .fixed-category-label { background: var(--v24-raised) !important; color: var(--v24-muted) !important; white-space: normal !important; overflow-wrap: anywhere; }
 html body #app-shell #view-personal #personal-fixed-expenses-list>div>div:first-child .truncate { white-space: normal !important; overflow-wrap: anywhere; }
@@ -3243,34 +3243,71 @@ html.dark .fx-conv-output { color: #FFFFFF; }
 html.dark .fx-conv-swap { background: #1B2434; color: #64B5FF; border-color: rgba(255, 255, 255, 0.16); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
 .fx-conv-swap:active { transform: translate(-50%, -50%) scale(0.9) rotate(180deg); }
 
-/* Apple / Revolut Fixed Expenses & Sheet Modals */
+/* Apple / Revolut Grouped Fixed Expenses Sections */
+.fx-fixed-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fx-fixed-section + .fx-fixed-section {
+  margin-top: 6px;
+}
+.fx-fixed-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.fx-fixed-section-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #8E8E93;
+}
+.fx-fixed-section-count {
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(142, 142, 147, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+.fx-fixed-group {
+  border-radius: 20px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(120, 120, 128, 0.14);
+}
+html.dark .fx-fixed-group {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.052) 0%, rgba(255, 255, 255, 0.020) 100%);
+  border-color: rgba(255, 255, 255, 0.085);
+}
 .fx-fixed-row {
   display: flex;
   flex-direction: column;
   align-items: stretch !important;
   gap: 8px;
   padding: 11px 14px !important;
-  border-radius: 18px !important;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(120, 120, 128, 0.14);
+  border-radius: 0 !important;
+  background: transparent;
+  border: 0;
   cursor: pointer;
-  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.14s ease;
+  transition: background-color 0.15s ease;
 }
-.fx-fixed-row:active { transform: scale(0.992); }
-html.dark .fx-fixed-row {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.022) 100%);
-  border-color: rgba(255, 255, 255, 0.085);
+.fx-fixed-row + .fx-fixed-row {
+  border-top: 1px solid rgba(120, 120, 128, 0.13);
 }
-.fx-fixed-row:hover { border-color: rgba(10, 132, 255, 0.34); }
+html.dark .fx-fixed-row + .fx-fixed-row {
+  border-top-color: rgba(255, 255, 255, 0.07);
+}
+.fx-fixed-row:hover { background: rgba(120, 120, 128, 0.06); }
+html.dark .fx-fixed-row:hover { background: rgba(255, 255, 255, 0.035); }
+.fx-fixed-row:active { background: rgba(120, 120, 128, 0.10); }
 .fx-fixed-row.is-paid {
-  background: rgba(52, 199, 89, 0.06);
-  border-color: rgba(52, 199, 89, 0.24);
+  background: rgba(52, 199, 89, 0.05);
 }
 html.dark .fx-fixed-row.is-paid {
-  background: linear-gradient(160deg, rgba(48, 209, 88, 0.085) 0%, rgba(48, 209, 88, 0.025) 100%);
-  border-color: rgba(48, 209, 88, 0.24);
+  background: rgba(48, 209, 88, 0.06);
 }
-.fx-fixed-row.is-offcycle { opacity: 0.56; }
+.fx-fixed-row.is-offcycle { opacity: 0.54; }
 .fx-fixed-main {
   width: 100%;
   display: flex;
@@ -3445,8 +3482,12 @@ html.dark .rev-sheet-row + .rev-sheet-row {
 }
 html.dark .rev-sheet-label { color: rgba(235, 235, 245, 0.65); }
 .rev-sheet-control,
-html body [id^="modal-"] .rev-sheet-control,
-html.dark body [id^="modal-"] .rev-sheet-control {
+html body #modal-add-fixed-expense .rev-sheet-control,
+html body #modal-pay-fixed .rev-sheet-control,
+html.dark body #modal-add-fixed-expense .rev-sheet-control,
+html.dark body #modal-pay-fixed .rev-sheet-control {
+  -webkit-appearance: none !important;
+  appearance: none !important;
   background: transparent !important;
   border: 0 !important;
   outline: none !important;
@@ -3454,29 +3495,39 @@ html.dark body [id^="modal-"] .rev-sheet-control {
   border-radius: 0 !important;
   padding: 4px 0 !important;
   min-height: 0 !important;
+  height: auto !important;
   font-size: 13px !important;
   font-weight: 700 !important;
   text-align: right !important;
+  text-align-last: right !important;
   color: #1C1C1E !important;
   min-width: 0;
 }
-html.dark body [id^="modal-"] .rev-sheet-control { color: #FFFFFF !important; }
-html body [id^="modal-"] .rev-sheet-control:focus-visible {
+html.dark body #modal-add-fixed-expense .rev-sheet-control,
+html.dark body #modal-pay-fixed .rev-sheet-control { color: #FFFFFF !important; }
+html body #modal-add-fixed-expense .rev-sheet-control:focus-visible,
+html body #modal-pay-fixed .rev-sheet-control:focus-visible {
   box-shadow: none !important;
   color: #0A84FF !important;
 }
-html body [id^="modal-"] .rev-participant-row input {
+html body #modal-add-fixed-expense .rev-participant-row input {
+  -webkit-appearance: none !important;
+  appearance: none !important;
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
   padding: 2px 0 !important;
   min-height: 0 !important;
+  height: auto !important;
 }
 html body #modal-pay-fixed #pay-fixed-amount-input {
+  -webkit-appearance: none !important;
+  appearance: none !important;
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
   padding: 0 !important;
+  min-height: 0 !important;
 }
 .rev-sheet-control option { background: #1C1C1E; color: #FFFFFF; }
 .rev-hero-box {

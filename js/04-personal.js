@@ -465,7 +465,7 @@
       });
 
       const frag = document.createDocumentFragment();
-      sortedItems.forEach(f => {
+      const buildRowEl = (f) => {
         const paymentInfo = cycState[f.id] || cycState[String(f.id)];
         const isPaid = !!(paymentInfo && paymentInfo.paid);
         const isDue = isFixedExpenseDueInCycle(f, activeKey);
@@ -594,8 +594,35 @@
             toggleSharedFixedParticipant(cycKey, fid, pKey, amt, parentPaid ? 'after_pay' : 'before_pay', pName);
           });
         });
-        frag.appendChild(card);
-      });
+        return card;
+      };
+
+      const isSharedItem = (f) => !!(
+        (f?.split?.enabled && typeof getSharedFixedParticipants === 'function' && getSharedFixedParticipants(f).length > 0) ||
+        /alquiler|piso/i.test(String(f?.concept || ''))
+      );
+      const sharedItems = sortedItems.filter(isSharedItem);
+      const soloItems = sortedItems.filter(f => !isSharedItem(f));
+
+      const appendGroupSection = (title, groupItems) => {
+        if (!groupItems.length) return;
+        const section = document.createElement('div');
+        section.className = 'fx-fixed-section';
+        if (sharedItems.length > 0 && soloItems.length > 0) {
+          const head = document.createElement('div');
+          head.className = 'fx-fixed-section-head';
+          head.innerHTML = `<span class="fx-fixed-section-title">${escapeHTML(title)}</span><span class="fx-fixed-section-count">${groupItems.length}</span>`;
+          section.appendChild(head);
+        }
+        const group = document.createElement('div');
+        group.className = 'fx-fixed-group';
+        groupItems.forEach(item => group.appendChild(buildRowEl(item)));
+        section.appendChild(group);
+        frag.appendChild(section);
+      };
+
+      appendGroupSection('Compartidos', sharedItems);
+      appendGroupSection('Individuales', soloItems);
       list.replaceChildren(frag);
       refreshIcons(list);
     }
