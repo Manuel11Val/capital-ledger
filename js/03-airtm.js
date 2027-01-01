@@ -130,8 +130,31 @@
         }
       }
 
-      const badgeMadre = document.getElementById('airtm-mother-badge');
       const halo = document.getElementById('airtm-halo');
+      const madreDiffEl = document.getElementById('stat-madre-diff');
+      const madreLabelEl = document.getElementById('hero-madre-label');
+
+      if (madreDiffEl && madreLabelEl) {
+        if (difMadre > 0) {
+          madreLabelEl.innerText = 'Soles Comp.';
+          madreDiffEl.innerText = `-${formatPEN(difMadre)} pendiente`;
+          madreDiffEl.className = 'hero-metric-sub text-[9px] font-semibold text-apple-red block mt-0.5 truncate';
+          if (halo) halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-red/15';
+        } else if (difMadre < 0) {
+          const excedente = Math.abs(difMadre);
+          madreLabelEl.innerText = 'Soles Libres';
+          madreDiffEl.innerText = `+${formatPEN(excedente)} libre`;
+          madreDiffEl.className = 'hero-metric-sub text-[9px] font-semibold text-apple-green block mt-0.5 truncate';
+          if (halo) halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-green/15';
+        } else {
+          madreLabelEl.innerText = 'Cap. Madre';
+          madreDiffEl.innerText = 'Exacto en custodia';
+          madreDiffEl.className = 'hero-metric-sub text-[9px] font-semibold text-apple-gray-400 block mt-0.5 truncate';
+          if (halo) halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-blue/10';
+        }
+      }
+
+      const badgeMadre = document.getElementById('airtm-mother-badge');
       const badgeStatus = document.getElementById('airtm-status-badge');
 
       if (badgeMadre && halo && badgeStatus) {
