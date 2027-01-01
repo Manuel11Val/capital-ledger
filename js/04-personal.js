@@ -84,7 +84,17 @@
           }
         }
       }
-      return `${fixed.length}#${fPart}#${sPart}`;
+      let rPart = '';
+      const rh = state.rentHoldCycleState;
+      if (rh && typeof rh === 'object') {
+        const rKeys = Object.keys(rh).sort();
+        for (let i = 0; i < rKeys.length; i++) {
+          const rk = rKeys[i];
+          const rv = rh[rk] || {};
+          rPart += `${rk}:${Number(rv.tatiana || 0)}:${Number(rv.onel || 0)}|`;
+        }
+      }
+      return `${fixed.length}#${fPart}#${sPart}#${rPart}`;
     }
 
     function __getExpenseByIdFast(id) {
@@ -487,6 +497,21 @@
           ? `Pagado (${escapeHTML(paymentInfo.bank || f.bank)})${paymentInfo?.paidOriginalAmount > cycleAmount ? ` · Total ${formatEUR(paymentInfo.paidOriginalAmount)}` : ''}${recurringDetailsChanged ? ` · Próximo: ${escapeHTML(f.concept)} · ${formatEUR(f.amount)}` : ''}`
           : (isOffCycle ? `No toca este ciclo · Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}` : `Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}${freqTag}${splitTag}`);
 
+        const isRentItem = /alquiler|piso/i.test(String(f.concept || ''));
+        const cycleHolds = (state.rentHoldCycleState && state.rentHoldCycleState[activeKey]) || {};
+        const tatianaHeld = Number(cycleHolds.tatiana || 0) > 0;
+        const onelHeld = Number(cycleHolds.onel || 0) > 0;
+        const rentHoldChipsHtml = (!isPaid && !isOffCycle && isRentItem)
+          ? `<div class="flex flex-wrap items-center gap-1.5 mt-1.5" role="group" aria-label="Adelantos recibidos para el piso">
+               <button type="button" data-rent-hold-person="tatiana" data-rent-hold-cycle="${escapeHTML(activeKey)}" class="ios-tap px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${tatianaHeld ? 'bg-apple-orange/15 text-apple-orange border-apple-orange/40' : 'bg-apple-gray-100/80 dark:bg-apple-gray-800 text-apple-gray-500 border-apple-gray-200/60 dark:border-apple-gray-700/60 hover:border-apple-orange/40'}" title="Descontar 200 € de Tatiana del Capital Total hasta pagar el piso">
+                 ${tatianaHeld ? '✓ ' : ''}Tatiana · 200 €
+               </button>
+               <button type="button" data-rent-hold-person="onel" data-rent-hold-cycle="${escapeHTML(activeKey)}" class="ios-tap px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${onelHeld ? 'bg-apple-orange/15 text-apple-orange border-apple-orange/40' : 'bg-apple-gray-100/80 dark:bg-apple-gray-800 text-apple-gray-500 border-apple-gray-200/60 dark:border-apple-gray-700/60 hover:border-apple-orange/40'}" title="Descontar 200 € de Onel del Capital Total hasta pagar el piso">
+                 ${onelHeld ? '✓ ' : ''}Onel · 200 €
+               </button>
+             </div>`
+          : '';
+
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2 flex-1 min-w-0">
             <div class="flex items-center gap-2.5 flex-1 min-w-0">
@@ -497,6 +522,7 @@
                   ${subtitleLine}
                 </span>
                 ${(displayCategory) ? `<span class="fixed-category-label">${escapeHTML(displayCategory)}${displaySubcategory ? ' › ' + escapeHTML(displaySubcategory) : ''}${isPaid && recurringDetailsChanged && fixedCatInfo.category && fixedCatInfo.category !== displayCategory ? ` · Próximo: ${escapeHTML(fixedCatInfo.category)}` : ''}</span>` : '<span class="fixed-category-label" style="background:rgba(120,120,128,.08);color:#8b8b93">Sin categoría</span>'}
+                ${rentHoldChipsHtml}
               </div>
             </div>
           </div>
@@ -520,10 +546,46 @@
         card.querySelector('[data-fixed-pay-id]')?.addEventListener('click', () => openPayFixedModal(f.id));
         card.querySelector('[data-fixed-edit-id]')?.addEventListener('click', () => editFixedExpense(f.id));
         card.querySelector('[data-fixed-delete-id]')?.addEventListener('click', () => deleteFixedExpense(f.id));
+        card.querySelectorAll('[data-rent-hold-person]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const personKey = btn.getAttribute('data-rent-hold-person');
+            const cycKey = btn.getAttribute('data-rent-hold-cycle') || activeKey;
+            toggleRentHoldAdvance(cycKey, personKey, 200);
+          });
+        });
         frag.appendChild(card);
       });
       list.replaceChildren(frag);
       refreshIcons(list);
+    }
+
+    async function toggleRentHoldAdvance(cycleKey, personKey, amount = 200) {
+      if (!cycleKey || !['tatiana', 'onel'].includes(personKey)) return;
+      if (!state.rentHoldCycleState || typeof state.rentHoldCycleState !== 'object') {
+        state.rentHoldCycleState = {};
+      }
+      const prev = state.rentHoldCycleState[cycleKey] || {};
+      const nextVal = Number(prev[personKey] || 0) > 0 ? 0 : Number(amount || 200);
+      state.rentHoldCycleState[cycleKey] = {
+        ...prev,
+        [personKey]: nextVal,
+      };
+      if (typeof renderFixedExpensesList === 'function') renderFixedExpensesList();
+      if (typeof renderAirtmAndBanks === 'function') renderAirtmAndBanks();
+      try {
+        await saveGlobalConfigToCloud();
+        const label = personKey === 'tatiana' ? 'Tatiana' : 'Onel';
+        showToast(
+          nextVal > 0 ? `Adelanto de ${label} retenido` : `Retención de ${label} quitada`,
+          nextVal > 0
+            ? `Se descuentan ${formatEUR(nextVal)} del Capital Total hasta pagar el piso.`
+            : 'Se liberó del Capital Total.',
+          false
+        );
+      } catch (e) {
+        showToast('Error al guardar', e.message || String(e), true);
+      }
     }
 
     function togglePayFixedSplitPanel() {

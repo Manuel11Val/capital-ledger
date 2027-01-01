@@ -301,8 +301,15 @@ Deno.serve(async (req: Request) => {
     const bancosSoles = n("BCP") + n("Interbank");
     const solesAdj = (bancosSoles - capitalSoles) / fxPen;
 
-    const capitalTotal = Number((bancosEur + airtm + acciones + porCobrar + solesAdj + inTransitEur).toFixed(2));
-    const liquidezEur = Number((bancosEur + airtm + inTransitEur).toFixed(2));
+    const startDay = Math.min(28, Math.max(1, Math.trunc(finiteOr(main.cycleStartDay, 15))));
+    const cycleKey = getCycleKeyForDate(todayStr, startDay);
+    const rentFixed = (main.personalFixedExpenses || []).find((f: any) => /alquiler|piso/i.test(String(f?.concept || "")));
+    const rentPaid = !!(rentFixed && main.fixedExpensesCycleState?.[cycleKey]?.[String(rentFixed.id)]?.paid);
+    const rentHolds = !rentPaid ? (main.rentHoldCycleState?.[cycleKey] || {}) : {};
+    const rentHoldEur = Number((Math.max(0, Number(rentHolds.tatiana || 0)) + Math.max(0, Number(rentHolds.onel || 0))).toFixed(2));
+
+    const capitalTotal = Number((bancosEur + airtm + acciones + porCobrar + solesAdj + inTransitEur - rentHoldEur).toFixed(2));
+    const liquidezEur = Number((bancosEur + airtm + inTransitEur - rentHoldEur).toFixed(2));
     const liquidezPen = Number(bancosSoles.toFixed(2));
 
     const accountList: Array<{ name: string; amount: number; currency: string; group: string; eur: number }> = [];
@@ -397,8 +404,6 @@ Deno.serve(async (req: Request) => {
     const rawProfit = Number((capitalTotal - refCapital + gastosHoy).toFixed(2));
     const profitHoy = Math.abs(rawProfit) < 0.005 ? 0 : rawProfit;
 
-    const startDay = Math.min(28, Math.max(1, Math.trunc(finiteOr(main.cycleStartDay, 15))));
-    const cycleKey = getCycleKeyForDate(todayStr, startDay);
     const [cYr, cMo] = cycleKey.split("-").map(Number);
     const cycleStart = new Date(Date.UTC(cYr, cMo - 1, startDay, 0, 0, 0));
     const nextMo = cMo === 12 ? 1 : cMo + 1;

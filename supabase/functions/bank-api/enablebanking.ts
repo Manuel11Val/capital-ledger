@@ -1103,14 +1103,19 @@ export async function autoImportCardExpenses(
   ]);
 
   if (txErr) throw txErr;
+
+  const mainVal = mainRow?.value && typeof mainRow.value === "object" ? structuredClone(mainRow.value) : null;
+  let mainChanged = await autoDetectRentAdvancesInMemory(adminClient, ownerId, mainVal, daysBack);
+
   if (!pendingTxs || pendingTxs.length === 0) {
+    if (mainChanged && mainVal) {
+      await adminClient.from("app_config").upsert({ key: "main_state", value: mainVal });
+    }
     return { imported: [], skipped: 0 };
   }
 
   const learnedRules: Record<string, { category?: string; subcategory?: string }> =
     rulesRow?.value && typeof rulesRow.value === "object" ? rulesRow.value : {};
-  const mainVal = mainRow?.value && typeof mainRow.value === "object" ? structuredClone(mainRow.value) : null;
-  let mainChanged = false;
 
   const airtmTxIds = new Set<string>();
   for (const r of airtmRows || []) {
@@ -1311,4 +1316,69 @@ export async function autoImportCardExpenses(
   }
 
   return { imported, skipped };
+}
+
+async function autoDetectRentAdvancesInMemory(
+  adminClient: any,
+  ownerId: string,
+  mainVal: any,
+  daysBack = 14,
+): Promise<boolean> {
+  if (!mainVal || typeof mainVal !== "object") return false;
+  const fixedList = Array.isArray(mainVal.personalFixedExpenses) ? mainVal.personalFixedExpenses : [];
+  const rentFixed = fixedList.find((f: any) => /alquiler|piso/i.test(String(f?.concept || "")));
+  if (!rentFixed) return false;
+
+  const cutoffMs = Date.now() - daysBack * 86400_000;
+  const cutoffDate = new Date(cutoffMs).toISOString().slice(0, 10);
+  const { data: creditTxs, error } = await adminClient
+    .from("bank_transactions")
+    .select("id, ledger_bank_key, booking_date, value_date, amount, currency, counterparty_name, remittance_info")
+    .eq("owner_id", ownerId)
+    .eq("credit_debit_indicator", "CRDT")
+    .eq("currency", "EUR")
+    .gte("amount", 195)
+    .gte("booking_date", cutoffDate)
+    .order("booking_date", { ascending: true });
+
+  if (error || !Array.isArray(creditTxs) || creditTxs.length === 0) return false;
+
+  const startDay = Number(mainVal.cycleStartDay || 15);
+  let changed = false;
+
+  for (const tx of creditTxs) {
+    const cpNorm = normalizeTextForMatch(String(tx.counterparty_name || ""));
+    const remNorm = normalizeTextForMatch(String(tx.remittance_info || ""));
+    // Ignorar transferencias internas propias (ej. N26 -> Bunq con nota "Parte del piso Tatiana").
+    if (cpNorm.includes("manuel") && cpNorm.includes("valdivia")) continue;
+
+    const combined = `${cpNorm} ${remNorm}`.trim();
+    let personKey: "tatiana" | "onel" | null = null;
+    if (combined.includes("tatiana")) personKey = "tatiana";
+    else if (combined.includes("onel")) personKey = "onel";
+    if (!personKey) continue;
+
+    const txDate = String(tx.booking_date || tx.value_date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+    const cycleKey = getCycleKeyForDateStr(txDate, startDay);
+    const cycPaid = mainVal.fixedExpensesCycleState?.[cycleKey]?.[String(rentFixed.id)]?.paid;
+    if (cycPaid) continue;
+
+    if (!mainVal.rentHoldCycleState || typeof mainVal.rentHoldCycleState !== "object") {
+      mainVal.rentHoldCycleState = {};
+    }
+    if (!mainVal.rentHoldCycleState[cycleKey] || typeof mainVal.rentHoldCycleState[cycleKey] !== "object") {
+      mainVal.rentHoldCycleState[cycleKey] = {};
+    }
+    const holdEntry = mainVal.rentHoldCycleState[cycleKey];
+    if (!holdEntry.autoTxIds || typeof holdEntry.autoTxIds !== "object") {
+      holdEntry.autoTxIds = {};
+    }
+    if (holdEntry.autoTxIds[personKey] === String(tx.id)) continue;
+
+    holdEntry[personKey] = 200;
+    holdEntry.autoTxIds[personKey] = String(tx.id);
+    changed = true;
+  }
+
+  return changed;
 }

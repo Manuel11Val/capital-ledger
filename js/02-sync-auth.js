@@ -71,6 +71,7 @@
             state.cycleBudgets = mainState.value.cycleBudgets || state.cycleBudgets;
             state.personalFixedExpenses = mainState.value.personalFixedExpenses || state.personalFixedExpenses;
             state.fixedExpensesCycleState = mainState.value.fixedExpensesCycleState || state.fixedExpensesCycleState || {};
+            state.rentHoldCycleState = mainState.value.rentHoldCycleState || state.rentHoldCycleState || {};
             if (mainState.value.personalCategoryBudgets && typeof mainState.value.personalCategoryBudgets === 'object') {
               state.personalCategoryBudgets = mainState.value.personalCategoryBudgets;
               try { localStorage.setItem(PERSONAL_BUDGET_STORAGE_KEY, JSON.stringify(state.personalCategoryBudgets)); } catch (_) {}
@@ -196,6 +197,7 @@
                   cycleBudgets: state.cycleBudgets,
                   personalFixedExpenses: state.personalFixedExpenses,
                   fixedExpensesCycleState: state.fixedExpensesCycleState || {},
+                  rentHoldCycleState: state.rentHoldCycleState || {},
                   bcp: state.bcp
                 }
               });
@@ -277,6 +279,7 @@
         cycleBudgets: state.cycleBudgets,
         personalFixedExpenses: state.personalFixedExpenses,
         fixedExpensesCycleState: state.fixedExpensesCycleState,
+        rentHoldCycleState: state.rentHoldCycleState || {},
         personalCategoryBudgets: state.personalCategoryBudgets || {},
         personalCategoryBudgetsByCycle: state.personalCategoryBudgetsByCycle || {},
         dailyOpeningBaseline: state.dailyOpeningBaseline || null,
@@ -539,12 +542,29 @@
     // + (BCP + Interbank - Capital Madre) / FX PEN.
     // Esta función es la única fuente de verdad para el capital vivo y
     // para recalcular un snapshot editado.
-    function calculateCapitalFromComponents({ bancos, acciones = 0, loansEur = 0, capitalMadre = 1365, fx = 3.88, inTransitEur = 0 }) {
+    function calculateCapitalFromComponents({ bancos, acciones = 0, loansEur = 0, capitalMadre = 1365, fx = 3.88, inTransitEur = 0, rentHoldEur = 0 }) {
       const bancosEur = calculateTotalBancosEuro(bancos);
       const airtm = calculateAirtmBalance(bancos);
       const bancosSoles = calculateTotalBancosSoles(bancos);
       const solesAdjustment = calculateSolesAdjustmentEUR(bancosSoles, capitalMadre, fx);
-      return bancosEur + airtm + Number(acciones || 0) + Number(loansEur || 0) + solesAdjustment + Number(inTransitEur || 0);
+      return bancosEur + airtm + Number(acciones || 0) + Number(loansEur || 0) + solesAdjustment + Number(inTransitEur || 0) - Number(rentHoldEur || 0);
+    }
+
+    // Retención temporal de adelantos del Alquiler (ej. Tatiana / Onel) mientras el gasto fijo del ciclo siga pendiente.
+    function calculatePendingRentHoldEUR(targetCycleKey = null) {
+      const startDay = Number(state.cycleStartDay || 15);
+      const cycleKey = targetCycleKey || (typeof getCycleKeyForDate === 'function' ? getCycleKeyForDate(new Date(), startDay) : '');
+      if (!cycleKey) return 0;
+      const rentFixed = (state.personalFixedExpenses || []).find(f => /alquiler|piso/i.test(String(f?.concept || '')));
+      if (rentFixed) {
+        const cycState = (state.fixedExpensesCycleState && state.fixedExpensesCycleState[cycleKey]) || {};
+        const paymentInfo = cycState[rentFixed.id] || cycState[String(rentFixed.id)];
+        if (paymentInfo && paymentInfo.paid) return 0;
+      }
+      const holds = (state.rentHoldCycleState && state.rentHoldCycleState[cycleKey]) || {};
+      const tatiana = Math.max(0, Number(holds.tatiana || 0));
+      const onel = Math.max(0, Number(holds.onel || 0));
+      return Number((tatiana + onel).toFixed(2));
     }
 
     // Calcula el total de gastos fijos pendientes de pago en el ciclo actual
@@ -569,7 +589,8 @@
         loansEur: calculateConsolidatedLoansNetEUR(),
         capitalMadre: getCapitalSolesMadre(),
         fx,
-        inTransitEur: Number(state.inTransitEur || 0)
+        inTransitEur: Number(state.inTransitEur || 0),
+        rentHoldEur: calculatePendingRentHoldEUR()
       });
     }
 
