@@ -566,13 +566,28 @@
         state.rentHoldCycleState = {};
       }
       const prev = state.rentHoldCycleState[cycleKey] || {};
-      const nextVal = Number(prev[personKey] || 0) > 0 ? 0 : Number(amount || 200);
+      const prevVal = Math.max(0, Number(prev[personKey] || 0));
+      const nextVal = prevVal > 0 ? 0 : Number(amount || 200);
+      const capitalDelta = prevVal - nextVal; // -200 al retener, +200 al liberar
       state.rentHoldCycleState[cycleKey] = {
         ...prev,
         [personKey]: nextVal,
       };
+      // Ajustar el baseline diario de hoy para que retener/liberar dinero de terceros no simule una pérdida o ganancia del día.
+      if (capitalDelta !== 0 && typeof __readDailyOpeningBaseline === 'function' && typeof __writeDailyOpeningBaseline === 'function' && typeof __getLocalDayAndYesterdayISO === 'function') {
+        const curBase = __readDailyOpeningBaseline();
+        const { todayStr } = __getLocalDayAndYesterdayISO(new Date());
+        if (curBase && curBase.date === todayStr && Number.isFinite(Number(curBase.capital))) {
+          __writeDailyOpeningBaseline({
+            ...curBase,
+            capital: Number((Number(curBase.capital) + capitalDelta).toFixed(2)),
+            updatedAt: new Date().toISOString()
+          });
+        }
+      }
       if (typeof renderFixedExpensesList === 'function') renderFixedExpensesList();
-      if (typeof renderAirtmAndBanks === 'function') renderAirtmAndBanks();
+      if (typeof renderAirtmModule === 'function') renderAirtmModule();
+      if (typeof renderCapitalEvolutionSparkline === 'function') renderCapitalEvolutionSparkline(calculateLiveCapitalTotal());
       try {
         await saveGlobalConfigToCloud();
         const label = personKey === 'tatiana' ? 'Tatiana' : 'Onel';

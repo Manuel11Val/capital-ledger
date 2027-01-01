@@ -304,9 +304,15 @@ Deno.serve(async (req: Request) => {
     const startDay = Math.min(28, Math.max(1, Math.trunc(finiteOr(main.cycleStartDay, 15))));
     const cycleKey = getCycleKeyForDate(todayStr, startDay);
     const rentFixed = (main.personalFixedExpenses || []).find((f: any) => /alquiler|piso/i.test(String(f?.concept || "")));
-    const rentPaid = !!(rentFixed && main.fixedExpensesCycleState?.[cycleKey]?.[String(rentFixed.id)]?.paid);
-    const rentHolds = !rentPaid ? (main.rentHoldCycleState?.[cycleKey] || {}) : {};
-    const rentHoldEur = Number((Math.max(0, Number(rentHolds.tatiana || 0)) + Math.max(0, Number(rentHolds.onel || 0))).toFixed(2));
+    let rentHoldEur = 0;
+    const rhAll = main.rentHoldCycleState && typeof main.rentHoldCycleState === "object" ? main.rentHoldCycleState : {};
+    for (const ck of Object.keys(rhAll)) {
+      const paid = !!(rentFixed && main.fixedExpensesCycleState?.[ck]?.[String(rentFixed.id)]?.paid);
+      if (paid) continue;
+      const holds = rhAll[ck] || {};
+      rentHoldEur += Math.max(0, Number(holds.tatiana || 0)) + Math.max(0, Number(holds.onel || 0));
+    }
+    rentHoldEur = Number(rentHoldEur.toFixed(2));
 
     const capitalTotal = Number((bancosEur + airtm + acciones + porCobrar + solesAdj + inTransitEur - rentHoldEur).toFixed(2));
     const liquidezEur = Number((bancosEur + airtm + inTransitEur - rentHoldEur).toFixed(2));

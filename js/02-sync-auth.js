@@ -551,20 +551,21 @@
     }
 
     // Retención temporal de adelantos del Alquiler (ej. Tatiana / Onel) mientras el gasto fijo del ciclo siga pendiente.
-    function calculatePendingRentHoldEUR(targetCycleKey = null) {
-      const startDay = Number(state.cycleStartDay || 15);
-      const cycleKey = targetCycleKey || (typeof getCycleKeyForDate === 'function' ? getCycleKeyForDate(new Date(), startDay) : '');
-      if (!cycleKey) return 0;
+    function calculatePendingRentHoldEUR() {
+      const rh = state.rentHoldCycleState;
+      if (!rh || typeof rh !== 'object') return 0;
       const rentFixed = (state.personalFixedExpenses || []).find(f => /alquiler|piso/i.test(String(f?.concept || '')));
-      if (rentFixed) {
-        const cycState = (state.fixedExpensesCycleState && state.fixedExpensesCycleState[cycleKey]) || {};
-        const paymentInfo = cycState[rentFixed.id] || cycState[String(rentFixed.id)];
-        if (paymentInfo && paymentInfo.paid) return 0;
+      let total = 0;
+      for (const cycleKey of Object.keys(rh)) {
+        if (rentFixed) {
+          const cycState = (state.fixedExpensesCycleState && state.fixedExpensesCycleState[cycleKey]) || {};
+          const paymentInfo = cycState[rentFixed.id] || cycState[String(rentFixed.id)];
+          if (paymentInfo && paymentInfo.paid) continue;
+        }
+        const holds = rh[cycleKey] || {};
+        total += Math.max(0, Number(holds.tatiana || 0)) + Math.max(0, Number(holds.onel || 0));
       }
-      const holds = (state.rentHoldCycleState && state.rentHoldCycleState[cycleKey]) || {};
-      const tatiana = Math.max(0, Number(holds.tatiana || 0));
-      const onel = Math.max(0, Number(holds.onel || 0));
-      return Number((tatiana + onel).toFixed(2));
+      return Number(total.toFixed(2));
     }
 
     // Calcula el total de gastos fijos pendientes de pago en el ciclo actual
