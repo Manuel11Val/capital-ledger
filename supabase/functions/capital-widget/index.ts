@@ -312,29 +312,39 @@ Deno.serve(async (req: Request) => {
     let sharedFixedNetEur = 0;
     let hasConfiguredRentSplit = false;
     for (const f of fixedList) {
-      const flow = f?.split?.enabled ? String(f.split.flow || "") : "";
-      if (flow !== "before_pay" && flow !== "after_pay") continue;
+      if (!f?.split?.enabled) continue;
       if (/alquiler|piso/i.test(String(f.concept || ""))) hasConfiguredRentSplit = true;
-      const otherShare = Math.max(0, Number(f.split.otherShare || (Number(f.split.totalAmount || 0) - Number(f.split.myShare ?? f.amount ?? 0))) || 0);
-      const rawPeople = String(f.split.people || "").split(/[,;]+/).map((s: string) => s.trim()).filter(Boolean);
-      if (otherShare < 0.01 || rawPeople.length === 0) continue;
-      const totalCents = Math.round(otherShare * 100);
-      const baseCents = Math.floor(totalCents / rawPeople.length);
-      let rem = totalCents - baseCents * rawPeople.length;
-      const shares = rawPeople.map((name: string) => {
-        const cents = baseCents + (rem > 0 ? 1 : 0);
-        if (rem > 0) rem--;
-        return { key: normPerson(name), amount: Number((cents / 100).toFixed(2)) };
-      });
+      let shares: Array<{ key: string; amount: number }> = [];
+      if (Array.isArray(f.split.participants) && f.split.participants.length > 0) {
+        shares = f.split.participants
+          .map((p: any) => ({ key: normPerson(String(p?.name || "")), amount: Number(Math.max(0, Number(p?.amount || 0)).toFixed(2)) }))
+          .filter((p: any) => p.key && p.amount >= 0.01);
+      } else {
+        const otherShare = Math.max(0, Number(f.split.otherShare || (Number(f.split.totalAmount || 0) - Number(f.split.myShare ?? f.amount ?? 0))) || 0);
+        const rawPeople = String(f.split.people || "").split(/[,;]+/).map((s: string) => s.trim()).filter(Boolean);
+        if (otherShare >= 0.01 && rawPeople.length > 0) {
+          const totalCents = Math.round(otherShare * 100);
+          const baseCents = Math.floor(totalCents / rawPeople.length);
+          let rem = totalCents - baseCents * rawPeople.length;
+          shares = rawPeople.map((name: string) => {
+            const cents = baseCents + (rem > 0 ? 1 : 0);
+            if (rem > 0) rem--;
+            return { key: normPerson(name), amount: Number((cents / 100).toFixed(2)) };
+          });
+        }
+      }
+      if (shares.length === 0) continue;
       for (const ck of allCycleKeys) {
         const payInfo = fixedStateAll[ck]?.[f.id] || fixedStateAll[ck]?.[String(f.id)];
         const isPaid = !!(payInfo && payInfo.paid);
         const fShared = sharedStateAll[ck]?.[f.id] || sharedStateAll[ck]?.[String(f.id)] || {};
-        if (flow === "before_pay" && !isPaid) {
+        if (!isPaid) {
           for (const p of shares) {
             if (fShared[p.key]?.paid) sharedFixedNetEur -= Math.max(0, Number(fShared[p.key].amount ?? p.amount) || 0);
           }
-        } else if (flow === "after_pay" && isPaid) {
+        } else {
+          const paidAtStr = String(payInfo?.paidAt || "");
+          if (paidAtStr && paidAtStr < "2027-01-01" && Object.keys(fShared).length === 0) continue;
           for (const p of shares) {
             if (!fShared[p.key]?.paid) sharedFixedNetEur += Math.max(0, Number(p.amount) || 0);
           }

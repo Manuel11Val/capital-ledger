@@ -1353,9 +1353,7 @@ async function autoDetectRentAdvancesInMemory(
       .toLowerCase()
       .replace(/\s+/g, " ");
 
-  const configuredShared = fixedList.filter((f: any) =>
-    f?.split?.enabled && (f.split.flow === "before_pay" || f.split.flow === "after_pay")
-  );
+  const configuredShared = fixedList.filter((f: any) => f?.split?.enabled);
   const hasConfiguredRent = configuredShared.some((f: any) => /alquiler|piso/i.test(String(f?.concept || "")));
 
   for (const tx of creditTxs) {
@@ -1369,30 +1367,37 @@ async function autoDetectRentAdvancesInMemory(
     const txDate = String(tx.booking_date || tx.value_date || new Date().toISOString().slice(0, 10)).slice(0, 10);
     const cycleKey = getCycleKeyForDateStr(txDate, startDay);
 
-    // 1) Gastos fijos compartidos configurables (before_pay / after_pay)
+    // 1) Gastos fijos compartidos configurables (regla unificada 2x2)
     for (const f of configuredShared) {
-      const flow = String(f.split.flow);
-      const otherShare = Math.max(0, Number(f.split.otherShare || (Number(f.split.totalAmount || 0) - Number(f.split.myShare ?? f.amount ?? 0))) || 0);
-      const rawPeople = String(f.split.people || "").split(/[,;]+/).map((s: string) => s.trim()).filter(Boolean);
-      if (otherShare < 0.01 || rawPeople.length === 0) continue;
-
-      const totalCents = Math.round(otherShare * 100);
-      const baseCents = Math.floor(totalCents / rawPeople.length);
-      let rem = totalCents - baseCents * rawPeople.length;
-      const shares = rawPeople.map((name: string) => {
-        const cents = baseCents + (rem > 0 ? 1 : 0);
-        if (rem > 0) rem--;
-        return { name, key: normPerson(name), amount: Number((cents / 100).toFixed(2)) };
-      });
-
-      const isPaid = !!mainVal.fixedExpensesCycleState?.[cycleKey]?.[String(f.id)]?.paid;
-      if (flow === "before_pay" && isPaid) continue;
-      if (flow === "after_pay" && !isPaid) continue;
+      let shares: Array<{ name: string; key: string; amount: number }> = [];
+      if (Array.isArray(f.split.participants) && f.split.participants.length > 0) {
+        shares = f.split.participants
+          .map((p: any) => {
+            const name = String(p?.name || "").trim();
+            const amount = Math.max(0, Number(p?.amount || 0));
+            return { name, key: normPerson(name), amount: Number(amount.toFixed(2)) };
+          })
+          .filter((p: any) => p.name && p.key && p.amount >= 0.01);
+      } else {
+        const otherShare = Math.max(0, Number(f.split.otherShare || (Number(f.split.totalAmount || 0) - Number(f.split.myShare ?? f.amount ?? 0))) || 0);
+        const rawPeople = String(f.split.people || "").split(/[,;]+/).map((s: string) => s.trim()).filter(Boolean);
+        if (otherShare >= 0.01 && rawPeople.length > 0) {
+          const totalCents = Math.round(otherShare * 100);
+          const baseCents = Math.floor(totalCents / rawPeople.length);
+          let rem = totalCents - baseCents * rawPeople.length;
+          shares = rawPeople.map((name: string) => {
+            const cents = baseCents + (rem > 0 ? 1 : 0);
+            if (rem > 0) rem--;
+            return { name, key: normPerson(name), amount: Number((cents / 100).toFixed(2)) };
+          });
+        }
+      }
+      if (shares.length === 0) continue;
 
       for (const p of shares) {
         if (!p.key || p.key.length < 3 || !combined.includes(p.key)) continue;
         const minAmt = Math.max(0.5, p.amount - (p.amount >= 50 ? 5 : 0.5));
-        const maxAmt = flow === "after_pay" && p.amount < 50 ? p.amount + 15 : Infinity;
+        const maxAmt = p.amount < 50 ? p.amount + 15 : Infinity;
         if (txAmt < minAmt || txAmt > maxAmt) continue;
 
         if (!mainVal.sharedFixedCycleState || typeof mainVal.sharedFixedCycleState !== "object") {

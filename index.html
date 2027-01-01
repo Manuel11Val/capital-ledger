@@ -112,12 +112,12 @@
   <script>
     document.documentElement.classList.add('auth-gate-pending');
   </script>
-  <script src="js/01-core.js?v=20270101c" defer></script>
-  <script src="js/02-sync-auth.js?v=20270101c" defer></script>
+  <script src="js/01-core.js?v=20270101d" defer></script>
+  <script src="js/02-sync-auth.js?v=20270101d" defer></script>
   <script src="js/03-airtm.js?v=20261230f" defer></script>
-  <script src="js/04-personal.js?v=20270101c" defer></script>
+  <script src="js/04-personal.js?v=20270101d" defer></script>
   <script src="js/05-loans.js?v=20261230f" defer></script>
-  <script src="js/06-modals-ui.js?v=20270101c" defer></script>
+  <script src="js/06-modals-ui.js?v=20270101d" defer></script>
   <script src="js/07-enhancements.js?v=20261231l" defer></script>
   <script src="js/08-integrations.js?v=20261231c" defer></script>
 </head>
@@ -1642,34 +1642,27 @@ Historial
             <input type="checkbox" id="fixed-expense-split-enabled" name="splitEnabled" onchange="toggleFixedSplitPanel()" class="w-4 h-4 rounded text-apple-blue focus:ring-apple-blue">
           </label>
 
-          <div id="fixed-expense-split-panel" class="hidden space-y-2 pt-1.5 border-t border-apple-gray-200/60 dark:border-apple-gray-700/60">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="setFixedSplitParts(2)" class="expense-split-chip ios-tap">÷ 2 (50%)</button>
-              <button type="button" onclick="setFixedSplitParts(3)" class="expense-split-chip ios-tap">÷ 3 (1/3)</button>
-              <button type="button" onclick="setFixedSplitParts(4)" class="expense-split-chip ios-tap">÷ 4 (25%)</button>
+          <div id="fixed-expense-split-panel" class="hidden space-y-2.5 pt-2 border-t border-apple-gray-200/60 dark:border-apple-gray-700/60">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="fixed-expense-split-equal" checked onchange="updateFixedSplitPreview('equal')" class="w-3.5 h-3.5 rounded text-apple-blue focus:ring-apple-blue">
+                <span class="text-[11px] font-semibold text-apple-gray-700 dark:text-apple-gray-200">Partes iguales</span>
+              </label>
+              <span class="text-[11px] font-bold text-apple-gray-500 dark:text-apple-gray-400">
+                Tu parte: <span id="fixed-expense-my-share-display" class="font-mono text-apple-gray-900 dark:text-white">0,00 €</span>
+              </span>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div class="min-w-0">
-                <label for="fixed-expense-split-parts" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Personas</label>
-                <input type="number" min="2" max="20" step="1" id="fixed-expense-split-parts" name="splitParts" value="3" oninput="updateFixedSplitPreview('parts')" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl text-xs font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70" inputmode="numeric">
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400">Personas que comparten contigo</span>
+                <button type="button" onclick="addFixedSplitParticipantRow()" class="ios-tap px-2 py-1 rounded-lg text-[10px] font-bold bg-apple-blue/12 text-apple-blue hover:bg-apple-blue/20 transition">
+                  + Añadir persona
+                </button>
               </div>
-              <div class="min-w-0">
-                <label for="fixed-expense-my-share" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Tu parte (€)</label>
-                <input type="number" min="0.01" step="0.01" id="fixed-expense-my-share" name="splitMyShare" oninput="updateFixedSplitPreview('custom')" placeholder="6.66" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl text-xs font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70" inputmode="decimal">
-              </div>
+              <div id="fixed-expense-participants-list" class="space-y-1.5"></div>
             </div>
-            <div>
-              <label for="fixed-expense-split-people" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">¿Con quién lo compartes? (separa por coma)</label>
-              <input type="text" id="fixed-expense-split-people" name="splitPeople" list="split-person-datalist" placeholder="Ej: Tatiana, Onel" autocomplete="off" oninput="updateFixedSplitPreview('people')" class="w-full px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70">
-            </div>
-            <div>
-              <label for="fixed-expense-split-flow" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Modalidad de cobro (chips automáticos)</label>
-              <select id="fixed-expense-split-flow" name="splitFlow" onchange="updateFixedSplitPreview('flow')" class="w-full px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70">
-                <option value="after_pay">Pago primero y luego me pagan (ej. Apple Music)</option>
-                <option value="before_pay">Me pagan antes de pagar (ej. Alquiler)</option>
-                <option value="loans">Crear préstamos al pagar (clásico)</option>
-              </select>
-            </div>
+
             <p id="fixed-expense-split-summary" class="text-[10px] font-semibold text-apple-blue leading-snug"></p>
           </div>
         </div>

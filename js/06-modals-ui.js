@@ -420,7 +420,9 @@
             acciones: state.acciones || 0,
             loansEur: calculateConsolidatedLoansNetEUR(),
             capitalMadre: getCapitalSolesMadre(),
-            fx
+            fx,
+            inTransitEur: Number(state.inTransitEur || 0),
+            sharedFixedNetEur: typeof calculateSharedFixedNetEUR === 'function' ? calculateSharedFixedNetEUR() : 0
           });
 
           const currentCap = calculateLiveCapitalTotal();
@@ -1758,6 +1760,45 @@
       });
     }
 
+    function addFixedSplitParticipantRow(name = '', amount = '', skipUpdate = false) {
+      const list = document.getElementById('fixed-expense-participants-list');
+      if (!list) return;
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-1.5';
+      row.dataset.splitParticipantRow = '1';
+      row.innerHTML = `
+        <input type="text" data-sp-name list="split-person-datalist" value="${escapeHTML(name)}" placeholder="Nombre (ej. Tatiana)" autocomplete="off" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-gray-900 dark:text-white">
+        <input type="number" data-sp-amount step="0.01" min="0.01" value="${amount !== '' && Number.isFinite(Number(amount)) ? Number(amount).toFixed(2) : ''}" placeholder="0.00" inputmode="decimal" class="w-24 shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-extrabold font-mono text-right bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-gray-900 dark:text-white">
+        <button type="button" data-sp-remove class="ios-tap p-1.5 rounded-lg text-apple-gray-400 hover:text-apple-red hover:bg-apple-red/10 transition shrink-0" title="Quitar persona" aria-label="Quitar persona">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      `;
+      row.querySelector('[data-sp-name]')?.addEventListener('input', () => updateFixedSplitPreview('people'));
+      row.querySelector('[data-sp-amount]')?.addEventListener('input', () => updateFixedSplitPreview('custom'));
+      row.querySelector('[data-sp-remove]')?.addEventListener('click', () => {
+        row.remove();
+        updateFixedSplitPreview('remove');
+      });
+      list.appendChild(row);
+      if (typeof refreshIcons === 'function') refreshIcons(row);
+      if (!skipUpdate) {
+        updateFixedSplitPreview('add');
+        if (!name) row.querySelector('[data-sp-name]')?.focus();
+      }
+    }
+
+    function readFixedSplitParticipantsFromUI() {
+      const list = document.getElementById('fixed-expense-participants-list');
+      if (!list) return [];
+      return Array.from(list.querySelectorAll('[data-split-participant-row]')).map(row => ({
+        row,
+        nameInput: row.querySelector('[data-sp-name]'),
+        amountInput: row.querySelector('[data-sp-amount]'),
+        name: String(row.querySelector('[data-sp-name]')?.value || '').trim(),
+        amount: Math.max(0, Number(row.querySelector('[data-sp-amount]')?.value || 0))
+      }));
+    }
+
     function toggleFixedSplitPanel() {
       const enabled = !!document.getElementById('fixed-expense-split-enabled')?.checked;
       const panel = document.getElementById('fixed-expense-split-panel');
@@ -1768,47 +1809,70 @@
           const people = Array.from(new Set((state.loans || []).map(l => String(l.person || '').trim()).filter(Boolean))).sort();
           dl.innerHTML = people.map(p => `<option value="${escapeHTML(p)}"></option>`).join('');
         }
-        updateFixedSplitPreview('parts');
+        const list = document.getElementById('fixed-expense-participants-list');
+        if (list && list.childElementCount === 0) {
+          addFixedSplitParticipantRow('', '', true);
+        }
+        updateFixedSplitPreview('toggle');
       }
     }
 
-    function setFixedSplitParts(parts) {
-      const partsEl = document.getElementById('fixed-expense-split-parts');
-      if (partsEl) partsEl.value = String(Math.max(2, Number(parts) || 2));
-      updateFixedSplitPreview('parts');
-    }
-
-    function updateFixedSplitPreview(source = 'parts') {
+    function updateFixedSplitPreview(source = 'total') {
       const enabled = !!document.getElementById('fixed-expense-split-enabled')?.checked;
       const summary = document.getElementById('fixed-expense-split-summary');
+      const myShareDisp = document.getElementById('fixed-expense-my-share-display');
       if (!enabled) {
         if (summary) summary.textContent = '';
         return;
       }
       const total = Math.max(0, Number(document.getElementById('fixed-expense-amount')?.value || 0));
-      const parts = Math.max(2, Math.min(20, Math.round(Number(document.getElementById('fixed-expense-split-parts')?.value || 2))));
-      const myShareInput = document.getElementById('fixed-expense-my-share');
-      let myShare = Number(myShareInput?.value || 0);
+      const isEqual = !!document.getElementById('fixed-expense-split-equal')?.checked;
+      const rows = readFixedSplitParticipantsFromUI();
+      const totalParts = 1 + rows.length;
 
-      if (source === 'parts' || source === 'total' || !(myShare > 0) || myShare >= total) {
-        myShare = total > 0 ? Math.round((total / parts) * 100) / 100 : 0;
-        if (myShareInput && total > 0) myShareInput.value = myShare.toFixed(2);
+      let otherShare = 0;
+      if (isEqual && rows.length > 0 && total > 0) {
+        const totalCents = Math.round(total * 100);
+        const baseCents = Math.floor(totalCents / totalParts);
+        let rem = totalCents - baseCents * totalParts;
+        // La primera parte base es para ti; el resto de centavos se reparte a los participantes
+        rows.forEach((r) => {
+          const cents = baseCents + (rem > 0 ? 1 : 0);
+          if (rem > 0) rem--;
+          const amt = Number((cents / 100).toFixed(2));
+          r.amount = amt;
+          if (r.amountInput) {
+            r.amountInput.value = amt.toFixed(2);
+            r.amountInput.readOnly = true;
+            r.amountInput.classList.add('opacity-70');
+          }
+          otherShare += amt;
+        });
       } else {
-        myShare = Math.min(total, Math.max(0.01, Math.round(myShare * 100) / 100));
+        rows.forEach((r) => {
+          if (r.amountInput) {
+            r.amountInput.readOnly = false;
+            r.amountInput.classList.remove('opacity-70');
+          }
+          otherShare += Math.max(0, Number(r.amount || 0));
+        });
       }
 
-      const otherShare = Math.max(0, Math.round((total - myShare) * 100) / 100);
-      const peopleList = parseSplitPeopleList(document.getElementById('fixed-expense-split-people')?.value || '');
+      otherShare = Math.round(otherShare * 100) / 100;
+      const myShare = Math.max(0, Math.round((total - otherShare) * 100) / 100);
+      if (myShareDisp) myShareDisp.textContent = formatEUR(myShare);
+
       if (summary) {
         if (!(total > 0)) {
-          summary.textContent = 'Introduce el monto total para calcular tu parte.';
-        } else if (peopleList.length > 0) {
-          const shares = computePerPersonShares(otherShare, peopleList);
-          const breakdown = shares.map(s => `${s.name}: ${formatEUR(s.amount)}`).join(' · ');
-          summary.textContent = `Tu gasto: ${formatEUR(myShare)} · A cobrar (${formatEUR(otherShare)}): ${breakdown}`;
+          summary.textContent = 'Introduce el monto total para calcular las cuotas.';
+        } else if (rows.length === 0) {
+          summary.textContent = 'Añade al menos una persona con "+ Añadir persona".';
+        } else if (otherShare > total + 0.005) {
+          summary.textContent = `⚠️ La suma de las personas (${formatEUR(otherShare)}) supera el total (${formatEUR(total)}).`;
         } else {
-          const perOther = parts > 1 ? Math.round((otherShare / (parts - 1)) * 100) / 100 : otherShare;
-          summary.textContent = `Tu gasto: ${formatEUR(myShare)} · Otros (${parts - 1} pers.): ${formatEUR(otherShare)} (~${formatEUR(perOther)} c/u)`;
+          const named = rows.filter(r => r.name);
+          const breakdown = named.map(r => `${r.name}: ${formatEUR(r.amount)}`).join(' · ');
+          summary.textContent = `Tu parte: ${formatEUR(myShare)}${breakdown ? ` · ${breakdown}` : ''}`;
         }
       }
     }
@@ -1835,17 +1899,26 @@
       form.elements.namedItem('chargeDay').value = String(f.chargeDay || 1);
       form.elements.namedItem('bank').value = f.bank || 'N26';
       const splitToggle = document.getElementById('fixed-expense-split-enabled');
-      const splitPartsEl = document.getElementById('fixed-expense-split-parts');
-      const splitMyShareEl = document.getElementById('fixed-expense-my-share');
-      const splitPeopleEl = document.getElementById('fixed-expense-split-people');
-      const splitFlowEl = document.getElementById('fixed-expense-split-flow');
+      const splitEqualEl = document.getElementById('fixed-expense-split-equal');
+      const participantsListEl = document.getElementById('fixed-expense-participants-list');
+      if (participantsListEl) participantsListEl.innerHTML = '';
       if (splitToggle) splitToggle.checked = hasSplit;
-      if (splitPartsEl) splitPartsEl.value = String(hasSplit ? (f.split.parts || 3) : 3);
-      if (splitMyShareEl) splitMyShareEl.value = hasSplit ? Number(f.split.myShare ?? f.amount ?? 0).toFixed(2) : '';
-      if (splitPeopleEl) splitPeopleEl.value = hasSplit ? String(f.split.people || '') : '';
-      if (splitFlowEl) splitFlowEl.value = hasSplit && f.split.flow ? String(f.split.flow) : (/alquiler|piso/i.test(String(f.concept || '')) ? 'before_pay' : 'after_pay');
+      if (hasSplit) {
+        const existingParticipants = typeof getSharedFixedParticipants === 'function' ? getSharedFixedParticipants(f) : [];
+        const isEqual = f.split.equal !== undefined
+          ? !!f.split.equal
+          : (existingParticipants.length > 0 && Math.abs(Number(f.split.myShare ?? f.amount ?? 0) - Number(existingParticipants[0].amount || 0)) <= 0.05);
+        if (splitEqualEl) splitEqualEl.checked = isEqual;
+        if (existingParticipants.length > 0) {
+          existingParticipants.forEach(p => addFixedSplitParticipantRow(p.name, p.amount, true));
+        } else {
+          addFixedSplitParticipantRow('', '', true);
+        }
+      } else if (splitEqualEl) {
+        splitEqualEl.checked = true;
+      }
       toggleFixedSplitPanel();
-      if (hasSplit) updateFixedSplitPreview('custom');
+      if (hasSplit) updateFixedSplitPreview('edit');
       const freqSel = document.getElementById('fixed-expense-frequency');
       if (freqSel) freqSel.value = f.frequency === 'bimonthly' ? 'bimonthly' : 'monthly';
       const anchorInput = document.getElementById('fixed-expense-anchor-cycle');
@@ -1892,8 +1965,10 @@
       if (splitPanel) splitPanel.classList.add('hidden');
       const splitSummary = document.getElementById('fixed-expense-split-summary');
       if (splitSummary) splitSummary.textContent = '';
-      const splitFlowEl = document.getElementById('fixed-expense-split-flow');
-      if (splitFlowEl) splitFlowEl.value = 'after_pay';
+      const splitEqualEl = document.getElementById('fixed-expense-split-equal');
+      if (splitEqualEl) splitEqualEl.checked = true;
+      const participantsListEl = document.getElementById('fixed-expense-participants-list');
+      if (participantsListEl) participantsListEl.innerHTML = '';
       const freqSel = document.getElementById('fixed-expense-frequency');
       if (freqSel) freqSel.value = 'monthly';
       toggleFixedAnchorVisibility();
@@ -1921,25 +1996,33 @@
       let effectiveAmount = Math.round(totalAmount * 100) / 100;
       let splitConfig = null;
       if (splitEnabled) {
-        const parts = Math.max(2, Math.min(20, Math.round(Number(document.getElementById('fixed-expense-split-parts')?.value || 2))));
-        const rawMyShare = Number(document.getElementById('fixed-expense-my-share')?.value || 0);
-        const myShare = (Number.isFinite(rawMyShare) && rawMyShare > 0 && rawMyShare < totalAmount)
-          ? Math.round(rawMyShare * 100) / 100
-          : Math.round((totalAmount / parts) * 100) / 100;
-        const otherShare = Math.max(0, Math.round((totalAmount - myShare) * 100) / 100);
-        const people = String(document.getElementById('fixed-expense-split-people')?.value || '').trim();
-        const flowRaw = String(document.getElementById('fixed-expense-split-flow')?.value || 'after_pay');
-        const flow = ['before_pay', 'after_pay', 'loans'].includes(flowRaw) ? flowRaw : 'after_pay';
+        updateFixedSplitPreview('save');
+        const isEqual = !!document.getElementById('fixed-expense-split-equal')?.checked;
+        const rows = readFixedSplitParticipantsFromUI();
+        const participants = rows
+          .filter(r => r.name && r.amount >= 0.01)
+          .map(r => ({ name: r.name, amount: Math.round(r.amount * 100) / 100 }));
+        const otherShare = Math.round(participants.reduce((s, p) => s + p.amount, 0) * 100) / 100;
+        if (participants.length === 0) {
+          showToast('Añade al menos una persona', 'Escribe el nombre y monto de quienes comparten este gasto.', false);
+          return;
+        }
+        if (otherShare >= totalAmount) {
+          showToast('Revisa los montos', 'La suma de las demás personas debe ser menor al monto total.', false);
+          return;
+        }
+        const myShare = Math.round((totalAmount - otherShare) * 100) / 100;
         if (otherShare >= 0.01) {
           effectiveAmount = myShare;
           splitConfig = {
             enabled: true,
+            equal: isEqual,
             totalAmount: Math.round(totalAmount * 100) / 100,
-            parts,
+            parts: 1 + participants.length,
             myShare,
             otherShare,
-            people,
-            flow
+            people: participants.map(p => p.name).join(', '),
+            participants
           };
         }
       }

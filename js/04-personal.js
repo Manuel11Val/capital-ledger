@@ -68,7 +68,7 @@
 
     function __hashFixedFast() {
       const fixed = Array.isArray(state.personalFixedExpenses) ? state.personalFixedExpenses : [];
-      const fPart = fixed.map(f => `${f?.id}:${f?.amount}:${f?.concept}:${f?.bank}:${f?.chargeDay}:${f?.category || ''}:${f?.subcategory || ''}:${f?.split?.totalAmount || ''}:${f?.split?.parts || ''}:${f?.split?.people || ''}:${f?.split?.flow || ''}`).join(';');
+      const fPart = fixed.map(f => `${f?.id}:${f?.amount}:${f?.concept}:${f?.bank}:${f?.chargeDay}:${f?.category || ''}:${f?.subcategory || ''}:${f?.split?.totalAmount || ''}:${f?.split?.parts || ''}:${f?.split?.people || ''}:${Array.isArray(f?.split?.participants) ? f.split.participants.map(p => `${p.name}=${p.amount}`).join(',') : ''}`).join(';');
       let sPart = '';
       const cs = state.fixedExpensesCycleState;
       if (cs && typeof cs === 'object') {
@@ -511,29 +511,29 @@
           ? `Pagado (${escapeHTML(paymentInfo.bank || f.bank)})${paymentInfo?.paidOriginalAmount > cycleAmount ? ` · Total ${formatEUR(paymentInfo.paidOriginalAmount)}` : ''}${recurringDetailsChanged ? ` · Próximo: ${escapeHTML(f.concept)} · ${formatEUR(f.amount)}` : ''}`
           : (isOffCycle ? `No toca este ciclo · Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}` : `Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}${freqTag}${splitTag}`);
 
-        const splitFlow = (f.split && f.split.enabled) ? String(f.split.flow || '') : '';
         const participants = typeof getSharedFixedParticipants === 'function' ? getSharedFixedParticipants(f) : [];
         const fShared = (state.sharedFixedCycleState?.[activeKey]?.[f.id] || state.sharedFixedCycleState?.[activeKey]?.[String(f.id)]) || {};
         let rentHoldChipsHtml = '';
 
-        if ((splitFlow === 'before_pay' && !isPaid && !isOffCycle && participants.length > 0) || (splitFlow === 'after_pay' && isPaid && participants.length > 0)) {
-          const isBefore = splitFlow === 'before_pay';
+        if (!isOffCycle && f.split && f.split.enabled && participants.length > 0) {
           const chipButtons = participants.map(p => {
             const entry = fShared[p.key];
             const isSettled = !!(entry && entry.paid);
-            const activeCls = isBefore
+            const activeCls = !isPaid
               ? (isSettled
                   ? 'bg-apple-orange/15 text-apple-orange border-apple-orange/40'
                   : 'bg-apple-gray-100/80 dark:bg-apple-gray-800 text-apple-gray-500 border-apple-gray-200/60 dark:border-apple-gray-700/60 hover:border-apple-orange/40')
               : (isSettled
                   ? 'bg-apple-green/15 text-apple-green border-apple-green/40 line-through'
                   : 'bg-apple-blue/12 text-apple-blue border-apple-blue/40 hover:bg-apple-blue/20');
-            const titleText = isBefore
-              ? `Descontar ${formatEUR(p.amount)} de ${p.name} del Capital Total hasta pagar ${f.concept}`
+            const titleText = !isPaid
+              ? (isSettled
+                  ? `${p.name} ya te adelantó ${formatEUR(p.amount)} (se descuenta del Capital Total hasta que pagues ${f.concept}).`
+                  : `Pulsa si ${p.name} ya te adelantó ${formatEUR(p.amount)} antes de pagar ${f.concept}.`)
               : (isSettled
                   ? `${p.name} ya pagó su parte (${formatEUR(p.amount)}). Pulsa para revertir.`
                   : `${p.name} aún debe ${formatEUR(p.amount)} (se suma al Capital Total). Pulsa cuando te pague.`);
-            return `<button type="button" data-shared-fixed-id="${escapeHTML(f.id)}" data-shared-person-key="${escapeHTML(p.key)}" data-shared-person-name="${escapeHTML(p.name)}" data-shared-amount="${p.amount}" data-shared-flow="${escapeHTML(splitFlow)}" data-shared-cycle="${escapeHTML(activeKey)}" class="ios-tap px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${activeCls}" title="${escapeHTML(titleText)}">${isSettled ? '✓ ' : (isBefore ? '' : '⏳ ')}${escapeHTML(p.name)} · ${formatEUR(p.amount)}</button>`;
+            return `<button type="button" data-shared-fixed-id="${escapeHTML(f.id)}" data-shared-person-key="${escapeHTML(p.key)}" data-shared-person-name="${escapeHTML(p.name)}" data-shared-amount="${p.amount}" data-shared-is-paid="${isPaid ? '1' : '0'}" data-shared-cycle="${escapeHTML(activeKey)}" class="ios-tap px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${activeCls}" title="${escapeHTML(titleText)}">${isSettled ? '✓ ' : (isPaid ? '⏳ ' : '')}${escapeHTML(p.name)} · ${formatEUR(p.amount)}</button>`;
           }).join('');
           rentHoldChipsHtml = `<div class="flex flex-wrap items-center gap-1.5 mt-1.5" role="group" aria-label="Participantes de ${escapeHTML(f.concept)}">${chipButtons}</div>`;
         } else {
@@ -602,9 +602,9 @@
             const pKey = btn.getAttribute('data-shared-person-key');
             const pName = btn.getAttribute('data-shared-person-name') || pKey;
             const amt = Number(btn.getAttribute('data-shared-amount') || 0);
-            const flow = btn.getAttribute('data-shared-flow') || 'after_pay';
+            const parentPaid = btn.getAttribute('data-shared-is-paid') === '1';
             const cycKey = btn.getAttribute('data-shared-cycle') || activeKey;
-            toggleSharedFixedParticipant(cycKey, fid, pKey, amt, flow, pName);
+            toggleSharedFixedParticipant(cycKey, fid, pKey, amt, parentPaid ? 'after_pay' : 'before_pay', pName);
           });
         });
         frag.appendChild(card);
@@ -800,7 +800,8 @@
       const amtLabelEl = document.getElementById('pay-fixed-amount');
       const amtInput = document.getElementById('pay-fixed-amount-input');
       const dateInput = document.getElementById('pay-fixed-date');
-      const hasSplit = !!(f.split && f.split.enabled && Number(f.split.totalAmount || 0) > Number(f.amount || 0));
+      const hasSharedChips = !!(f.split && f.split.enabled && typeof getSharedFixedParticipants === 'function' && getSharedFixedParticipants(f).length > 0);
+      const hasSplit = !hasSharedChips && !!(f.split && f.split.enabled && Number(f.split.totalAmount || 0) > Number(f.amount || 0));
       const initialTotal = hasSplit ? Number(f.split.totalAmount) : Number(f.amount || 0);
       if (idEl) idEl.value = f.id;
       if (conceptEl) conceptEl.innerText = f.concept;
@@ -823,6 +824,8 @@
       }
 
       const splitToggle = document.getElementById('pay-fixed-split-toggle');
+      const splitBox = splitToggle ? splitToggle.closest('.rounded-2xl') : null;
+      if (splitBox) splitBox.classList.toggle('hidden', hasSharedChips);
       const myShareIn = document.getElementById('pay-fixed-my-share');
       const otherShareIn = document.getElementById('pay-fixed-other-share');
       const peopleIn = document.getElementById('pay-fixed-split-people');
@@ -920,7 +923,7 @@
 
       try {
         const createdLoanIds = [];
-        const usesChipFlow = !!(f?.split?.enabled && (f.split.flow === 'before_pay' || f.split.flow === 'after_pay'));
+        const usesChipFlow = !!(f?.split?.enabled && typeof getSharedFixedParticipants === 'function' && getSharedFixedParticipants(f).length > 0);
         if (otherShare >= 0.01 && !paidByOther && !usesChipFlow && peopleList.length > 0 && typeof computePerPersonShares === 'function') {
           const shares = computePerPersonShares(otherShare, peopleList);
           const baseTs = Date.now();

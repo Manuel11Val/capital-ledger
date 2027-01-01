@@ -564,6 +564,15 @@
 
     function getSharedFixedParticipants(f) {
       if (!f || !f.split || !f.split.enabled) return [];
+      if (Array.isArray(f.split.participants) && f.split.participants.length > 0) {
+        return f.split.participants
+          .map(p => {
+            const name = String(p?.name || '').trim();
+            const amount = Math.max(0, Number(p?.amount || 0));
+            return { name, key: normalizeSharedPersonKey(name), amount: Number(amount.toFixed(2)) };
+          })
+          .filter(p => p.name && p.key && p.amount >= 0.01);
+      }
       const otherShare = Math.max(0, Number(f.split.otherShare || (Number(f.split.totalAmount || 0) - Number(f.split.myShare ?? f.amount ?? 0))) || 0);
       if (otherShare < 0.01) return [];
       const rawPeople = String(f.split.people || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
@@ -582,9 +591,10 @@
       });
     }
 
-    // Ajuste neto de gastos fijos compartidos con chips:
-    // - flow === 'before_pay' (me pagan antes, ej. Alquiler): mientras el fijo esté pendiente, cada persona marcada como pagada RESTA su cuota del Capital Total.
-    // - flow === 'after_pay' (pago antes y luego me pagan, ej. Apple Music): cuando el fijo está pagado (sin préstamos duplicados), cada persona pendiente SUMA su cuota al Capital Total.
+    // Regla unificada 2x2 para TODOS los gastos fijos compartidos (Alquiler, Apple Music, etc.):
+    // - Fijo PENDIENTE (!paid) + persona marcada (ya me adelantó) => RESTA su cuota del Capital Total.
+    // - Fijo PAGADO (paid, sin préstamos duplicados) + persona SIN marcar (aún me debe) => SUMA su cuota al Capital Total.
+    // - Ambos marcados o ambos sin marcar => 0 €.
     function calculateSharedFixedNetEUR() {
       let net = 0;
       const fixedList = Array.isArray(state.personalFixedExpenses) ? state.personalFixedExpenses : [];
@@ -599,8 +609,7 @@
       let hasConfiguredRentSplit = false;
 
       for (const f of fixedList) {
-        const flow = f?.split?.enabled ? String(f.split.flow || '') : '';
-        if (flow !== 'before_pay' && flow !== 'after_pay') continue;
+        if (!f?.split?.enabled) continue;
         if (/alquiler|piso/i.test(String(f.concept || ''))) hasConfiguredRentSplit = true;
         const participants = getSharedFixedParticipants(f);
         if (!participants.length) continue;
@@ -610,22 +619,23 @@
           const isPaid = !!(payInfo && payInfo.paid);
           const fShared = sharedState[ck]?.[f.id] || sharedState[ck]?.[String(f.id)] || {};
 
-          if (flow === 'before_pay') {
-            if (isPaid) continue;
+          if (!isPaid) {
             for (const p of participants) {
               const entry = fShared[p.key];
               if (entry && entry.paid) {
                 net -= Math.max(0, Number(entry.amount ?? p.amount) || 0);
               }
             }
-          } else if (flow === 'after_pay') {
-            if (!isPaid) continue;
+          } else {
             // Evitar doble conteo si ese pago ya generó préstamos en Préstamos.
             const linkedExp = payInfo?.expenseId && Array.isArray(state.personalExpenses)
               ? state.personalExpenses.find(e => String(e.id) === String(payInfo.expenseId))
               : null;
             const hasLinkedLoans = !!(linkedExp?.splitMeta?.loanId || (Array.isArray(linkedExp?.splitMeta?.loanIds) && linkedExp.splitMeta.loanIds.length > 0));
             if (hasLinkedLoans) continue;
+            // Solo contar ciclos que tuvieron actividad real de chips o fueron pagados desde este ciclo en adelante
+            const paidAtStr = String(payInfo?.paidAt || '');
+            if (paidAtStr && paidAtStr < '2027-01-01' && Object.keys(fShared).length === 0) continue;
             for (const p of participants) {
               const entry = fShared[p.key];
               if (!entry || !entry.paid) {
