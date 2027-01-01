@@ -103,7 +103,7 @@
 
   <!-- SheetJS se carga bajo demanda al importar Excel. -->
 
-  <link rel="stylesheet" href="styles.css?v=20261231l">
+  <link rel="stylesheet" href="styles.css?v=20270101e">
   <style id="auth-gate-preload-style">
     html.auth-gate-pending body { background: #070B12 !important; overflow: hidden !important; }
     html.auth-gate-pending #app-shell { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -115,9 +115,9 @@
   <script src="js/01-core.js?v=20270101d" defer></script>
   <script src="js/02-sync-auth.js?v=20270101d" defer></script>
   <script src="js/03-airtm.js?v=20261230f" defer></script>
-  <script src="js/04-personal.js?v=20270101d" defer></script>
+  <script src="js/04-personal.js?v=20270101e" defer></script>
   <script src="js/05-loans.js?v=20261230f" defer></script>
-  <script src="js/06-modals-ui.js?v=20270101d" defer></script>
+  <script src="js/06-modals-ui.js?v=20270101e" defer></script>
   <script src="js/07-enhancements.js?v=20261231l" defer></script>
   <script src="js/08-integrations.js?v=20261231c" defer></script>
 </head>
@@ -1052,30 +1052,30 @@ Historial
   <!-- MODAL: MARCAR GASTO FIJO COMO PAGADO (SELECCIÓN DE BANCO & DÉBITO) -->
   <div id="modal-pay-fixed" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-ios-sheet">
-      <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-apple-green"></span>
-          <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Confirmar Pago de Gasto Fijo</h3>
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base font-extrabold tracking-tight text-apple-gray-900 dark:text-white">Confirmar pago</h3>
+          <p class="text-[11px] text-apple-gray-400">Registra este cargo en tu ciclo actual</p>
         </div>
-        <button onclick="closeModal('modal-pay-fixed')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button onclick="closeModal('modal-pay-fixed')" class="w-8 h-8 rounded-full bg-apple-gray-100 dark:bg-white/10 flex items-center justify-center text-apple-gray-500 hover:text-apple-gray-800 dark:hover:text-white transition" type="button" aria-label="Cerrar">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <form id="form-pay-fixed" onsubmit="handleConfirmPayFixed(event)" class="space-y-4">
+      <form id="form-pay-fixed" onsubmit="handleConfirmPayFixed(event)" class="space-y-3.5">
         <input type="hidden" id="pay-fixed-id">
 
-        <div class="p-3 rounded-2xl bg-apple-gray-100/60 dark:bg-apple-gray-800/40 text-center">
-          <p id="pay-fixed-concept" class="text-xs text-apple-gray-500 font-medium">Alquiler</p>
-          <p id="pay-fixed-amount" class="hidden text-2xl font-black font-mono text-apple-gray-900 dark:text-white mt-0.5">€250.00</p>
-          <div class="mt-1.5 flex items-center justify-center gap-1">
-            <span class="text-lg font-black font-mono text-apple-gray-400">€</span>
-            <input type="number" step="0.01" min="0.01" required id="pay-fixed-amount-input" oninput="updatePayFixedSplitPreview('total')" class="w-32 text-center text-2xl font-black font-mono bg-transparent border-b border-apple-gray-300/70 dark:border-apple-gray-600/70 text-apple-gray-900 dark:text-white focus:outline-none focus:border-apple-blue" inputmode="decimal">
+        <div class="rev-hero-box">
+          <span id="pay-fixed-concept" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-apple-gray-200/70 dark:bg-white/10 text-apple-gray-700 dark:text-apple-gray-200">Alquiler</span>
+          <p id="pay-fixed-amount" class="hidden">€250.00</p>
+          <div class="mt-2 flex items-baseline justify-center gap-1">
+            <span class="text-xl font-bold font-mono text-apple-gray-400">€</span>
+            <input type="number" step="0.01" min="0.01" required id="pay-fixed-amount-input" oninput="updatePayFixedSplitPreview('total')" class="w-36 text-center text-3xl font-black font-mono tracking-tight bg-transparent text-apple-gray-900 dark:text-white focus:outline-none" inputmode="decimal">
           </div>
-          <p id="pay-fixed-amount-helper" class="text-[10px] text-apple-gray-400 mt-1.5">Puedes ajustar el importe exacto de la factura de este ciclo</p>
+          <p id="pay-fixed-amount-helper" class="text-[11px] text-apple-gray-400 mt-1.5">Tu parte en este ciclo · editable si varió la factura</p>
         </div>
 
-        <div class="p-2.5 rounded-2xl bg-apple-gray-100/60 dark:bg-apple-gray-800/40 border border-apple-gray-200/50 dark:border-apple-gray-700/50 space-y-2.5">
+        <div class="p-3 rounded-2xl bg-apple-gray-100/60 dark:bg-white/[0.045] border border-apple-gray-200/50 dark:border-white/10 space-y-2.5">
           <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
             <span class="flex items-center gap-1.5 text-xs font-bold text-apple-gray-900 dark:text-white">
               <i data-lucide="split" class="w-3.5 h-3.5 text-apple-blue"></i>
@@ -1084,7 +1084,7 @@ Historial
             <input type="checkbox" id="pay-fixed-split-toggle" onchange="togglePayFixedSplitPanel()" class="w-4 h-4 rounded text-apple-blue focus:ring-apple-blue">
           </label>
 
-          <div id="pay-fixed-split-panel" class="hidden space-y-2 pt-1.5 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50">
+          <div id="pay-fixed-split-panel" class="hidden space-y-2 pt-1.5 border-t border-apple-gray-200/50 dark:border-white/10">
             <div class="flex items-center gap-1.5 flex-wrap">
               <button type="button" onclick="setPayFixedSplitParts(2)" class="expense-split-chip ios-tap">÷ 2 (50%)</button>
               <button type="button" onclick="setPayFixedSplitParts(3)" class="expense-split-chip ios-tap">÷ 3 (1/3)</button>
@@ -1112,38 +1112,45 @@ Historial
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-apple-gray-500 mb-1">¿Desde qué banco se debitó?</label>
-          <select id="pay-fixed-bank-select" class="w-full px-3 py-2 text-xs font-bold rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
-            <option value="N26">N26</option>
+        <div class="rev-sheet-group">
+          <div class="rev-sheet-row">
+            <div class="min-w-0">
+              <span class="rev-sheet-label block">Cuenta de débito</span>
+              <p id="pay-fixed-bank-preview" class="text-[10.5px] text-apple-blue font-semibold mt-0.5">Saldo disponible en N26: €0.00</p>
+            </div>
+            <select id="pay-fixed-bank-select" class="rev-sheet-control shrink-0 cursor-pointer">
+              <option value="N26">N26</option>
               <option value="Openbank">Openbank</option>
-            <option value="Bunq">Bunq</option>
-            <option value="Imagin">Imagin</option>
-            <option value="Santander">Santander</option>
-            <option value="BBVA">BBVA</option>
-            <option value="Sabadell">Sabadell</option>
-            <option value="Wise">Wise</option>
-            <option value="ING">ING</option>
-            <option value="Airtm">Airtm</option>
-            <option value="Trade">Trade Republic</option>
-            <option value="Vivid">Vivid</option>
-            <option value="Monzo">Monzo</option>
-          </select>
-          <p id="pay-fixed-bank-preview" class="text-[10px] text-apple-blue font-semibold mt-1 px-1">Saldo disponible en N26: €0.00</p>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-apple-gray-500 mb-1">Fecha de Pago</label>
-          <input type="date" id="pay-fixed-date" required class="w-full px-3 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
-        </div>
-
-        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-apple-green/10 border border-apple-green/20 cursor-pointer">
-          <input type="checkbox" id="pay-fixed-autodebit" checked class="w-4 h-4 rounded text-apple-green focus:ring-apple-green">
-          <div class="text-left text-xs">
-            <span class="font-bold text-apple-gray-900 dark:text-white block">Descontar automáticamente</span>
-            <span class="text-[10px] text-apple-gray-500 block">Resta el importe del saldo de este banco en vivo</span>
+              <option value="Bunq">Bunq</option>
+              <option value="Imagin">Imagin</option>
+              <option value="Santander">Santander</option>
+              <option value="BBVA">BBVA</option>
+              <option value="Sabadell">Sabadell</option>
+              <option value="Wise">Wise</option>
+              <option value="ING">ING</option>
+              <option value="Airtm">Airtm</option>
+              <option value="Trade">Trade Republic</option>
+              <option value="Vivid">Vivid</option>
+              <option value="Monzo">Monzo</option>
+            </select>
           </div>
-        </label>
+
+          <div class="rev-sheet-row">
+            <label for="pay-fixed-date" class="rev-sheet-label">Fecha de pago</label>
+            <input type="date" id="pay-fixed-date" required class="rev-sheet-control cursor-pointer">
+          </div>
+
+          <div class="rev-sheet-row">
+            <div class="min-w-0">
+              <span class="text-xs font-bold text-apple-gray-900 dark:text-white block">Descontar del saldo en vivo</span>
+              <span class="text-[10px] text-apple-gray-400 block">Resta el importe de esta cuenta ahora</span>
+            </div>
+            <label class="rev-ios-switch" aria-label="Descontar automáticamente">
+              <input type="checkbox" id="pay-fixed-autodebit" checked>
+              <span class="rev-ios-switch-track"></span>
+            </label>
+          </div>
+        </div>
 
         <div class="ux-modal-actions pt-3 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50 flex justify-end gap-2.5">
           <button type="button" onclick="closeModal('modal-pay-fixed')" class="ux-modal-cancel px-4 py-2 rounded-xl text-xs font-semibold text-apple-gray-500">
@@ -1565,105 +1572,114 @@ Historial
   <!-- MODAL: REGISTRAR GASTO FIJO MENSUAL -->
   <div id="modal-add-fixed-expense" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="fixed-expense-modal-title">
     <div class="apple-card rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-ios-sheet">
-      <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
+      <div class="flex items-center justify-between mb-4">
         <div>
-          <h3 id="fixed-expense-modal-title" class="text-base font-bold text-apple-gray-900 dark:text-white">Nuevo Gasto Fijo</h3>
-          <p id="fixed-expense-modal-subtitle" class="text-xs text-apple-gray-400">Compromiso recurrente</p>
+          <h3 id="fixed-expense-modal-title" class="text-base font-extrabold tracking-tight text-apple-gray-900 dark:text-white">Nuevo gasto fijo</h3>
+          <p id="fixed-expense-modal-subtitle" class="text-[11px] text-apple-gray-400">Compromiso recurrente</p>
         </div>
-        <button onclick="closeModal('modal-add-fixed-expense')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button onclick="closeModal('modal-add-fixed-expense')" class="w-8 h-8 rounded-full bg-apple-gray-100 dark:bg-white/10 flex items-center justify-center text-apple-gray-500 hover:text-apple-gray-800 dark:hover:text-white transition" type="button" aria-label="Cerrar">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <form id="form-fixed-expense" onsubmit="handleSaveFixedExpense(event)" class="space-y-3.5">
+      <form id="form-fixed-expense" onsubmit="handleSaveFixedExpense(event)" class="space-y-3">
         <input type="hidden" name="editId" value="">
-        <div>
-          <label class="block text-xs font-medium text-apple-gray-500 mb-1">Concepto</label>
-          <input type="text" required name="concept" placeholder="Ej: Alquiler, Gimnasio, Spotify..." class="w-full px-3 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none">
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-apple-gray-500 mb-1">Monto total (€)</label>
-            <input type="number" step="0.01" required name="amount" id="fixed-expense-amount" oninput="updateFixedSplitPreview('total')" placeholder="0.00" class="w-full min-w-0 px-3 py-2 text-sm font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700" inputmode="decimal">
+
+        <div class="rev-sheet-group">
+          <div class="rev-sheet-row">
+            <label class="rev-sheet-label">Concepto</label>
+            <input type="text" required name="concept" placeholder="Alquiler, Apple Music..." class="rev-sheet-control flex-1">
           </div>
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-apple-gray-500 mb-1">Día de Cobro</label>
-            <input type="number" min="1" max="31" required name="chargeDay" value="1" class="w-full min-w-0 px-3 py-2 text-sm font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700" inputmode="numeric">
+          <div class="rev-sheet-row">
+            <label class="rev-sheet-label">Importe total</label>
+            <div class="flex items-center gap-1 justify-end">
+              <input type="number" step="0.01" required name="amount" id="fixed-expense-amount" oninput="updateFixedSplitPreview('total')" placeholder="0.00" class="rev-sheet-control w-28 font-mono text-sm font-extrabold" inputmode="decimal">
+              <span class="text-xs font-bold text-apple-gray-400">€</span>
+            </div>
+          </div>
+          <div class="rev-sheet-row">
+            <label class="rev-sheet-label">Día de cobro</label>
+            <input type="number" min="1" max="31" required name="chargeDay" value="1" class="rev-sheet-control w-16 font-mono" inputmode="numeric">
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-apple-gray-500 mb-1">Categoría</label>
-            <select id="fixed-expense-category" name="category" onchange="updateFixedExpenseSubcategories()" class="w-full min-w-0 px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
-              <option value="">Sin categoría</option>
-              <option>Supermercado</option><option>Comida y Ocio</option><option>Transporte</option><option>Hogar</option><option>Salud y Deporte</option><option>Compras y Otros</option>
+
+        <div class="rev-sheet-group">
+          <div class="rev-sheet-row">
+            <label class="rev-sheet-label">Cuenta habitual</label>
+            <select name="bank" class="rev-sheet-control cursor-pointer">
+              <option value="N26">N26</option>
+              <option value="Openbank">Openbank</option>
+              <option value="Bunq">Bunq</option>
+              <option value="Imagin">Imagin</option>
+              <option value="Santander">Santander</option>
+              <option value="BBVA">BBVA</option>
+              <option value="Sabadell">Sabadell</option>
+              <option value="Wise">Wise</option>
+              <option value="ING">ING</option>
+              <option value="Monzo">Monzo</option>
             </select>
           </div>
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-apple-gray-500 mb-1">Subcategoría</label>
-            <select id="fixed-expense-subcategory" name="subcategory" class="w-full min-w-0 px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700"><option value="">Opcional</option></select>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-apple-gray-500 mb-1">Frecuencia</label>
-            <select id="fixed-expense-frequency" name="frequency" onchange="toggleFixedAnchorVisibility()" class="w-full min-w-0 px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
+          <div class="rev-sheet-row">
+            <label class="rev-sheet-label">Frecuencia</label>
+            <select id="fixed-expense-frequency" name="frequency" onchange="toggleFixedAnchorVisibility()" class="rev-sheet-control cursor-pointer">
               <option value="monthly">Cada mes</option>
               <option value="bimonthly">Cada 2 meses</option>
             </select>
           </div>
-          <div id="fixed-anchor-cycle-wrap" class="hidden min-w-0">
-            <label class="block text-xs font-medium text-apple-gray-500 mb-1">Mes de cobro (ref.)</label>
-            <input type="month" id="fixed-expense-anchor-cycle" name="anchorCycle" class="w-full min-w-0 max-w-full px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
+          <div id="fixed-anchor-cycle-wrap" class="rev-sheet-row hidden">
+            <label class="rev-sheet-label">Mes de cobro (ref.)</label>
+            <input type="month" id="fixed-expense-anchor-cycle" name="anchorCycle" class="rev-sheet-control cursor-pointer">
+          </div>
+          <div class="rev-sheet-row">
+            <label class="rev-sheet-label">Categoría</label>
+            <select id="fixed-expense-category" name="category" onchange="updateFixedExpenseSubcategories()" class="rev-sheet-control cursor-pointer">
+              <option value="">Sin categoría</option>
+              <option>Supermercado</option><option>Comida y Ocio</option><option>Transporte</option><option>Hogar</option><option>Salud y Deporte</option><option>Compras y Otros</option>
+            </select>
+          </div>
+          <div class="rev-sheet-row">
+            <label class="rev-sheet-label">Subcategoría</label>
+            <select id="fixed-expense-subcategory" name="subcategory" class="rev-sheet-control cursor-pointer"><option value="">Opcional</option></select>
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-medium text-apple-gray-500 mb-1">Banco Habitual de Débito</label>
-          <select name="bank" class="w-full px-2.5 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700">
-            <option value="N26">N26</option>
-              <option value="Openbank">Openbank</option>
-            <option value="Bunq">Bunq</option>
-            <option value="Imagin">Imagin</option>
-            <option value="Santander">Santander</option>
-            <option value="BBVA">BBVA</option>
-            <option value="Sabadell">Sabadell</option>
-            <option value="Wise">Wise</option>
-            <option value="ING">ING</option>
-            <option value="Monzo">Monzo</option>
-          </select>
-        </div>
 
-        <div class="p-2.5 rounded-2xl bg-apple-gray-100/70 dark:bg-apple-gray-800/50 border border-apple-gray-200/60 dark:border-apple-gray-700/60 space-y-2.5">
-          <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
-            <span class="flex items-center gap-1.5 text-xs font-bold text-apple-gray-900 dark:text-white">
-              <i data-lucide="split" class="w-3.5 h-3.5 text-apple-blue"></i>
-              <span>Suscripción / gasto compartido</span>
-            </span>
-            <input type="checkbox" id="fixed-expense-split-enabled" name="splitEnabled" onchange="toggleFixedSplitPanel()" class="w-4 h-4 rounded text-apple-blue focus:ring-apple-blue">
-          </label>
-
-          <div id="fixed-expense-split-panel" class="hidden space-y-2.5 pt-2 border-t border-apple-gray-200/60 dark:border-apple-gray-700/60">
-            <div class="flex items-center justify-between gap-2">
-              <label class="flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" id="fixed-expense-split-equal" checked onchange="updateFixedSplitPreview('equal')" class="w-3.5 h-3.5 rounded text-apple-blue focus:ring-apple-blue">
-                <span class="text-[11px] font-semibold text-apple-gray-700 dark:text-apple-gray-200">Partes iguales</span>
-              </label>
-              <span class="text-[11px] font-bold text-apple-gray-500 dark:text-apple-gray-400">
-                Tu parte: <span id="fixed-expense-my-share-display" class="font-mono text-apple-gray-900 dark:text-white">0,00 €</span>
+        <div class="rev-sheet-group">
+          <div class="rev-sheet-row">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-7 h-7 rounded-xl bg-apple-blue/15 text-apple-blue flex items-center justify-center shrink-0">
+                <i data-lucide="users" class="w-3.5 h-3.5"></i>
               </span>
-            </div>
-
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400">Personas que comparten contigo</span>
-                <button type="button" onclick="addFixedSplitParticipantRow()" class="ios-tap px-2 py-1 rounded-lg text-[10px] font-bold bg-apple-blue/12 text-apple-blue hover:bg-apple-blue/20 transition">
-                  + Añadir persona
-                </button>
+              <div class="min-w-0">
+                <span class="text-xs font-bold text-apple-gray-900 dark:text-white block">Gasto compartido</span>
+                <span class="text-[10px] text-apple-gray-400 block">Chips interactivos por persona</span>
               </div>
-              <div id="fixed-expense-participants-list" class="space-y-1.5"></div>
+            </div>
+            <label class="rev-ios-switch is-blue" aria-label="Activar gasto compartido">
+              <input type="checkbox" id="fixed-expense-split-enabled" name="splitEnabled" onchange="toggleFixedSplitPanel()">
+              <span class="rev-ios-switch-track"></span>
+            </label>
+          </div>
+
+          <div id="fixed-expense-split-panel" class="hidden px-3 pb-3 pt-2.5 space-y-2.5 border-t border-apple-gray-200/50 dark:border-white/10">
+            <input type="checkbox" id="fixed-expense-split-equal" checked class="hidden">
+            <div class="rev-segmented" role="tablist" aria-label="Modo de reparto">
+              <button type="button" id="fixed-split-seg-equal" onclick="setFixedSplitEqualMode(true)" class="rev-seg-btn is-active">Partes iguales</button>
+              <button type="button" id="fixed-split-seg-custom" onclick="setFixedSplitEqualMode(false)" class="rev-seg-btn">Importes manuales</button>
             </div>
 
-            <p id="fixed-expense-split-summary" class="text-[10px] font-semibold text-apple-blue leading-snug"></p>
+            <div class="flex items-center justify-between px-1">
+              <span class="text-[11px] font-semibold text-apple-gray-400">Tu parte del gasto</span>
+              <span id="fixed-expense-my-share-display" class="text-xs font-extrabold font-mono text-apple-gray-900 dark:text-white">0,00 €</span>
+            </div>
+
+            <div id="fixed-expense-participants-list" class="space-y-1.5"></div>
+
+            <button type="button" onclick="addFixedSplitParticipantRow()" class="ios-tap w-full py-2 rounded-xl text-[11px] font-bold bg-apple-blue/12 text-apple-blue hover:bg-apple-blue/20 transition flex items-center justify-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Añadir persona</span>
+            </button>
+
+            <p id="fixed-expense-split-summary" class="text-[10.5px] font-semibold text-apple-blue leading-snug px-0.5"></p>
           </div>
         </div>
 

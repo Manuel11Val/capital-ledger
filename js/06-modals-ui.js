@@ -1760,20 +1760,39 @@
       });
     }
 
+    function setFixedSplitEqualMode(isEqual) {
+      const equalCb = document.getElementById('fixed-expense-split-equal');
+      if (equalCb) equalCb.checked = !!isEqual;
+      const segEq = document.getElementById('fixed-split-seg-equal');
+      const segCu = document.getElementById('fixed-split-seg-custom');
+      if (segEq) segEq.classList.toggle('is-active', !!isEqual);
+      if (segCu) segCu.classList.toggle('is-active', !isEqual);
+      updateFixedSplitPreview('equal');
+    }
+
     function addFixedSplitParticipantRow(name = '', amount = '', skipUpdate = false) {
       const list = document.getElementById('fixed-expense-participants-list');
       if (!list) return;
+      const initial = escapeHTML((String(name || '').trim()[0] || '?').toUpperCase());
       const row = document.createElement('div');
-      row.className = 'flex items-center gap-1.5';
+      row.className = 'rev-participant-row';
       row.dataset.splitParticipantRow = '1';
       row.innerHTML = `
-        <input type="text" data-sp-name list="split-person-datalist" value="${escapeHTML(name)}" placeholder="Nombre (ej. Tatiana)" autocomplete="off" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-gray-900 dark:text-white">
-        <input type="number" data-sp-amount step="0.01" min="0.01" value="${amount !== '' && Number.isFinite(Number(amount)) ? Number(amount).toFixed(2) : ''}" placeholder="0.00" inputmode="decimal" class="w-24 shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-extrabold font-mono text-right bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-gray-900 dark:text-white">
-        <button type="button" data-sp-remove class="ios-tap p-1.5 rounded-lg text-apple-gray-400 hover:text-apple-red hover:bg-apple-red/10 transition shrink-0" title="Quitar persona" aria-label="Quitar persona">
+        <span data-sp-avatar class="rev-participant-avatar">${initial}</span>
+        <input type="text" data-sp-name list="split-person-datalist" value="${escapeHTML(name)}" placeholder="Nombre (ej. Tatiana)" autocomplete="off" class="flex-1 min-w-0 bg-transparent text-xs font-semibold text-apple-gray-900 dark:text-white focus:outline-none">
+        <div class="flex items-center gap-0.5 shrink-0">
+          <input type="number" data-sp-amount step="0.01" min="0.01" value="${amount !== '' && Number.isFinite(Number(amount)) ? Number(amount).toFixed(2) : ''}" placeholder="0.00" inputmode="decimal" class="w-16 bg-transparent text-xs font-extrabold font-mono text-right text-apple-gray-900 dark:text-white focus:outline-none">
+          <span class="text-[11px] font-bold text-apple-gray-400">€</span>
+        </div>
+        <button type="button" data-sp-remove class="ios-tap w-6 h-6 rounded-full flex items-center justify-center text-apple-gray-400 hover:text-apple-red hover:bg-apple-red/10 transition shrink-0" title="Quitar persona" aria-label="Quitar persona">
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
       `;
-      row.querySelector('[data-sp-name]')?.addEventListener('input', () => updateFixedSplitPreview('people'));
+      const avatarEl = row.querySelector('[data-sp-avatar]');
+      row.querySelector('[data-sp-name]')?.addEventListener('input', (ev) => {
+        if (avatarEl) avatarEl.textContent = (String(ev.target.value || '').trim()[0] || '?').toUpperCase();
+        updateFixedSplitPreview('people');
+      });
       row.querySelector('[data-sp-amount]')?.addEventListener('input', () => updateFixedSplitPreview('custom'));
       row.querySelector('[data-sp-remove]')?.addEventListener('click', () => {
         row.remove();
@@ -1914,8 +1933,9 @@
         } else {
           addFixedSplitParticipantRow('', '', true);
         }
-      } else if (splitEqualEl) {
-        splitEqualEl.checked = true;
+        setFixedSplitEqualMode(isEqual);
+      } else {
+        setFixedSplitEqualMode(true);
       }
       toggleFixedSplitPanel();
       if (hasSplit) updateFixedSplitPreview('edit');
@@ -1965,8 +1985,7 @@
       if (splitPanel) splitPanel.classList.add('hidden');
       const splitSummary = document.getElementById('fixed-expense-split-summary');
       if (splitSummary) splitSummary.textContent = '';
-      const splitEqualEl = document.getElementById('fixed-expense-split-equal');
-      if (splitEqualEl) splitEqualEl.checked = true;
+      setFixedSplitEqualMode(true);
       const participantsListEl = document.getElementById('fixed-expense-participants-list');
       if (participantsListEl) participantsListEl.innerHTML = '';
       const freqSel = document.getElementById('fixed-expense-frequency');

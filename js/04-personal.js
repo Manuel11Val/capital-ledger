@@ -491,27 +491,28 @@
         const displaySubcategory = isPaid && paymentInfo?.paidSubcategory ? paymentInfo.paidSubcategory : fixedCatInfo.subcategory;
 
         const card = document.createElement('div');
-        card.className = `p-2.5 sm:p-3.5 rounded-2xl apple-card shadow-ios-sm border flex sm:flex-col items-center sm:items-stretch justify-between gap-2.5 ${isPaid ? 'border-apple-green/30 bg-apple-green/5 dark:bg-apple-green/5' : (isOffCycle ? 'opacity-55 border-apple-gray-200/40 dark:border-apple-gray-700/40' : 'border-apple-gray-200/50 dark:border-apple-gray-700/50 hover:border-apple-blue/40')}`;
+        card.className = `fx-fixed-row ${isPaid ? 'is-paid' : (isOffCycle ? 'is-offcycle' : '')}`;
 
         const checkHtml = isPaid
-          ? `<button type="button" data-fixed-unpay-id="${escapeHTML(f.id)}" class="ios-tap w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-apple-green text-white flex items-center justify-center shadow-ios-sm shrink-0" title="Gasto pagado. Pulsa para desmarcar." aria-label="Desmarcar pago de ${escapeHTML(displayConcept)}">
-               <i data-lucide="check" class="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]"></i>
+          ? `<button type="button" data-fixed-unpay-id="${escapeHTML(f.id)}" class="ios-tap fx-fixed-check is-paid" title="Gasto pagado. Pulsa para desmarcar." aria-label="Desmarcar pago de ${escapeHTML(displayConcept)}">
+               <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
              </button>`
           : (isOffCycle
-              ? `<span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-dashed border-apple-gray-400/50 text-apple-gray-400 flex items-center justify-center shrink-0 text-[9px] font-bold" title="Bimestral: no toca en este ciclo">2M</span>`
-              : `<button type="button" data-fixed-pay-id="${escapeHTML(f.id)}" class="ios-tap w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-apple-gray-400/80 hover:border-apple-blue hover:bg-apple-blue/10 flex items-center justify-center shrink-0 transition" title="Toca para confirmar pago" aria-label="Pagar ${escapeHTML(displayConcept)}">
+              ? `<span class="fx-fixed-check is-unpaid text-[9px] font-bold text-apple-gray-400" title="Bimestral: no toca en este ciclo">2M</span>`
+              : `<button type="button" data-fixed-pay-id="${escapeHTML(f.id)}" class="ios-tap fx-fixed-check is-unpaid" title="Toca para confirmar pago" aria-label="Pagar ${escapeHTML(displayConcept)}">
                  </button>`);
 
-        const freqTag = isBimonthly ? ' · Cada 2 meses' : '';
-        const hasSplitTpl = !!(f.split && f.split.enabled && Number(f.split.totalAmount || 0) > Number(f.amount || 0));
-        const splitTag = hasSplitTpl
-          ? ` · 1/${f.split.parts || 2} de ${formatEUR(f.split.totalAmount)}${f.split.people ? ` (${escapeHTML(f.split.people)})` : ''}`
-          : '';
-        const subtitleLine = isPaid
-          ? `Pagado (${escapeHTML(paymentInfo.bank || f.bank)})${paymentInfo?.paidOriginalAmount > cycleAmount ? ` · Total ${formatEUR(paymentInfo.paidOriginalAmount)}` : ''}${recurringDetailsChanged ? ` · Próximo: ${escapeHTML(f.concept)} · ${formatEUR(f.amount)}` : ''}`
-          : (isOffCycle ? `No toca este ciclo · Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}` : `Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}${freqTag}${splitTag}`);
+        const freqTag = isBimonthly ? ' · 2M' : '';
+        const catShort = displaySubcategory || displayCategory || '';
+        const metaParts = isPaid
+          ? [`Pagado`, escapeHTML(paymentInfo.bank || f.bank), catShort ? escapeHTML(catShort) : ''].filter(Boolean)
+          : (isOffCycle
+              ? [`Próximo ciclo`, `Día ${escapeHTML(f.chargeDay)}`, escapeHTML(f.bank)]
+              : [`Día ${escapeHTML(f.chargeDay)}${freqTag}`, escapeHTML(f.bank), catShort ? escapeHTML(catShort) : ''].filter(Boolean));
+        const subtitleLine = metaParts.join(' · ');
 
         const participants = typeof getSharedFixedParticipants === 'function' ? getSharedFixedParticipants(f) : [];
+        const hasSplitTotal = !!(f.split && f.split.enabled && Number(f.split.totalAmount || 0) > cycleAmount + 0.01);
         const fShared = (state.sharedFixedCycleState?.[activeKey]?.[f.id] || state.sharedFixedCycleState?.[activeKey]?.[String(f.id)]) || {};
         let rentHoldChipsHtml = '';
 
@@ -519,69 +520,62 @@
           const chipButtons = participants.map(p => {
             const entry = fShared[p.key];
             const isSettled = !!(entry && entry.paid);
-            const activeCls = !isPaid
-              ? (isSettled
-                  ? 'bg-apple-orange/15 text-apple-orange border-apple-orange/40'
-                  : 'bg-apple-gray-100/80 dark:bg-apple-gray-800 text-apple-gray-500 border-apple-gray-200/60 dark:border-apple-gray-700/60 hover:border-apple-orange/40')
-              : (isSettled
-                  ? 'bg-apple-green/15 text-apple-green border-apple-green/40 line-through'
-                  : 'bg-apple-blue/12 text-apple-blue border-apple-blue/40 hover:bg-apple-blue/20');
+            const stateCls = !isPaid
+              ? (isSettled ? 'is-advance' : 'is-idle')
+              : (isSettled ? 'is-settled' : 'is-owed');
+            const initial = escapeHTML((String(p.name || '?').trim()[0] || '?').toUpperCase());
+            const avatarContent = isSettled ? '✓' : initial;
             const titleText = !isPaid
               ? (isSettled
-                  ? `${p.name} ya te adelantó ${formatEUR(p.amount)} (se descuenta del Capital Total hasta que pagues ${f.concept}).`
+                  ? `${p.name} ya te adelantó ${formatEUR(p.amount)} (descontado del Capital Total hasta pagar ${f.concept}).`
                   : `Pulsa si ${p.name} ya te adelantó ${formatEUR(p.amount)} antes de pagar ${f.concept}.`)
               : (isSettled
                   ? `${p.name} ya pagó su parte (${formatEUR(p.amount)}). Pulsa para revertir.`
-                  : `${p.name} aún debe ${formatEUR(p.amount)} (se suma al Capital Total). Pulsa cuando te pague.`);
-            return `<button type="button" data-shared-fixed-id="${escapeHTML(f.id)}" data-shared-person-key="${escapeHTML(p.key)}" data-shared-person-name="${escapeHTML(p.name)}" data-shared-amount="${p.amount}" data-shared-is-paid="${isPaid ? '1' : '0'}" data-shared-cycle="${escapeHTML(activeKey)}" class="ios-tap px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${activeCls}" title="${escapeHTML(titleText)}">${isSettled ? '✓ ' : (isPaid ? '⏳ ' : '')}${escapeHTML(p.name)} · ${formatEUR(p.amount)}</button>`;
+                  : `${p.name} aún debe ${formatEUR(p.amount)} (sumado al Capital Total). Pulsa cuando te pague.`);
+            return `<button type="button" data-shared-fixed-id="${escapeHTML(f.id)}" data-shared-person-key="${escapeHTML(p.key)}" data-shared-person-name="${escapeHTML(p.name)}" data-shared-amount="${p.amount}" data-shared-is-paid="${isPaid ? '1' : '0'}" data-shared-cycle="${escapeHTML(activeKey)}" class="ios-tap fx-shared-chip ${stateCls}" title="${escapeHTML(titleText)}"><span class="fx-shared-avatar">${avatarContent}</span><span>${escapeHTML(p.name)}</span><span class="opacity-75">${formatEUR(p.amount)}</span></button>`;
           }).join('');
-          rentHoldChipsHtml = `<div class="flex flex-wrap items-center gap-1.5 mt-1.5" role="group" aria-label="Participantes de ${escapeHTML(f.concept)}">${chipButtons}</div>`;
+          rentHoldChipsHtml = `<div class="fx-shared-strip" role="group" aria-label="Participantes de ${escapeHTML(f.concept)}">${chipButtons}</div>`;
         } else {
           const isRentItem = /alquiler|piso/i.test(String(f.concept || ''));
           const cycleHolds = (state.rentHoldCycleState && state.rentHoldCycleState[activeKey]) || {};
           const tatianaHeld = Number(cycleHolds.tatiana || 0) > 0;
           const onelHeld = Number(cycleHolds.onel || 0) > 0;
           if (!isPaid && !isOffCycle && isRentItem) {
-            rentHoldChipsHtml = `<div class="flex flex-wrap items-center gap-1.5 mt-1.5" role="group" aria-label="Adelantos recibidos para el piso">
-               <button type="button" data-rent-hold-person="tatiana" data-rent-hold-cycle="${escapeHTML(activeKey)}" class="ios-tap px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${tatianaHeld ? 'bg-apple-orange/15 text-apple-orange border-apple-orange/40' : 'bg-apple-gray-100/80 dark:bg-apple-gray-800 text-apple-gray-500 border-apple-gray-200/60 dark:border-apple-gray-700/60 hover:border-apple-orange/40'}" title="Descontar 200 € de Tatiana del Capital Total hasta pagar el piso">
-                 ${tatianaHeld ? '✓ ' : ''}Tatiana · 200 €
+            rentHoldChipsHtml = `<div class="fx-shared-strip" role="group" aria-label="Adelantos recibidos para el piso">
+               <button type="button" data-rent-hold-person="tatiana" data-rent-hold-cycle="${escapeHTML(activeKey)}" class="ios-tap fx-shared-chip ${tatianaHeld ? 'is-advance' : 'is-idle'}" title="Descontar 200 € de Tatiana del Capital Total hasta pagar el piso">
+                 <span class="fx-shared-avatar">${tatianaHeld ? '✓' : 'T'}</span><span>Tatiana</span><span class="opacity-75">200,00 €</span>
                </button>
-               <button type="button" data-rent-hold-person="onel" data-rent-hold-cycle="${escapeHTML(activeKey)}" class="ios-tap px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${onelHeld ? 'bg-apple-orange/15 text-apple-orange border-apple-orange/40' : 'bg-apple-gray-100/80 dark:bg-apple-gray-800 text-apple-gray-500 border-apple-gray-200/60 dark:border-apple-gray-700/60 hover:border-apple-orange/40'}" title="Descontar 200 € de Onel del Capital Total hasta pagar el piso">
-                 ${onelHeld ? '✓ ' : ''}Onel · 200 €
+               <button type="button" data-rent-hold-person="onel" data-rent-hold-cycle="${escapeHTML(activeKey)}" class="ios-tap fx-shared-chip ${onelHeld ? 'is-advance' : 'is-idle'}" title="Descontar 200 € de Onel del Capital Total hasta pagar el piso">
+                 <span class="fx-shared-avatar">${onelHeld ? '✓' : 'O'}</span><span>Onel</span><span class="opacity-75">200,00 €</span>
                </button>
              </div>`;
           }
         }
 
         card.innerHTML = `
-          <div class="flex items-center justify-between gap-2 flex-1 min-w-0">
-            <div class="flex items-center gap-2.5 flex-1 min-w-0">
+          <div class="fx-fixed-main">
+            <div class="fx-fixed-left">
               ${checkHtml}
-              <div class="truncate">
-                <span class="text-xs font-bold text-apple-gray-900 dark:text-white block truncate ${isPaid ? 'line-through text-apple-gray-400' : ''}">${escapeHTML(displayConcept)}</span>
-                <span class="text-[9px] sm:text-[10px] text-apple-gray-400 block mt-0.5 ${isPaid && recurringDetailsChanged ? 'whitespace-normal' : 'truncate'}">
-                  ${subtitleLine}
-                </span>
-                ${(displayCategory) ? `<span class="fixed-category-label">${escapeHTML(displayCategory)}${displaySubcategory ? ' › ' + escapeHTML(displaySubcategory) : ''}${isPaid && recurringDetailsChanged && fixedCatInfo.category && fixedCatInfo.category !== displayCategory ? ` · Próximo: ${escapeHTML(fixedCatInfo.category)}` : ''}</span>` : '<span class="fixed-category-label" style="background:rgba(120,120,128,.08);color:#8b8b93">Sin categoría</span>'}
-                ${rentHoldChipsHtml}
+              <div class="min-w-0 flex-1">
+                <span class="text-[13px] font-bold tracking-tight text-apple-gray-900 dark:text-white block truncate ${isPaid ? 'opacity-65' : ''}">${escapeHTML(displayConcept)}</span>
+                <span class="text-[10.5px] text-apple-gray-400 block truncate mt-0.5">${subtitleLine}</span>
               </div>
             </div>
-          </div>
 
-          <div class="sm:mt-3 sm:pt-2.5 sm:border-t border-apple-gray-200/40 dark:border-apple-gray-700/40 flex items-center gap-2 sm:justify-between shrink-0">
-            <span class="hidden sm:inline text-[10px] font-semibold uppercase tracking-wider ${isPaid ? 'text-apple-green' : (isOffCycle ? 'text-apple-gray-400' : 'text-apple-orange')}">
-              ${isPaid ? 'Liquidado' : (isOffCycle ? 'Próximo ciclo' : 'Por Pagar')}
-            </span>
-            <span class="font-mono font-bold text-xs sm:text-sm whitespace-nowrap ${isPaid ? 'text-apple-gray-400 line-through' : (isOffCycle ? 'text-apple-gray-400' : 'text-apple-gray-900 dark:text-white')}">
-              ${formatEUR(cycleAmount)}
-            </span>
-            <button type="button" data-fixed-edit-id="${escapeHTML(f.id)}" class="ios-tap text-apple-blue hover:bg-apple-blue/10 rounded-lg p-1.5 shrink-0 transition" title="${isPaid ? 'Editar los siguientes cargos; el pago del ciclo actual se conserva' : 'Editar gasto fijo'}" aria-label="Editar ${escapeHTML(f.concept)}">
-              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-            </button>
-            <button type="button" data-fixed-delete-id="${escapeHTML(f.id)}" class="text-apple-gray-300 hover:text-apple-red p-1.5 shrink-0 transition" title="Eliminar gasto fijo recurrente" aria-label="Eliminar ${escapeHTML(f.concept)}">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
+            <div class="fx-fixed-right">
+              <div class="fx-fixed-amount-col">
+                <div class="fx-fixed-amount font-mono ${isPaid ? 'text-apple-green' : (isOffCycle ? 'text-apple-gray-400' : 'text-apple-gray-900 dark:text-white')}">${formatEUR(cycleAmount)}</div>
+                ${hasSplitTotal ? `<div class="fx-fixed-total-sub font-mono">de ${formatEUR(f.split.totalAmount)}</div>` : ''}
+              </div>
+              <button type="button" data-fixed-edit-id="${escapeHTML(f.id)}" class="ios-tap fx-fixed-action" title="${isPaid ? 'Editar próximos cargos' : 'Editar gasto fijo'}" aria-label="Editar ${escapeHTML(f.concept)}">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-fixed-delete-id="${escapeHTML(f.id)}" class="ios-tap fx-fixed-action is-danger" title="Eliminar gasto fijo" aria-label="Eliminar ${escapeHTML(f.concept)}">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
           </div>
+          ${rentHoldChipsHtml}
         `;
         card.querySelector('[data-fixed-unpay-id]')?.addEventListener('click', () => openUnpayFixedModal(f.id));
         card.querySelector('[data-fixed-pay-id]')?.addEventListener('click', () => openPayFixedModal(f.id));
@@ -826,6 +820,12 @@
       const splitToggle = document.getElementById('pay-fixed-split-toggle');
       const splitBox = splitToggle ? splitToggle.closest('.rounded-2xl') : null;
       if (splitBox) splitBox.classList.toggle('hidden', hasSharedChips);
+      const helperEl = document.getElementById('pay-fixed-amount-helper');
+      if (helperEl) {
+        helperEl.textContent = hasSharedChips && Number(f.split?.totalAmount || 0) > 0
+          ? `Tu parte · Total factura ${formatEUR(f.split.totalAmount)} (los chips llevan el control de cada persona)`
+          : 'Tu parte en este ciclo · editable si varió la factura';
+      }
       const myShareIn = document.getElementById('pay-fixed-my-share');
       const otherShareIn = document.getElementById('pay-fixed-other-share');
       const peopleIn = document.getElementById('pay-fixed-split-people');
