@@ -1838,10 +1838,12 @@
       const splitPartsEl = document.getElementById('fixed-expense-split-parts');
       const splitMyShareEl = document.getElementById('fixed-expense-my-share');
       const splitPeopleEl = document.getElementById('fixed-expense-split-people');
+      const splitFlowEl = document.getElementById('fixed-expense-split-flow');
       if (splitToggle) splitToggle.checked = hasSplit;
       if (splitPartsEl) splitPartsEl.value = String(hasSplit ? (f.split.parts || 3) : 3);
       if (splitMyShareEl) splitMyShareEl.value = hasSplit ? Number(f.split.myShare ?? f.amount ?? 0).toFixed(2) : '';
       if (splitPeopleEl) splitPeopleEl.value = hasSplit ? String(f.split.people || '') : '';
+      if (splitFlowEl) splitFlowEl.value = hasSplit && f.split.flow ? String(f.split.flow) : (/alquiler|piso/i.test(String(f.concept || '')) ? 'before_pay' : 'after_pay');
       toggleFixedSplitPanel();
       if (hasSplit) updateFixedSplitPreview('custom');
       const freqSel = document.getElementById('fixed-expense-frequency');
@@ -1890,6 +1892,8 @@
       if (splitPanel) splitPanel.classList.add('hidden');
       const splitSummary = document.getElementById('fixed-expense-split-summary');
       if (splitSummary) splitSummary.textContent = '';
+      const splitFlowEl = document.getElementById('fixed-expense-split-flow');
+      if (splitFlowEl) splitFlowEl.value = 'after_pay';
       const freqSel = document.getElementById('fixed-expense-frequency');
       if (freqSel) freqSel.value = 'monthly';
       toggleFixedAnchorVisibility();
@@ -1924,6 +1928,8 @@
           : Math.round((totalAmount / parts) * 100) / 100;
         const otherShare = Math.max(0, Math.round((totalAmount - myShare) * 100) / 100);
         const people = String(document.getElementById('fixed-expense-split-people')?.value || '').trim();
+        const flowRaw = String(document.getElementById('fixed-expense-split-flow')?.value || 'after_pay');
+        const flow = ['before_pay', 'after_pay', 'loans'].includes(flowRaw) ? flowRaw : 'after_pay';
         if (otherShare >= 0.01) {
           effectiveAmount = myShare;
           splitConfig = {
@@ -1932,7 +1938,8 @@
             parts,
             myShare,
             otherShare,
-            people
+            people,
+            flow
           };
         }
       }
@@ -1973,6 +1980,7 @@
         }
         await saveGlobalConfigToCloud();
         renderPersonalModule();
+        if (typeof renderAirtmModule === 'function') renderAirtmModule();
         closeModal('modal-add-fixed-expense');
         showToast(editId ? 'Gasto fijo actualizado' : 'Gasto fijo guardado',
           editId

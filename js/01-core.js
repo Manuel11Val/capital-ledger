@@ -177,8 +177,10 @@ const SUPABASE_URL = "https://twslpgpawqrxpadrrshb.supabase.co";
       personalFixedExpenses: [],
       // Registro de cheques de pago por ciclo: { [cycleKey]: { [fixedId]: { paid: bool, paidAt: date, bank: string } } }
       fixedExpensesCycleState: {},
-      // Adelantos de alquiler retenidos temporalmente hasta pagar el piso: { [cycleKey]: { tatiana: 200, onel: 200, autoTxIds?: {} } }
+      // Adelantos de alquiler retenidos (legacy fallback): { [cycleKey]: { tatiana: 200, onel: 200, autoTxIds?: {} } }
       rentHoldCycleState: {},
+      // Estado editable de participantes por gasto fijo compartido y ciclo: { [cycleKey]: { [fixedId]: { [personKey]: { paid: bool, amount: number, autoTxId?: string } } } }
+      sharedFixedCycleState: {},
       personalExpenses: [],
       loans: [],
       arqueoHistory: []

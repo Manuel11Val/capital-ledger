@@ -68,7 +68,7 @@
 
     function __hashFixedFast() {
       const fixed = Array.isArray(state.personalFixedExpenses) ? state.personalFixedExpenses : [];
-      const fPart = fixed.map(f => `${f?.id}:${f?.amount}:${f?.concept}:${f?.bank}:${f?.chargeDay}:${f?.category || ''}:${f?.subcategory || ''}:${f?.split?.totalAmount || ''}:${f?.split?.parts || ''}:${f?.split?.people || ''}`).join(';');
+      const fPart = fixed.map(f => `${f?.id}:${f?.amount}:${f?.concept}:${f?.bank}:${f?.chargeDay}:${f?.category || ''}:${f?.subcategory || ''}:${f?.split?.totalAmount || ''}:${f?.split?.parts || ''}:${f?.split?.people || ''}:${f?.split?.flow || ''}`).join(';');
       let sPart = '';
       const cs = state.fixedExpensesCycleState;
       if (cs && typeof cs === 'object') {
@@ -94,7 +94,21 @@
           rPart += `${rk}:${Number(rv.tatiana || 0)}:${Number(rv.onel || 0)}|`;
         }
       }
-      return `${fixed.length}#${fPart}#${sPart}#${rPart}`;
+      let shPart = '';
+      const sh = state.sharedFixedCycleState;
+      if (sh && typeof sh === 'object') {
+        for (const ck of Object.keys(sh).sort()) {
+          const byFixed = sh[ck] || {};
+          for (const fid of Object.keys(byFixed).sort()) {
+            const byPerson = byFixed[fid] || {};
+            for (const pk of Object.keys(byPerson).sort()) {
+              const pv = byPerson[pk] || {};
+              shPart += `${ck}.${fid}.${pk}:${pv.paid ? 1 : 0}:${Number(pv.amount || 0)}|`;
+            }
+          }
+        }
+      }
+      return `${fixed.length}#${fPart}#${sPart}#${rPart}#${shPart}`;
     }
 
     function __getExpenseByIdFast(id) {
@@ -497,20 +511,47 @@
           ? `Pagado (${escapeHTML(paymentInfo.bank || f.bank)})${paymentInfo?.paidOriginalAmount > cycleAmount ? ` · Total ${formatEUR(paymentInfo.paidOriginalAmount)}` : ''}${recurringDetailsChanged ? ` · Próximo: ${escapeHTML(f.concept)} · ${formatEUR(f.amount)}` : ''}`
           : (isOffCycle ? `No toca este ciclo · Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}` : `Día ${escapeHTML(f.chargeDay)} • ${escapeHTML(f.bank)}${freqTag}${splitTag}`);
 
-        const isRentItem = /alquiler|piso/i.test(String(f.concept || ''));
-        const cycleHolds = (state.rentHoldCycleState && state.rentHoldCycleState[activeKey]) || {};
-        const tatianaHeld = Number(cycleHolds.tatiana || 0) > 0;
-        const onelHeld = Number(cycleHolds.onel || 0) > 0;
-        const rentHoldChipsHtml = (!isPaid && !isOffCycle && isRentItem)
-          ? `<div class="flex flex-wrap items-center gap-1.5 mt-1.5" role="group" aria-label="Adelantos recibidos para el piso">
+        const splitFlow = (f.split && f.split.enabled) ? String(f.split.flow || '') : '';
+        const participants = typeof getSharedFixedParticipants === 'function' ? getSharedFixedParticipants(f) : [];
+        const fShared = (state.sharedFixedCycleState?.[activeKey]?.[f.id] || state.sharedFixedCycleState?.[activeKey]?.[String(f.id)]) || {};
+        let rentHoldChipsHtml = '';
+
+        if ((splitFlow === 'before_pay' && !isPaid && !isOffCycle && participants.length > 0) || (splitFlow === 'after_pay' && isPaid && participants.length > 0)) {
+          const isBefore = splitFlow === 'before_pay';
+          const chipButtons = participants.map(p => {
+            const entry = fShared[p.key];
+            const isSettled = !!(entry && entry.paid);
+            const activeCls = isBefore
+              ? (isSettled
+                  ? 'bg-apple-orange/15 text-apple-orange border-apple-orange/40'
+                  : 'bg-apple-gray-100/80 dark:bg-apple-gray-800 text-apple-gray-500 border-apple-gray-200/60 dark:border-apple-gray-700/60 hover:border-apple-orange/40')
+              : (isSettled
+                  ? 'bg-apple-green/15 text-apple-green border-apple-green/40 line-through'
+                  : 'bg-apple-blue/12 text-apple-blue border-apple-blue/40 hover:bg-apple-blue/20');
+            const titleText = isBefore
+              ? `Descontar ${formatEUR(p.amount)} de ${p.name} del Capital Total hasta pagar ${f.concept}`
+              : (isSettled
+                  ? `${p.name} ya pagó su parte (${formatEUR(p.amount)}). Pulsa para revertir.`
+                  : `${p.name} aún debe ${formatEUR(p.amount)} (se suma al Capital Total). Pulsa cuando te pague.`);
+            return `<button type="button" data-shared-fixed-id="${escapeHTML(f.id)}" data-shared-person-key="${escapeHTML(p.key)}" data-shared-person-name="${escapeHTML(p.name)}" data-shared-amount="${p.amount}" data-shared-flow="${escapeHTML(splitFlow)}" data-shared-cycle="${escapeHTML(activeKey)}" class="ios-tap px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${activeCls}" title="${escapeHTML(titleText)}">${isSettled ? '✓ ' : (isBefore ? '' : '⏳ ')}${escapeHTML(p.name)} · ${formatEUR(p.amount)}</button>`;
+          }).join('');
+          rentHoldChipsHtml = `<div class="flex flex-wrap items-center gap-1.5 mt-1.5" role="group" aria-label="Participantes de ${escapeHTML(f.concept)}">${chipButtons}</div>`;
+        } else {
+          const isRentItem = /alquiler|piso/i.test(String(f.concept || ''));
+          const cycleHolds = (state.rentHoldCycleState && state.rentHoldCycleState[activeKey]) || {};
+          const tatianaHeld = Number(cycleHolds.tatiana || 0) > 0;
+          const onelHeld = Number(cycleHolds.onel || 0) > 0;
+          if (!isPaid && !isOffCycle && isRentItem) {
+            rentHoldChipsHtml = `<div class="flex flex-wrap items-center gap-1.5 mt-1.5" role="group" aria-label="Adelantos recibidos para el piso">
                <button type="button" data-rent-hold-person="tatiana" data-rent-hold-cycle="${escapeHTML(activeKey)}" class="ios-tap px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${tatianaHeld ? 'bg-apple-orange/15 text-apple-orange border-apple-orange/40' : 'bg-apple-gray-100/80 dark:bg-apple-gray-800 text-apple-gray-500 border-apple-gray-200/60 dark:border-apple-gray-700/60 hover:border-apple-orange/40'}" title="Descontar 200 € de Tatiana del Capital Total hasta pagar el piso">
                  ${tatianaHeld ? '✓ ' : ''}Tatiana · 200 €
                </button>
                <button type="button" data-rent-hold-person="onel" data-rent-hold-cycle="${escapeHTML(activeKey)}" class="ios-tap px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${onelHeld ? 'bg-apple-orange/15 text-apple-orange border-apple-orange/40' : 'bg-apple-gray-100/80 dark:bg-apple-gray-800 text-apple-gray-500 border-apple-gray-200/60 dark:border-apple-gray-700/60 hover:border-apple-orange/40'}" title="Descontar 200 € de Onel del Capital Total hasta pagar el piso">
                  ${onelHeld ? '✓ ' : ''}Onel · 200 €
                </button>
-             </div>`
-          : '';
+             </div>`;
+          }
+        }
 
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2 flex-1 min-w-0">
@@ -554,10 +595,83 @@
             toggleRentHoldAdvance(cycKey, personKey, 200);
           });
         });
+        card.querySelectorAll('[data-shared-fixed-id]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const fid = btn.getAttribute('data-shared-fixed-id');
+            const pKey = btn.getAttribute('data-shared-person-key');
+            const pName = btn.getAttribute('data-shared-person-name') || pKey;
+            const amt = Number(btn.getAttribute('data-shared-amount') || 0);
+            const flow = btn.getAttribute('data-shared-flow') || 'after_pay';
+            const cycKey = btn.getAttribute('data-shared-cycle') || activeKey;
+            toggleSharedFixedParticipant(cycKey, fid, pKey, amt, flow, pName);
+          });
+        });
         frag.appendChild(card);
       });
       list.replaceChildren(frag);
       refreshIcons(list);
+    }
+
+    async function toggleSharedFixedParticipant(cycleKey, fixedId, personKey, amount, flow, displayName = '') {
+      if (!cycleKey || !fixedId || !personKey) return;
+      if (!state.sharedFixedCycleState || typeof state.sharedFixedCycleState !== 'object') {
+        state.sharedFixedCycleState = {};
+      }
+      if (!state.sharedFixedCycleState[cycleKey] || typeof state.sharedFixedCycleState[cycleKey] !== 'object') {
+        state.sharedFixedCycleState[cycleKey] = {};
+      }
+      const fKey = String(fixedId);
+      const prevMap = state.sharedFixedCycleState[cycleKey][fKey] || {};
+      const prevEntry = prevMap[personKey] || {};
+      const nextPaid = !prevEntry.paid;
+      const safeAmt = Math.max(0, Number(amount || prevEntry.amount || 0));
+
+      state.sharedFixedCycleState[cycleKey][fKey] = {
+        ...prevMap,
+        [personKey]: {
+          ...prevEntry,
+          paid: nextPaid,
+          amount: safeAmt
+        }
+      };
+
+      // En modalidad "before_pay" (adelanto retenido), ajustamos el baseline diario para que no simule pérdida/ganancia hoy.
+      if (flow === 'before_pay' && safeAmt > 0 && typeof __readDailyOpeningBaseline === 'function' && typeof __writeDailyOpeningBaseline === 'function' && typeof __getLocalDayAndYesterdayISO === 'function') {
+        const capitalDelta = nextPaid ? -safeAmt : safeAmt;
+        const curBase = __readDailyOpeningBaseline();
+        const { todayStr } = __getLocalDayAndYesterdayISO(new Date());
+        if (curBase && curBase.date === todayStr && Number.isFinite(Number(curBase.capital))) {
+          __writeDailyOpeningBaseline({
+            ...curBase,
+            capital: Number((Number(curBase.capital) + capitalDelta).toFixed(2)),
+            updatedAt: new Date().toISOString()
+          });
+        }
+      }
+
+      if (typeof renderFixedExpensesList === 'function') renderFixedExpensesList();
+      if (typeof renderAirtmModule === 'function') renderAirtmModule();
+      if (typeof renderCapitalEvolutionSparkline === 'function') renderCapitalEvolutionSparkline(calculateLiveCapitalTotal());
+      try {
+        await saveGlobalConfigToCloud();
+        const label = displayName || personKey;
+        if (flow === 'before_pay') {
+          showToast(
+            nextPaid ? `Adelanto de ${label} retenido` : `Retención de ${label} quitada`,
+            nextPaid ? `Se descuentan ${formatEUR(safeAmt)} del Capital Total hasta pagar el gasto fijo.` : 'Se liberó del Capital Total.',
+            false
+          );
+        } else {
+          showToast(
+            nextPaid ? `${label} marcado como pagado` : `${label} marcado como pendiente`,
+            nextPaid ? `Ya no suma ${formatEUR(safeAmt)} como pendiente de cobro.` : `Se suman ${formatEUR(safeAmt)} al Capital Total mientras te paga.`,
+            false
+          );
+        }
+      } catch (e) {
+        showToast('Error al guardar', e.message || String(e), true);
+      }
     }
 
     async function toggleRentHoldAdvance(cycleKey, personKey, amount = 200) {
@@ -806,7 +920,8 @@
 
       try {
         const createdLoanIds = [];
-        if (otherShare >= 0.01 && !paidByOther && peopleList.length > 0 && typeof computePerPersonShares === 'function') {
+        const usesChipFlow = !!(f?.split?.enabled && (f.split.flow === 'before_pay' || f.split.flow === 'after_pay'));
+        if (otherShare >= 0.01 && !paidByOther && !usesChipFlow && peopleList.length > 0 && typeof computePerPersonShares === 'function') {
           const shares = computePerPersonShares(otherShare, peopleList);
           const baseTs = Date.now();
           for (let idx = 0; idx < shares.length; idx++) {

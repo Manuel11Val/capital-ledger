@@ -72,6 +72,7 @@
             state.personalFixedExpenses = mainState.value.personalFixedExpenses || state.personalFixedExpenses;
             state.fixedExpensesCycleState = mainState.value.fixedExpensesCycleState || state.fixedExpensesCycleState || {};
             state.rentHoldCycleState = mainState.value.rentHoldCycleState || state.rentHoldCycleState || {};
+            state.sharedFixedCycleState = mainState.value.sharedFixedCycleState || state.sharedFixedCycleState || {};
             if (mainState.value.personalCategoryBudgets && typeof mainState.value.personalCategoryBudgets === 'object') {
               state.personalCategoryBudgets = mainState.value.personalCategoryBudgets;
               try { localStorage.setItem(PERSONAL_BUDGET_STORAGE_KEY, JSON.stringify(state.personalCategoryBudgets)); } catch (_) {}
@@ -198,6 +199,7 @@
                   personalFixedExpenses: state.personalFixedExpenses,
                   fixedExpensesCycleState: state.fixedExpensesCycleState || {},
                   rentHoldCycleState: state.rentHoldCycleState || {},
+                  sharedFixedCycleState: state.sharedFixedCycleState || {},
                   bcp: state.bcp
                 }
               });
@@ -280,6 +282,7 @@
         personalFixedExpenses: state.personalFixedExpenses,
         fixedExpensesCycleState: state.fixedExpensesCycleState,
         rentHoldCycleState: state.rentHoldCycleState || {},
+        sharedFixedCycleState: state.sharedFixedCycleState || {},
         personalCategoryBudgets: state.personalCategoryBudgets || {},
         personalCategoryBudgetsByCycle: state.personalCategoryBudgetsByCycle || {},
         dailyOpeningBaseline: state.dailyOpeningBaseline || null,
@@ -542,30 +545,117 @@
     // + (BCP + Interbank - Capital Madre) / FX PEN.
     // Esta función es la única fuente de verdad para el capital vivo y
     // para recalcular un snapshot editado.
-    function calculateCapitalFromComponents({ bancos, acciones = 0, loansEur = 0, capitalMadre = 1365, fx = 3.88, inTransitEur = 0, rentHoldEur = 0 }) {
+    function calculateCapitalFromComponents({ bancos, acciones = 0, loansEur = 0, capitalMadre = 1365, fx = 3.88, inTransitEur = 0, rentHoldEur = 0, sharedFixedNetEur = 0 }) {
       const bancosEur = calculateTotalBancosEuro(bancos);
       const airtm = calculateAirtmBalance(bancos);
       const bancosSoles = calculateTotalBancosSoles(bancos);
       const solesAdjustment = calculateSolesAdjustmentEUR(bancosSoles, capitalMadre, fx);
-      return bancosEur + airtm + Number(acciones || 0) + Number(loansEur || 0) + solesAdjustment + Number(inTransitEur || 0) - Number(rentHoldEur || 0);
+      return bancosEur + airtm + Number(acciones || 0) + Number(loansEur || 0) + solesAdjustment + Number(inTransitEur || 0) - Number(rentHoldEur || 0) + Number(sharedFixedNetEur || 0);
     }
 
-    // Retención temporal de adelantos del Alquiler (ej. Tatiana / Onel) mientras el gasto fijo del ciclo siga pendiente.
-    function calculatePendingRentHoldEUR() {
-      const rh = state.rentHoldCycleState;
-      if (!rh || typeof rh !== 'object') return 0;
-      const rentFixed = (state.personalFixedExpenses || []).find(f => /alquiler|piso/i.test(String(f?.concept || '')));
-      let total = 0;
-      for (const cycleKey of Object.keys(rh)) {
-        if (rentFixed) {
-          const cycState = (state.fixedExpensesCycleState && state.fixedExpensesCycleState[cycleKey]) || {};
-          const paymentInfo = cycState[rentFixed.id] || cycState[String(rentFixed.id)];
-          if (paymentInfo && paymentInfo.paid) continue;
+    function normalizeSharedPersonKey(name) {
+      return String(name || '')
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
+    }
+
+    function getSharedFixedParticipants(f) {
+      if (!f || !f.split || !f.split.enabled) return [];
+      const otherShare = Math.max(0, Number(f.split.otherShare || (Number(f.split.totalAmount || 0) - Number(f.split.myShare ?? f.amount ?? 0))) || 0);
+      if (otherShare < 0.01) return [];
+      const rawPeople = String(f.split.people || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+      if (!rawPeople.length) return [];
+      const totalCents = Math.round(otherShare * 100);
+      const baseCents = Math.floor(totalCents / rawPeople.length);
+      let rem = totalCents - baseCents * rawPeople.length;
+      return rawPeople.map(name => {
+        const cents = baseCents + (rem > 0 ? 1 : 0);
+        if (rem > 0) rem--;
+        return {
+          name,
+          key: normalizeSharedPersonKey(name),
+          amount: Number((cents / 100).toFixed(2))
+        };
+      });
+    }
+
+    // Ajuste neto de gastos fijos compartidos con chips:
+    // - flow === 'before_pay' (me pagan antes, ej. Alquiler): mientras el fijo esté pendiente, cada persona marcada como pagada RESTA su cuota del Capital Total.
+    // - flow === 'after_pay' (pago antes y luego me pagan, ej. Apple Music): cuando el fijo está pagado (sin préstamos duplicados), cada persona pendiente SUMA su cuota al Capital Total.
+    function calculateSharedFixedNetEUR() {
+      let net = 0;
+      const fixedList = Array.isArray(state.personalFixedExpenses) ? state.personalFixedExpenses : [];
+      const fixedState = state.fixedExpensesCycleState || {};
+      const sharedState = state.sharedFixedCycleState || {};
+      const allCycleKeys = new Set([
+        ...Object.keys(fixedState),
+        ...Object.keys(sharedState),
+        ...(typeof getCycleKeyForDate === 'function' ? [getCycleKeyForDate(new Date(), Number(state.cycleStartDay || 15))] : [])
+      ]);
+
+      let hasConfiguredRentSplit = false;
+
+      for (const f of fixedList) {
+        const flow = f?.split?.enabled ? String(f.split.flow || '') : '';
+        if (flow !== 'before_pay' && flow !== 'after_pay') continue;
+        if (/alquiler|piso/i.test(String(f.concept || ''))) hasConfiguredRentSplit = true;
+        const participants = getSharedFixedParticipants(f);
+        if (!participants.length) continue;
+
+        for (const ck of allCycleKeys) {
+          const payInfo = fixedState[ck]?.[f.id] || fixedState[ck]?.[String(f.id)];
+          const isPaid = !!(payInfo && payInfo.paid);
+          const fShared = sharedState[ck]?.[f.id] || sharedState[ck]?.[String(f.id)] || {};
+
+          if (flow === 'before_pay') {
+            if (isPaid) continue;
+            for (const p of participants) {
+              const entry = fShared[p.key];
+              if (entry && entry.paid) {
+                net -= Math.max(0, Number(entry.amount ?? p.amount) || 0);
+              }
+            }
+          } else if (flow === 'after_pay') {
+            if (!isPaid) continue;
+            // Evitar doble conteo si ese pago ya generó préstamos en Préstamos.
+            const linkedExp = payInfo?.expenseId && Array.isArray(state.personalExpenses)
+              ? state.personalExpenses.find(e => String(e.id) === String(payInfo.expenseId))
+              : null;
+            const hasLinkedLoans = !!(linkedExp?.splitMeta?.loanId || (Array.isArray(linkedExp?.splitMeta?.loanIds) && linkedExp.splitMeta.loanIds.length > 0));
+            if (hasLinkedLoans) continue;
+            for (const p of participants) {
+              const entry = fShared[p.key];
+              if (!entry || !entry.paid) {
+                net += Math.max(0, Number(p.amount) || 0);
+              }
+            }
+          }
         }
-        const holds = rh[cycleKey] || {};
-        total += Math.max(0, Number(holds.tatiana || 0)) + Math.max(0, Number(holds.onel || 0));
       }
-      return Number(total.toFixed(2));
+
+      // Compatibilidad con retenciones previas de Alquiler (rentHoldCycleState) si Alquiler aún no usa split editable.
+      if (!hasConfiguredRentSplit && state.rentHoldCycleState && typeof state.rentHoldCycleState === 'object') {
+        const rentFixed = fixedList.find(f => /alquiler|piso/i.test(String(f?.concept || '')));
+        for (const ck of Object.keys(state.rentHoldCycleState)) {
+          if (rentFixed) {
+            const payInfo = fixedState[ck]?.[rentFixed.id] || fixedState[ck]?.[String(rentFixed.id)];
+            if (payInfo && payInfo.paid) continue;
+          }
+          const holds = state.rentHoldCycleState[ck] || {};
+          net -= (Math.max(0, Number(holds.tatiana || 0)) + Math.max(0, Number(holds.onel || 0)));
+        }
+      }
+
+      return Number(net.toFixed(2));
+    }
+
+    // Alias de compatibilidad (mantiene cualquier referencia previa).
+    function calculatePendingRentHoldEUR() {
+      const net = calculateSharedFixedNetEUR();
+      return net < 0 ? Number(Math.abs(net).toFixed(2)) : 0;
     }
 
     // Calcula el total de gastos fijos pendientes de pago en el ciclo actual
@@ -591,7 +681,7 @@
         capitalMadre: getCapitalSolesMadre(),
         fx,
         inTransitEur: Number(state.inTransitEur || 0),
-        rentHoldEur: calculatePendingRentHoldEUR()
+        sharedFixedNetEur: calculateSharedFixedNetEUR()
       });
     }
 

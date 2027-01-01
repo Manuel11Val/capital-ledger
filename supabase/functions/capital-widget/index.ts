@@ -303,19 +303,58 @@ Deno.serve(async (req: Request) => {
 
     const startDay = Math.min(28, Math.max(1, Math.trunc(finiteOr(main.cycleStartDay, 15))));
     const cycleKey = getCycleKeyForDate(todayStr, startDay);
-    const rentFixed = (main.personalFixedExpenses || []).find((f: any) => /alquiler|piso/i.test(String(f?.concept || "")));
-    let rentHoldEur = 0;
-    const rhAll = main.rentHoldCycleState && typeof main.rentHoldCycleState === "object" ? main.rentHoldCycleState : {};
-    for (const ck of Object.keys(rhAll)) {
-      const paid = !!(rentFixed && main.fixedExpensesCycleState?.[ck]?.[String(rentFixed.id)]?.paid);
-      if (paid) continue;
-      const holds = rhAll[ck] || {};
-      rentHoldEur += Math.max(0, Number(holds.tatiana || 0)) + Math.max(0, Number(holds.onel || 0));
+    const fixedList = Array.isArray(main.personalFixedExpenses) ? main.personalFixedExpenses : [];
+    const fixedStateAll = main.fixedExpensesCycleState && typeof main.fixedExpensesCycleState === "object" ? main.fixedExpensesCycleState : {};
+    const sharedStateAll = main.sharedFixedCycleState && typeof main.sharedFixedCycleState === "object" ? main.sharedFixedCycleState : {};
+    const normPerson = (s: string) =>
+      String(s || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+    const allCycleKeys = new Set<string>([...Object.keys(fixedStateAll), ...Object.keys(sharedStateAll), cycleKey]);
+    let sharedFixedNetEur = 0;
+    let hasConfiguredRentSplit = false;
+    for (const f of fixedList) {
+      const flow = f?.split?.enabled ? String(f.split.flow || "") : "";
+      if (flow !== "before_pay" && flow !== "after_pay") continue;
+      if (/alquiler|piso/i.test(String(f.concept || ""))) hasConfiguredRentSplit = true;
+      const otherShare = Math.max(0, Number(f.split.otherShare || (Number(f.split.totalAmount || 0) - Number(f.split.myShare ?? f.amount ?? 0))) || 0);
+      const rawPeople = String(f.split.people || "").split(/[,;]+/).map((s: string) => s.trim()).filter(Boolean);
+      if (otherShare < 0.01 || rawPeople.length === 0) continue;
+      const totalCents = Math.round(otherShare * 100);
+      const baseCents = Math.floor(totalCents / rawPeople.length);
+      let rem = totalCents - baseCents * rawPeople.length;
+      const shares = rawPeople.map((name: string) => {
+        const cents = baseCents + (rem > 0 ? 1 : 0);
+        if (rem > 0) rem--;
+        return { key: normPerson(name), amount: Number((cents / 100).toFixed(2)) };
+      });
+      for (const ck of allCycleKeys) {
+        const payInfo = fixedStateAll[ck]?.[f.id] || fixedStateAll[ck]?.[String(f.id)];
+        const isPaid = !!(payInfo && payInfo.paid);
+        const fShared = sharedStateAll[ck]?.[f.id] || sharedStateAll[ck]?.[String(f.id)] || {};
+        if (flow === "before_pay" && !isPaid) {
+          for (const p of shares) {
+            if (fShared[p.key]?.paid) sharedFixedNetEur -= Math.max(0, Number(fShared[p.key].amount ?? p.amount) || 0);
+          }
+        } else if (flow === "after_pay" && isPaid) {
+          for (const p of shares) {
+            if (!fShared[p.key]?.paid) sharedFixedNetEur += Math.max(0, Number(p.amount) || 0);
+          }
+        }
+      }
     }
-    rentHoldEur = Number(rentHoldEur.toFixed(2));
+    if (!hasConfiguredRentSplit) {
+      const rentFixed = fixedList.find((f: any) => /alquiler|piso/i.test(String(f?.concept || "")));
+      const rhAll = main.rentHoldCycleState && typeof main.rentHoldCycleState === "object" ? main.rentHoldCycleState : {};
+      for (const ck of Object.keys(rhAll)) {
+        const paid = !!(rentFixed && fixedStateAll[ck]?.[String(rentFixed.id)]?.paid);
+        if (paid) continue;
+        const holds = rhAll[ck] || {};
+        sharedFixedNetEur -= (Math.max(0, Number(holds.tatiana || 0)) + Math.max(0, Number(holds.onel || 0)));
+      }
+    }
+    sharedFixedNetEur = Number(sharedFixedNetEur.toFixed(2));
 
-    const capitalTotal = Number((bancosEur + airtm + acciones + porCobrar + solesAdj + inTransitEur - rentHoldEur).toFixed(2));
-    const liquidezEur = Number((bancosEur + airtm + inTransitEur - rentHoldEur).toFixed(2));
+    const capitalTotal = Number((bancosEur + airtm + acciones + porCobrar + solesAdj + inTransitEur + sharedFixedNetEur).toFixed(2));
+    const liquidezEur = Number((bancosEur + airtm + inTransitEur + Math.min(0, sharedFixedNetEur)).toFixed(2));
     const liquidezPen = Number(bancosSoles.toFixed(2));
 
     const accountList: Array<{ name: string; amount: number; currency: string; group: string; eur: number }> = [];

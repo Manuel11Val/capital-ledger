@@ -112,12 +112,12 @@
   <script>
     document.documentElement.classList.add('auth-gate-pending');
   </script>
-  <script src="js/01-core.js?v=20270101b" defer></script>
-  <script src="js/02-sync-auth.js?v=20270101b" defer></script>
+  <script src="js/01-core.js?v=20270101c" defer></script>
+  <script src="js/02-sync-auth.js?v=20270101c" defer></script>
   <script src="js/03-airtm.js?v=20261230f" defer></script>
-  <script src="js/04-personal.js?v=20270101b" defer></script>
+  <script src="js/04-personal.js?v=20270101c" defer></script>
   <script src="js/05-loans.js?v=20261230f" defer></script>
-  <script src="js/06-modals-ui.js?v=20261231a" defer></script>
+  <script src="js/06-modals-ui.js?v=20270101c" defer></script>
   <script src="js/07-enhancements.js?v=20261231l" defer></script>
   <script src="js/08-integrations.js?v=20261231c" defer></script>
 </head>
@@ -1660,7 +1660,15 @@ Historial
             </div>
             <div>
               <label for="fixed-expense-split-people" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">¿Con quién lo compartes? (separa por coma)</label>
-              <input type="text" id="fixed-expense-split-people" name="splitPeople" list="split-person-datalist" placeholder="Ej: Laura, Luis" autocomplete="off" oninput="updateFixedSplitPreview('people')" class="w-full px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70">
+              <input type="text" id="fixed-expense-split-people" name="splitPeople" list="split-person-datalist" placeholder="Ej: Tatiana, Onel" autocomplete="off" oninput="updateFixedSplitPreview('people')" class="w-full px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70">
+            </div>
+            <div>
+              <label for="fixed-expense-split-flow" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Modalidad de cobro (chips automáticos)</label>
+              <select id="fixed-expense-split-flow" name="splitFlow" onchange="updateFixedSplitPreview('flow')" class="w-full px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70">
+                <option value="after_pay">Pago primero y luego me pagan (ej. Apple Music)</option>
+                <option value="before_pay">Me pagan antes de pagar (ej. Alquiler)</option>
+                <option value="loans">Crear préstamos al pagar (clásico)</option>
+              </select>
             </div>
             <p id="fixed-expense-split-summary" class="text-[10px] font-semibold text-apple-blue leading-snug"></p>
           </div>

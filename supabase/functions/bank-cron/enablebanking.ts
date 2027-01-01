@@ -1326,8 +1326,7 @@ async function autoDetectRentAdvancesInMemory(
 ): Promise<boolean> {
   if (!mainVal || typeof mainVal !== "object") return false;
   const fixedList = Array.isArray(mainVal.personalFixedExpenses) ? mainVal.personalFixedExpenses : [];
-  const rentFixed = fixedList.find((f: any) => /alquiler|piso/i.test(String(f?.concept || "")));
-  if (!rentFixed) return false;
+  if (fixedList.length === 0) return false;
 
   const cutoffMs = Date.now() - daysBack * 86400_000;
   const cutoffDate = new Date(cutoffMs).toISOString().slice(0, 10);
@@ -1337,7 +1336,7 @@ async function autoDetectRentAdvancesInMemory(
     .eq("owner_id", ownerId)
     .eq("credit_debit_indicator", "CRDT")
     .eq("currency", "EUR")
-    .gte("amount", 195)
+    .gte("amount", 1)
     .gte("booking_date", cutoffDate)
     .order("booking_date", { ascending: true });
 
@@ -1346,38 +1345,104 @@ async function autoDetectRentAdvancesInMemory(
   const startDay = Number(mainVal.cycleStartDay || 15);
   let changed = false;
 
+  const normPerson = (s: string) =>
+    String(s || "")
+      .trim()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/\s+/g, " ");
+
+  const configuredShared = fixedList.filter((f: any) =>
+    f?.split?.enabled && (f.split.flow === "before_pay" || f.split.flow === "after_pay")
+  );
+  const hasConfiguredRent = configuredShared.some((f: any) => /alquiler|piso/i.test(String(f?.concept || "")));
+
   for (const tx of creditTxs) {
     const cpNorm = normalizeTextForMatch(String(tx.counterparty_name || ""));
     const remNorm = normalizeTextForMatch(String(tx.remittance_info || ""));
-    // Ignorar transferencias internas propias (ej. N26 -> Bunq con nota "Parte del piso Tatiana").
+    // Ignorar transferencias internas propias (ej. N26 -> Bunq).
     if (cpNorm.includes("manuel") && cpNorm.includes("valdivia")) continue;
 
     const combined = `${cpNorm} ${remNorm}`.trim();
-    let personKey: "tatiana" | "onel" | null = null;
-    if (combined.includes("tatiana")) personKey = "tatiana";
-    else if (combined.includes("onel")) personKey = "onel";
-    if (!personKey) continue;
-
+    const txAmt = Math.abs(Number(tx.amount || 0));
     const txDate = String(tx.booking_date || tx.value_date || new Date().toISOString().slice(0, 10)).slice(0, 10);
     const cycleKey = getCycleKeyForDateStr(txDate, startDay);
-    const cycPaid = mainVal.fixedExpensesCycleState?.[cycleKey]?.[String(rentFixed.id)]?.paid;
-    if (cycPaid) continue;
 
-    if (!mainVal.rentHoldCycleState || typeof mainVal.rentHoldCycleState !== "object") {
-      mainVal.rentHoldCycleState = {};
-    }
-    if (!mainVal.rentHoldCycleState[cycleKey] || typeof mainVal.rentHoldCycleState[cycleKey] !== "object") {
-      mainVal.rentHoldCycleState[cycleKey] = {};
-    }
-    const holdEntry = mainVal.rentHoldCycleState[cycleKey];
-    if (!holdEntry.autoTxIds || typeof holdEntry.autoTxIds !== "object") {
-      holdEntry.autoTxIds = {};
-    }
-    if (holdEntry.autoTxIds[personKey] === String(tx.id)) continue;
+    // 1) Gastos fijos compartidos configurables (before_pay / after_pay)
+    for (const f of configuredShared) {
+      const flow = String(f.split.flow);
+      const otherShare = Math.max(0, Number(f.split.otherShare || (Number(f.split.totalAmount || 0) - Number(f.split.myShare ?? f.amount ?? 0))) || 0);
+      const rawPeople = String(f.split.people || "").split(/[,;]+/).map((s: string) => s.trim()).filter(Boolean);
+      if (otherShare < 0.01 || rawPeople.length === 0) continue;
 
-    holdEntry[personKey] = 200;
-    holdEntry.autoTxIds[personKey] = String(tx.id);
-    changed = true;
+      const totalCents = Math.round(otherShare * 100);
+      const baseCents = Math.floor(totalCents / rawPeople.length);
+      let rem = totalCents - baseCents * rawPeople.length;
+      const shares = rawPeople.map((name: string) => {
+        const cents = baseCents + (rem > 0 ? 1 : 0);
+        if (rem > 0) rem--;
+        return { name, key: normPerson(name), amount: Number((cents / 100).toFixed(2)) };
+      });
+
+      const isPaid = !!mainVal.fixedExpensesCycleState?.[cycleKey]?.[String(f.id)]?.paid;
+      if (flow === "before_pay" && isPaid) continue;
+      if (flow === "after_pay" && !isPaid) continue;
+
+      for (const p of shares) {
+        if (!p.key || p.key.length < 3 || !combined.includes(p.key)) continue;
+        const minAmt = Math.max(0.5, p.amount - (p.amount >= 50 ? 5 : 0.5));
+        const maxAmt = flow === "after_pay" && p.amount < 50 ? p.amount + 15 : Infinity;
+        if (txAmt < minAmt || txAmt > maxAmt) continue;
+
+        if (!mainVal.sharedFixedCycleState || typeof mainVal.sharedFixedCycleState !== "object") {
+          mainVal.sharedFixedCycleState = {};
+        }
+        if (!mainVal.sharedFixedCycleState[cycleKey] || typeof mainVal.sharedFixedCycleState[cycleKey] !== "object") {
+          mainVal.sharedFixedCycleState[cycleKey] = {};
+        }
+        const fKey = String(f.id);
+        if (!mainVal.sharedFixedCycleState[cycleKey][fKey] || typeof mainVal.sharedFixedCycleState[cycleKey][fKey] !== "object") {
+          mainVal.sharedFixedCycleState[cycleKey][fKey] = {};
+        }
+        const prev = mainVal.sharedFixedCycleState[cycleKey][fKey][p.key];
+        if (prev?.autoTxId === String(tx.id)) continue;
+
+        mainVal.sharedFixedCycleState[cycleKey][fKey][p.key] = {
+          paid: true,
+          amount: p.amount,
+          autoTxId: String(tx.id),
+        };
+        changed = true;
+      }
+    }
+
+    // 2) Fallback legacy para Alquiler si todavía no tiene split editable activado
+    if (!hasConfiguredRent && txAmt >= 195) {
+      const rentFixed = fixedList.find((f: any) => /alquiler|piso/i.test(String(f?.concept || "")));
+      if (rentFixed) {
+        let personKey: "tatiana" | "onel" | null = null;
+        if (combined.includes("tatiana")) personKey = "tatiana";
+        else if (combined.includes("onel")) personKey = "onel";
+        if (personKey && !mainVal.fixedExpensesCycleState?.[cycleKey]?.[String(rentFixed.id)]?.paid) {
+          if (!mainVal.rentHoldCycleState || typeof mainVal.rentHoldCycleState !== "object") {
+            mainVal.rentHoldCycleState = {};
+          }
+          if (!mainVal.rentHoldCycleState[cycleKey] || typeof mainVal.rentHoldCycleState[cycleKey] !== "object") {
+            mainVal.rentHoldCycleState[cycleKey] = {};
+          }
+          const holdEntry = mainVal.rentHoldCycleState[cycleKey];
+          if (!holdEntry.autoTxIds || typeof holdEntry.autoTxIds !== "object") {
+            holdEntry.autoTxIds = {};
+          }
+          if (holdEntry.autoTxIds[personKey] !== String(tx.id)) {
+            holdEntry[personKey] = 200;
+            holdEntry.autoTxIds[personKey] = String(tx.id);
+            changed = true;
+          }
+        }
+      }
+    }
   }
 
   return changed;
