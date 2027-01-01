@@ -113,13 +113,13 @@
     document.documentElement.classList.add('auth-gate-pending');
   </script>
   <script src="js/01-core.js?v=20270101d" defer></script>
-  <script src="js/02-sync-auth.js?v=20270101d" defer></script>
-  <script src="js/03-airtm.js?v=20270101g" defer></script>
-  <script src="js/04-personal.js?v=20270101j" defer></script>
+  <script src="js/02-sync-auth.js?v=20270101l" defer></script>
+  <script src="js/03-airtm.js?v=20270101l" defer></script>
+  <script src="js/04-personal.js?v=20270101l" defer></script>
   <script src="js/05-loans.js?v=20261230f" defer></script>
   <script src="js/06-modals-ui.js?v=20270101k" defer></script>
   <script src="js/07-enhancements.js?v=20261231l" defer></script>
-  <script src="js/08-integrations.js?v=20270101g" defer></script>
+  <script src="js/08-integrations.js?v=20270101l" defer></script>
 </head>
 
 <body class="h-full bg-apple-gray-100 dark:bg-apple-gray-900 text-apple-gray-800 dark:text-apple-gray-100 font-sans select-none selection:bg-apple-blue selection:text-white transition-colors duration-300">
@@ -285,18 +285,20 @@
                 </div>
               </div>
 
-              <!-- Mother Capital Balance Semaphore & Pending Commitments -->
+              <!-- Independent Status Pills (Fijos + Retenido / Por cobrar) -->
               <div id="hero-status-pills" class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2">
-                <div id="airtm-mother-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-apple-gray-200/80 dark:bg-apple-gray-700/80 transition-all">
-                  <!-- Semaphore inyectado dinámicamente -->
-                </div>
-                <span id="airtm-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-green/15 text-apple-green border border-apple-green/20">
-                  Supabase Live
-                </span>
-                <div id="airtm-fijos-alert-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-apple-orange/15 text-apple-orange border border-apple-orange/20 hidden">
-                  <i data-lucide="info" class="w-3.5 h-3.5"></i>
-                  <span id="airtm-fijos-alert-text">Fijos pendientes: €0.00</span>
-                </div>
+                <button type="button" id="airtm-fijos-alert-badge" onclick="if(typeof switchTab==='function'){switchTab('personal');setTimeout(()=>document.getElementById('personal-fixed-card')?.scrollIntoView({behavior:'smooth',block:'start'}),80);}" class="ios-tap inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-apple-orange/15 text-apple-orange border border-apple-orange/20 hidden">
+                  <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
+                  <span id="airtm-fijos-alert-text">Fijos · €0.00</span>
+                </button>
+                <button type="button" id="airtm-held-pill" onclick="openSharedHoldBreakdownModal('held')" class="ios-tap inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-apple-orange/15 text-apple-orange border border-apple-orange/25 hidden">
+                  <span class="w-1.5 h-1.5 rounded-full bg-apple-orange"></span>
+                  <span id="airtm-held-pill-text">Retenido · €0.00</span>
+                </button>
+                <button type="button" id="airtm-owed-pill" onclick="openSharedHoldBreakdownModal('owed')" class="ios-tap inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-apple-blue/15 text-apple-blue border border-apple-blue/25 hidden">
+                  <span class="w-1.5 h-1.5 rounded-full bg-apple-blue"></span>
+                  <span id="airtm-owed-pill-text">Por cobrar · €0.00</span>
+                </button>
               </div>
             </div>
 
@@ -369,7 +371,7 @@
               <span id="stat-acciones-count" class="hero-metric-sub text-[9px] text-apple-gray-400 block mt-0.5">0 movs • Editar</span>
             </div>
 
-            <div onclick="jumpToDebtorsSection()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();jumpToDebtorsSection()}" class="ios-tap hero-metric-tile p-3 sm:p-3.5 rounded-2xl cursor-pointer transition group" data-accent="prestamos" title="Ir directo a Deudores">
+            <div onclick="jumpToDebtorsSection()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();jumpToDebtorsSection()}" class="col-span-2 xs:col-span-1 ios-tap hero-metric-tile p-3 sm:p-3.5 rounded-2xl cursor-pointer transition group" data-accent="prestamos" title="Ir directo a Deudores">
               <div class="flex items-center justify-between gap-1.5">
                 <span class="text-[9px] sm:text-[10px] font-bold text-apple-gray-400 truncate uppercase tracking-wider">Préstamos</span>
                 <span class="hero-metric-icon bg-apple-indigo/12 text-apple-indigo group-hover:scale-105 transition">
@@ -380,18 +382,18 @@
               <span class="hero-metric-sub text-[9px] text-apple-gray-400 block mt-0.5">Por cobrar • Ver deudores</span>
             </div>
 
-            <div onclick="openModal('modal-edit-madre')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openModal('modal-edit-madre')}" class="ios-tap hero-metric-tile p-3 sm:p-3.5 rounded-2xl cursor-pointer transition group" data-accent="madre">
+            <div id="hero-madre-tile" onclick="openModal('modal-edit-madre')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openModal('modal-edit-madre')}" class="ios-tap hero-metric-tile p-3 sm:p-3.5 rounded-2xl cursor-pointer transition group" data-accent="madre">
               <div class="flex items-center justify-between gap-1.5">
-                <span class="text-[9px] sm:text-[10px] font-bold text-apple-gray-400 truncate uppercase tracking-wider">Cap. Madre</span>
+                <span id="hero-madre-label" class="text-[9px] sm:text-[10px] font-extrabold text-apple-gray-600 dark:text-apple-gray-200 truncate uppercase tracking-wider">Soles Comp.</span>
                 <span class="hero-metric-icon bg-apple-orange/12 text-apple-orange group-hover:scale-105 transition">
                   <i data-lucide="shield" class="w-3.5 h-3.5"></i>
                 </span>
               </div>
               <p id="stat-capital-soles" class="stat-metric-number text-lg sm:text-xl font-extrabold font-mono text-apple-orange mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">S/. 0.00</p>
-              <span id="stat-madre-count" class="hero-metric-sub text-[9px] text-apple-gray-400 block mt-0.5">Custodia • Editar</span>
+              <span id="stat-madre-diff" class="hero-metric-sub text-[9px] text-apple-gray-400 block mt-0.5 truncate">Custodia • Editar</span>
             </div>
 
-            <div id="hero-profit-tile" class="col-span-2 xs:col-span-1 hero-metric-tile p-3 sm:p-3.5 rounded-2xl" data-accent="profit">
+            <div id="hero-profit-tile" class="hero-metric-tile p-3 sm:p-3.5 rounded-2xl" data-accent="profit">
               <div class="flex items-center justify-between gap-1.5">
                 <div>
                   <span class="text-[9px] sm:text-[10px] font-extrabold text-apple-gray-600 dark:text-apple-gray-200 block uppercase tracking-wider">Profit Hoy</span>
@@ -1566,6 +1568,26 @@ Historial
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DESGLOSE DE RETENIDO / POR COBRAR (GASTOS COMPARTIDOS) -->
+  <div id="modal-shared-hold-breakdown" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="apple-card rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-ios-sheet">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 id="shared-breakdown-title" class="text-base font-extrabold tracking-tight text-apple-gray-900 dark:text-white">Desglose retenido</h3>
+          <p id="shared-breakdown-subtitle" class="text-[11px] text-apple-gray-400">Detalle de gastos compartidos</p>
+        </div>
+        <button onclick="closeModal('modal-shared-hold-breakdown')" class="w-8 h-8 rounded-full bg-apple-gray-100 dark:bg-white/10 flex items-center justify-center text-apple-gray-500 hover:text-apple-gray-800 dark:hover:text-white transition" type="button" aria-label="Cerrar">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="shared-breakdown-list" class="space-y-2.5 max-h-72 overflow-y-auto"></div>
+      <div class="ux-modal-actions pt-3 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50 flex justify-end gap-2.5">
+        <button type="button" onclick="closeModal('modal-shared-hold-breakdown')" class="ux-modal-cancel px-4 py-2 rounded-xl text-xs font-semibold text-apple-gray-500">Cerrar</button>
+        <button type="button" onclick="closeModal('modal-shared-hold-breakdown'); if(typeof switchTab==='function'){switchTab('personal');setTimeout(()=>document.getElementById('personal-fixed-card')?.scrollIntoView({behavior:'smooth',block:'start'}),80);}" class="ux-modal-primary ios-tap px-5 py-2 rounded-xl text-xs font-semibold bg-apple-blue text-white shadow-ios-sm">Ir a Gastos Fijos</button>
+      </div>
     </div>
   </div>
 

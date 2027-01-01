@@ -591,12 +591,11 @@
       });
     }
 
-    // Regla unificada 2x2 para TODOS los gastos fijos compartidos (Alquiler, Apple Music, etc.):
-    // - Fijo PENDIENTE (!paid) + persona marcada (ya me adelantó) => RESTA su cuota del Capital Total.
-    // - Fijo PAGADO (paid, sin préstamos duplicados) + persona SIN marcar (aún me debe) => SUMA su cuota al Capital Total.
-    // - Ambos marcados o ambos sin marcar => 0 €.
-    function calculateSharedFixedNetEUR() {
-      let net = 0;
+    function getSharedFixedBreakdown() {
+      const heldItems = [];
+      const owedItems = [];
+      let heldTotal = 0;
+      let owedTotal = 0;
       const fixedList = Array.isArray(state.personalFixedExpenses) ? state.personalFixedExpenses : [];
       const fixedState = state.fixedExpensesCycleState || {};
       const sharedState = state.sharedFixedCycleState || {};
@@ -607,7 +606,6 @@
       ]);
 
       let hasConfiguredRentSplit = false;
-
       for (const f of fixedList) {
         if (!f?.split?.enabled) continue;
         if (/alquiler|piso/i.test(String(f.concept || ''))) hasConfiguredRentSplit = true;
@@ -623,30 +621,35 @@
             for (const p of participants) {
               const entry = fShared[p.key];
               if (entry && entry.paid) {
-                net -= Math.max(0, Number(entry.amount ?? p.amount) || 0);
+                const amt = Math.max(0, Number(entry.amount ?? p.amount) || 0);
+                if (amt >= 0.01) {
+                  heldTotal += amt;
+                  heldItems.push({ concept: f.concept, person: p.name, amount: amt, cycleKey: ck });
+                }
               }
             }
           } else {
-            // Evitar doble conteo si ese pago ya generó préstamos en Préstamos.
             const linkedExp = payInfo?.expenseId && Array.isArray(state.personalExpenses)
               ? state.personalExpenses.find(e => String(e.id) === String(payInfo.expenseId))
               : null;
             const hasLinkedLoans = !!(linkedExp?.splitMeta?.loanId || (Array.isArray(linkedExp?.splitMeta?.loanIds) && linkedExp.splitMeta.loanIds.length > 0));
             if (hasLinkedLoans) continue;
-            // Solo contar ciclos que tuvieron actividad real de chips o fueron pagados desde este ciclo en adelante
             const paidAtStr = String(payInfo?.paidAt || '');
             if (paidAtStr && paidAtStr < '2027-01-01' && Object.keys(fShared).length === 0) continue;
             for (const p of participants) {
               const entry = fShared[p.key];
               if (!entry || !entry.paid) {
-                net += Math.max(0, Number(p.amount) || 0);
+                const amt = Math.max(0, Number(p.amount) || 0);
+                if (amt >= 0.01) {
+                  owedTotal += amt;
+                  owedItems.push({ concept: f.concept, person: p.name, amount: amt, cycleKey: ck });
+                }
               }
             }
           }
         }
       }
 
-      // Compatibilidad con retenciones previas de Alquiler (rentHoldCycleState) si Alquiler aún no usa split editable.
       if (!hasConfiguredRentSplit && state.rentHoldCycleState && typeof state.rentHoldCycleState === 'object') {
         const rentFixed = fixedList.find(f => /alquiler|piso/i.test(String(f?.concept || '')));
         for (const ck of Object.keys(state.rentHoldCycleState)) {
@@ -655,11 +658,30 @@
             if (payInfo && payInfo.paid) continue;
           }
           const holds = state.rentHoldCycleState[ck] || {};
-          net -= (Math.max(0, Number(holds.tatiana || 0)) + Math.max(0, Number(holds.onel || 0)));
+          if (Number(holds.tatiana || 0) >= 0.01) {
+            const amt = Number(holds.tatiana);
+            heldTotal += amt;
+            heldItems.push({ concept: rentFixed?.concept || 'Alquiler', person: 'Tatiana', amount: amt, cycleKey: ck });
+          }
+          if (Number(holds.onel || 0) >= 0.01) {
+            const amt = Number(holds.onel);
+            heldTotal += amt;
+            heldItems.push({ concept: rentFixed?.concept || 'Alquiler', person: 'Onel', amount: amt, cycleKey: ck });
+          }
         }
       }
 
-      return Number(net.toFixed(2));
+      return {
+        heldItems,
+        owedItems,
+        heldTotal: Number(heldTotal.toFixed(2)),
+        owedTotal: Number(owedTotal.toFixed(2)),
+        net: Number((owedTotal - heldTotal).toFixed(2))
+      };
+    }
+
+    function calculateSharedFixedNetEUR() {
+      return getSharedFixedBreakdown().net;
     }
 
     // Alias de compatibilidad (mantiene cualquier referencia previa).

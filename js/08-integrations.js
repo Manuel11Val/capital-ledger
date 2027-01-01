@@ -56,48 +56,30 @@
  rightHalf.type='button';
  const heldHead=el('span','',rightHalf,'v252-held-head');
  const heldDot=el('span','',heldHead,'v252-held-dot');
- const heldLabel=el('span','Retenido',heldHead,'v252-held-label');
+ const heldLabel=el('span','Operaciones pendientes',heldHead,'v252-held-label');
  const heldAmount=el('strong','0,00 €',rightHalf,'v252-held-amount');
- const heldSub=el('small','Sin retenciones',rightHalf,'v252-held-sub');
+ const heldSub=el('small','Sin saldo en tránsito',rightHalf,'v252-held-sub');
 
  let latestTransitCount=0;
  let latestTransitEur=0;
  const openSmartDialog=()=>{if(!panel.open){panel.showModal();syncDialogBody();if(typeof window.__syncModalViewport==='function')requestAnimationFrame(window.__syncModalViewport);}};
  leftHalf.onclick=openSmartDialog;
- rightHalf.onclick=()=>{
-  const sharedNet=typeof calculateSharedFixedNetEUR==='function'?Number(calculateSharedFixedNetEUR()||0):0;
-  if(latestTransitCount>0){openSmartDialog();return;}
-  if(Math.abs(sharedNet)>=0.01 && typeof switchTab==='function'){
-   switchTab('personal');
-   setTimeout(()=>{document.getElementById('personal-fixed-card')?.scrollIntoView({behavior:'smooth',block:'start'});},80);
-   return;
-  }
-  openSmartDialog();
- };
+ rightHalf.onclick=openSmartDialog;
  panel.addEventListener('click',e=>{if(e.target===panel){panel.close();syncDialogBody();}});
 
  const updateHeldSummary=()=>{
   const tEur=Number(latestTransitEur||state?.inTransitEur||0);
-  const sEur=typeof calculateSharedFixedNetEUR==='function'?Number(calculateSharedFixedNetEUR()||0):0;
-  const combined=Number((tEur+sEur).toFixed(2));
   const hasT=Math.abs(tEur)>=0.01 || latestTransitCount>0;
-  const hasS=Math.abs(sEur)>=0.01;
-  const sign=combined>0?'+':'';
-  heldAmount.textContent=Math.abs(combined)>=0.01?`${sign}${fmt(combined,'EUR')}`:'0,00 €';
-  rightHalf.classList.toggle('is-negative',combined<-0.005);
-  rightHalf.classList.toggle('is-positive',combined>0.005);
-  if(hasT && hasS){
-   heldLabel.textContent='Tránsito y fijos';
-   heldSub.textContent=`Tránsito ${tEur>=0?'+':''}${fmt(tEur,'EUR')} · Fijos ${sEur>=0?'+':''}${fmt(sEur,'EUR')}`;
-  }else if(hasT){
+  const sign=tEur>0?'+':'';
+  heldAmount.textContent=hasT?`${sign}${fmt(tEur,'EUR')}`:'0,00 €';
+  rightHalf.classList.toggle('is-negative',tEur<-0.005);
+  rightHalf.classList.toggle('is-positive',tEur>0.005);
+  if(hasT){
    heldLabel.textContent='En tránsito';
-   heldSub.textContent=`${latestTransitCount||1} pendiente(s) en banco`;
-  }else if(hasS){
-   heldLabel.textContent=sEur<0?'Retenido (piso/fijos)':'Por cobrar (fijos)';
-   heldSub.textContent=sEur<0?'Descontado del capital':'Sumado al capital';
+   heldSub.textContent=`${latestTransitCount||1} operación(es) pendiente(s)`;
   }else{
-   heldLabel.textContent='Retenido / Tránsito';
-   heldSub.textContent='Sin retenciones';
+   heldLabel.textContent='Operaciones pendientes';
+   heldSub.textContent='Sin saldo en tránsito';
   }
  };
  window.__refreshSmartHeldSummary=updateHeldSummary;
