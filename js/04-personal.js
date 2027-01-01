@@ -1065,33 +1065,76 @@
       }
     }
 
-    function openSharedHoldBreakdownModal(mode = 'held') {
+    function openSharedHoldBreakdownModal(mode = 'all') {
       const breakdown = typeof getSharedFixedBreakdown === 'function'
         ? getSharedFixedBreakdown()
-        : { heldItems: [], owedItems: [], heldTotal: 0, owedTotal: 0 };
-      const isOwed = mode === 'owed';
-      const items = isOwed ? breakdown.owedItems : breakdown.heldItems;
+        : { heldItems: [], owedItems: [], heldTotal: 0, owedTotal: 0, net: 0 };
+      const cyc = typeof calculatePersonalCycle === 'function' ? calculatePersonalCycle() : null;
+      const pendingFijos = (cyc && typeof calculatePendingFixedExpensesSum === 'function')
+        ? calculatePendingFixedExpensesSum(cyc.activeKey)
+        : 0;
       const titleEl = document.getElementById('shared-breakdown-title');
       const subEl = document.getElementById('shared-breakdown-subtitle');
       const listEl = document.getElementById('shared-breakdown-list');
-      if (titleEl) titleEl.textContent = isOwed ? 'Por cobrar de compartidos' : 'Saldo retenido de terceros';
-      if (subEl) subEl.textContent = isOwed
-        ? `Total sumado al Capital: +${formatEUR(breakdown.owedTotal)}`
-        : `Total descontado del Capital: -${formatEUR(breakdown.heldTotal)}`;
+
+      if (titleEl) titleEl.textContent = 'Desglose retenido y fijos';
+      if (subEl) {
+        const netSign = breakdown.net > 0 ? '+' : '';
+        subEl.textContent = Math.abs(breakdown.net) >= 0.01
+          ? `Ajuste neto en Capital: ${netSign}${formatEUR(breakdown.net)}`
+          : 'Sin ajustes activos en Capital';
+      }
+
       if (listEl) {
-        if (!items.length) {
-          listEl.innerHTML = `<p class="text-xs text-apple-gray-400 text-center py-4">Sin movimientos en este apartado.</p>`;
-        } else {
-          listEl.innerHTML = `<div class="rev-sheet-group">${items.map(it => `
-            <div class="rev-sheet-row">
-              <div class="min-w-0">
-                <span class="text-xs font-bold text-apple-gray-900 dark:text-white block truncate">${escapeHTML(it.person)}</span>
-                <span class="text-[10px] text-apple-gray-400 block truncate">${escapeHTML(it.concept)} · Ciclo ${escapeHTML(it.cycleKey)}</span>
-              </div>
-              <span class="text-xs font-extrabold font-mono ${isOwed ? 'text-apple-blue' : 'text-apple-orange'} shrink-0">${isOwed ? '+' : '-'}${formatEUR(it.amount)}</span>
+        const sections = [];
+        if (breakdown.heldItems.length > 0) {
+          sections.push(`
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 px-1 mb-1">Retenido de terceros (-${formatEUR(breakdown.heldTotal)})</p>
+              <div class="rev-sheet-group">${breakdown.heldItems.map(it => `
+                <div class="rev-sheet-row">
+                  <div class="min-w-0">
+                    <span class="text-xs font-bold text-apple-gray-900 dark:text-white block truncate">${escapeHTML(it.person)}</span>
+                    <span class="text-[10px] text-apple-gray-400 block truncate">${escapeHTML(it.concept)} · Ciclo ${escapeHTML(it.cycleKey)}</span>
+                  </div>
+                  <span class="text-xs font-extrabold font-mono text-apple-orange shrink-0">-${formatEUR(it.amount)}</span>
+                </div>
+              `).join('')}</div>
             </div>
-          `).join('')}</div>`;
+          `);
         }
+        if (breakdown.owedItems.length > 0) {
+          sections.push(`
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 px-1 mb-1">Por cobrar de compartidos (+${formatEUR(breakdown.owedTotal)})</p>
+              <div class="rev-sheet-group">${breakdown.owedItems.map(it => `
+                <div class="rev-sheet-row">
+                  <div class="min-w-0">
+                    <span class="text-xs font-bold text-apple-gray-900 dark:text-white block truncate">${escapeHTML(it.person)}</span>
+                    <span class="text-[10px] text-apple-gray-400 block truncate">${escapeHTML(it.concept)} · Ciclo ${escapeHTML(it.cycleKey)}</span>
+                  </div>
+                  <span class="text-xs font-extrabold font-mono text-apple-blue shrink-0">+${formatEUR(it.amount)}</span>
+                </div>
+              `).join('')}</div>
+            </div>
+          `);
+        }
+        if (pendingFijos > 0) {
+          sections.push(`
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 px-1 mb-1">Gastos fijos del ciclo</p>
+              <div class="rev-sheet-group">
+                <div class="rev-sheet-row">
+                  <span class="text-xs font-bold text-apple-gray-900 dark:text-white">Pendientes por pagar</span>
+                  <span class="text-xs font-extrabold font-mono text-apple-gray-700 dark:text-gray-200">${formatEUR(pendingFijos)}</span>
+                </div>
+              </div>
+            </div>
+          `);
+        }
+        listEl.innerHTML = sections.length
+          ? sections.join('')
+          : `<p class="text-xs text-apple-gray-400 text-center py-4">Todo al día: sin dinero retenido ni fijos pendientes.</p>`;
       }
       openModal('modal-shared-hold-breakdown');
     }

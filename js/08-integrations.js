@@ -56,30 +56,42 @@
  rightHalf.type='button';
  const heldHead=el('span','',rightHalf,'v252-held-head');
  const heldDot=el('span','',heldHead,'v252-held-dot');
- const heldLabel=el('span','Operaciones pendientes',heldHead,'v252-held-label');
+ const heldLabel=el('span','Retenido',heldHead,'v252-held-label');
  const heldAmount=el('strong','0,00 €',rightHalf,'v252-held-amount');
- const heldSub=el('small','Sin saldo en tránsito',rightHalf,'v252-held-sub');
+ const heldSub=el('small','Sin retenciones',rightHalf,'v252-held-sub');
 
  let latestTransitCount=0;
  let latestTransitEur=0;
  const openSmartDialog=()=>{if(!panel.open){panel.showModal();syncDialogBody();if(typeof window.__syncModalViewport==='function')requestAnimationFrame(window.__syncModalViewport);}};
  leftHalf.onclick=openSmartDialog;
- rightHalf.onclick=openSmartDialog;
+ rightHalf.onclick=()=>{
+  if(typeof openSharedHoldBreakdownModal==='function'){
+   openSharedHoldBreakdownModal('all');
+   return;
+  }
+  openSmartDialog();
+ };
  panel.addEventListener('click',e=>{if(e.target===panel){panel.close();syncDialogBody();}});
 
  const updateHeldSummary=()=>{
-  const tEur=Number(latestTransitEur||state?.inTransitEur||0);
-  const hasT=Math.abs(tEur)>=0.01 || latestTransitCount>0;
-  const sign=tEur>0?'+':'';
-  heldAmount.textContent=hasT?`${sign}${fmt(tEur,'EUR')}`:'0,00 €';
-  rightHalf.classList.toggle('is-negative',tEur<-0.005);
-  rightHalf.classList.toggle('is-positive',tEur>0.005);
-  if(hasT){
-   heldLabel.textContent='En tránsito';
-   heldSub.textContent=`${latestTransitCount||1} operación(es) pendiente(s)`;
+  const bd=typeof getSharedFixedBreakdown==='function'?getSharedFixedBreakdown():{heldTotal:0,owedTotal:0,net:0};
+  const sEur=Number(bd.net||0);
+  const cyc=typeof calculatePersonalCycle==='function'?calculatePersonalCycle():null;
+  const pendingFijos=(cyc && typeof calculatePendingFixedExpensesSum==='function')?Number(calculatePendingFixedExpensesSum(cyc.activeKey)||0):0;
+  const hasS=Math.abs(sEur)>=0.01;
+  const sign=sEur>0?'+':'';
+  heldAmount.textContent=hasS?`${sign}${fmt(sEur,'EUR')}`:'0,00 €';
+  rightHalf.classList.toggle('is-negative',sEur<-0.005);
+  rightHalf.classList.toggle('is-positive',sEur>0.005);
+  if(hasS){
+   heldLabel.textContent=sEur<0?'Retenido':'Por cobrar';
+   heldSub.textContent=pendingFijos>0?`Fijos · ${fmt(pendingFijos,'EUR')} · Ver desglose`:'Toca para ver desglose';
+  }else if(pendingFijos>0){
+   heldLabel.textContent='Retenido · Fijos';
+   heldSub.textContent=`Fijos pendientes · ${fmt(pendingFijos,'EUR')}`;
   }else{
-   heldLabel.textContent='Operaciones pendientes';
-   heldSub.textContent='Sin saldo en tránsito';
+   heldLabel.textContent='Retenido';
+   heldSub.textContent='Sin retenciones';
   }
  };
  window.__refreshSmartHeldSummary=updateHeldSummary;
@@ -385,14 +397,18 @@
   latestTransitEur=transitTotalEur;
   const totalPending=newCount+transitCount;
   const prev=count.textContent;
-  count.textContent=newCount?String(newCount)+(newCount>=100?'+':''):'';
-  if(newCount){
+  count.textContent=totalPending?String(totalPending)+(totalPending>=100?'+':''):'';
+  if(newCount && transitCount){
+   triggerStatus.textContent=`${newCount} nueva(s) · ${transitTotalEur>=0?'+':''}${fmt(transitTotalEur,'EUR')} por ubicar`;
+  }else if(newCount){
    triggerStatus.textContent=`${newCount} ${newCount===1?'nueva por revisar':'nuevas por revisar'}`;
+  }else if(transitCount){
+   triggerStatus.textContent=`${transitTotalEur>=0?'+':''}${fmt(transitTotalEur,'EUR')} pendiente de ubicar`;
   }else{
-   triggerStatus.textContent='Al día · sin nuevas';
+   triggerStatus.textContent='Al día · sin pendientes';
   }
   updateHeldSummary();
-  trigger.classList.toggle('has-pending',!!newCount);
+  trigger.classList.toggle('has-pending',!!totalPending);
   if(count.textContent&&prev!==count.textContent){trigger.classList.remove('v252-arrival');void trigger.offsetWidth;trigger.classList.add('v252-arrival');}
   summary.textContent=totalPending?`Movimientos · ${newCount} nueva(s) / ${transitCount} tránsito`:'Movimientos inteligentes';
   msg.textContent=totalPending

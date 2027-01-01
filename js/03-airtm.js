@@ -72,40 +72,6 @@
       const allocSummary = document.getElementById('wealth-allocation-summary');
       if (allocSummary) allocSummary.innerText = `Liquidez: ${formatEUR(airtm + totalBancos)}`;
 
-      // Alerta de fijos pendientes en el balance general
-      const alertBadge = document.getElementById('airtm-fijos-alert-badge');
-      const alertText = document.getElementById('airtm-fijos-alert-text');
-      if (alertBadge && alertText) {
-        if (pendingFijos > 0) {
-          alertBadge.classList.remove('hidden');
-          alertText.innerText = `Fijos · ${formatEUR(pendingFijos)}`;
-        } else {
-          alertBadge.classList.add('hidden');
-        }
-      }
-
-      const heldPill = document.getElementById('airtm-held-pill');
-      const heldPillText = document.getElementById('airtm-held-pill-text');
-      const owedPill = document.getElementById('airtm-owed-pill');
-      const owedPillText = document.getElementById('airtm-owed-pill-text');
-      const breakdown = typeof getSharedFixedBreakdown === 'function' ? getSharedFixedBreakdown() : { heldTotal: 0, owedTotal: 0 };
-      if (heldPill && heldPillText) {
-        if (breakdown.heldTotal >= 0.01) {
-          heldPill.classList.remove('hidden');
-          heldPillText.innerText = `Retenido · -${formatEUR(breakdown.heldTotal)}`;
-        } else {
-          heldPill.classList.add('hidden');
-        }
-      }
-      if (owedPill && owedPillText) {
-        if (breakdown.owedTotal >= 0.01) {
-          owedPill.classList.remove('hidden');
-          owedPillText.innerText = `Por cobrar · +${formatEUR(breakdown.owedTotal)}`;
-        } else {
-          owedPill.classList.add('hidden');
-        }
-      }
-
       const dailyRef = __computeTodayDailyReference(capitalTotal);
       const profitHoy = dailyRef.profitHoy;
 
