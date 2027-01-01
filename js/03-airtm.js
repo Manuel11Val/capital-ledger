@@ -44,9 +44,6 @@
       const statCapSoles = document.getElementById('stat-capital-soles');
       if (statCapSoles) animateNumericValue(statCapSoles, capMadre, formatPEN, 560);
 
-      const statMadreCount = document.getElementById('stat-madre-count');
-      if (statMadreCount) statMadreCount.innerText = `${(state.capitalMadreLog || []).length} movs registrados`;
-
       // Actualizar barra de distribución patrimonial estilo Apple Wallet (normalizada a 100%)
       const posAirtm = Math.max(0, airtm);
       const posEur = Math.max(0, totalBancos);
@@ -151,32 +148,6 @@
           madreDiffEl.innerText = 'Exacto en custodia';
           madreDiffEl.className = 'hero-metric-sub text-[9px] font-semibold text-apple-gray-400 block mt-0.5 truncate';
           if (halo) halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-blue/10';
-        }
-      }
-
-      const badgeMadre = document.getElementById('airtm-mother-badge');
-      const badgeStatus = document.getElementById('airtm-status-badge');
-
-      if (badgeMadre && halo && badgeStatus) {
-        if (difMadre > 0) {
-          badgeMadre.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-red/10 text-apple-red border border-apple-red/20';
-          badgeMadre.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-apple-red"></span> <span>-${formatPEN(difMadre)}</span>`;
-          badgeStatus.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-orange/15 text-apple-orange border border-apple-orange/20';
-          badgeStatus.innerText = 'Soles comprometidos';
-          halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-red/15';
-        } else if (difMadre < 0) {
-          const excedente = Math.abs(difMadre);
-          badgeMadre.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-green/10 text-apple-green border border-apple-green/20';
-          badgeMadre.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-apple-green"></span> <span>+${formatPEN(excedente)}</span>`;
-          badgeStatus.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-green/15 text-apple-green border border-apple-green/20';
-          badgeStatus.innerText = 'Capital Operativo Libre';
-          halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-green/15';
-        } else {
-          badgeMadre.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-gray-200/70 text-apple-gray-700 dark:bg-apple-gray-800 dark:text-gray-300 border border-black/5 dark:border-white/10';
-          badgeMadre.innerHTML = `<span>${formatPEN(capMadre)}</span>`;
-          badgeStatus.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-apple-gray-200/70 text-apple-gray-600 dark:bg-apple-gray-700/80 dark:text-apple-gray-300 border border-black/5 dark:border-white/10';
-          badgeStatus.innerText = 'Equilibrio exacto';
-          halo.className = 'absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 bg-apple-blue/10';
         }
       }
 

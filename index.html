@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" class="antialiased">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 
-  <title>Capital & Ledger — Cloud Apple Edition</title>
+  <title>Capital & Ledger â€” Cloud Apple Edition</title>
 
   <!-- Apple iOS / iPadOS PWA Configuration -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -114,7 +114,7 @@
   </script>
   <script src="js/01-core.js?v=20270101d" defer></script>
   <script src="js/02-sync-auth.js?v=20270101l" defer></script>
-  <script src="js/03-airtm.js?v=20270101l" defer></script>
+  <script src="js/03-airtm.js?v=20270101m" defer></script>
   <script src="js/04-personal.js?v=20270101l" defer></script>
   <script src="js/05-loans.js?v=20261230f" defer></script>
   <script src="js/06-modals-ui.js?v=20270101k" defer></script>
@@ -179,7 +179,7 @@
               <span class="text-[10px] font-bold uppercase tracking-wider text-apple-gray-400">Cloud Sync</span>
               <span id="cloud-status-pill" class="inline-flex items-center gap-1 text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-apple-green/10 text-apple-green border border-apple-green/20">
                 <span class="w-1.5 h-1.5 rounded-full bg-apple-green cloud-pulse"></span>
-                <span id="cloud-status-label">En línea</span>
+                <span id="cloud-status-label">En lÃ­nea</span>
               </span>
             </div>
             <div class="p-1.5 space-y-0.5">
@@ -194,7 +194,7 @@
                 <span class="brand-menu-icon bg-apple-indigo/12 text-apple-indigo"><i data-lucide="cloud-cog" class="w-3.5 h-3.5"></i></span>
                 <span class="flex-1 text-left">
                   <strong class="block text-xs font-semibold text-apple-gray-900 dark:text-white">Opciones Cloud</strong>
-                  <small class="block text-[10px] text-apple-gray-400">Respaldos y configuración</small>
+                  <small class="block text-[10px] text-apple-gray-400">Respaldos y configuraciÃ³n</small>
                 </span>
               </button>
               <label role="menuitem" onclick="closeBrandMenu()" class="brand-menu-item ios-tap cursor-pointer">
@@ -220,7 +220,7 @@
             </button>
             <button onclick="switchTab('prestamos')" id="tab-desktop-prestamos" class="px-3.5 py-1.5 text-xs font-medium rounded-full transition-colors duration-150 text-apple-gray-500 hover:text-apple-gray-800 dark:text-apple-gray-400 dark:hover:text-white flex items-center gap-1.5">
               <i data-lucide="users" class="w-3.5 h-3.5"></i>
-              <span>Préstamos</span>
+              <span>PrÃ©stamos</span>
             </button>
           </div>
 
@@ -228,7 +228,7 @@
           <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0 z-10">
             <button id="header-fx-button" onclick="fetchLiveFxRates(true)" class="hidden ipad:flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-apple-gray-200/60 hover:bg-apple-gray-200 dark:bg-apple-gray-800/60 dark:hover:bg-apple-gray-800 border border-apple-gray-300/40 dark:border-apple-gray-700/40 text-[11px] font-mono transition" title="Pulsa para verificar tipo de cambio oficial">
               <span id="fx-indicator-dot" class="w-2 h-2 rounded-full bg-apple-green cloud-pulse"></span>
-              <span class="text-apple-gray-500 text-[10px] hidden sm:inline">1€ =</span>
+              <span class="text-apple-gray-500 text-[10px] hidden sm:inline">1â‚¬ =</span>
               <span id="header-fx-pen" class="font-bold text-apple-gray-900 dark:text-white">3.88 S/.</span>
               <span class="text-apple-gray-400 text-[10px]">|</span>
               <span id="header-fx-usd" class="font-bold text-apple-gray-900 dark:text-white">1.08 $</span>
@@ -275,11 +275,11 @@
 
               <div class="flex flex-wrap items-baseline gap-2.5 sm:gap-3.5 pt-0.5">
                 <h1 id="stat-airtm-capital-total" class="text-4xl sm:text-5xl md:text-[54px] font-black tracking-tight text-apple-gray-900 dark:text-white font-sans whitespace-nowrap leading-none" style="font-variant-numeric: tabular-nums;">
-                  €0.00
+                  â‚¬0.00
                 </h1>
                 <div class="flex items-center gap-2">
                   <span id="capital-evolution-pill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-mono font-bold bg-apple-gray-200/70 dark:bg-apple-gray-800/80 text-apple-gray-600 dark:text-apple-gray-300 border border-black/5 dark:border-white/5">
-                    <!-- Evolución reciente inyectada por JS -->
+                    <!-- EvoluciÃ³n reciente inyectada por JS -->
                   </span>
                   <span id="capital-evolution-range-label" class="hidden lg:inline text-[11px] font-medium text-apple-gray-400 whitespace-nowrap"></span>
                 </div>
@@ -289,22 +289,22 @@
               <div id="hero-status-pills" class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2">
                 <button type="button" id="airtm-fijos-alert-badge" onclick="if(typeof switchTab==='function'){switchTab('personal');setTimeout(()=>document.getElementById('personal-fixed-card')?.scrollIntoView({behavior:'smooth',block:'start'}),80);}" class="ios-tap inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-apple-orange/15 text-apple-orange border border-apple-orange/20 hidden">
                   <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
-                  <span id="airtm-fijos-alert-text">Fijos · €0.00</span>
+                  <span id="airtm-fijos-alert-text">Fijos Â· â‚¬0.00</span>
                 </button>
                 <button type="button" id="airtm-held-pill" onclick="openSharedHoldBreakdownModal('held')" class="ios-tap inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-apple-orange/15 text-apple-orange border border-apple-orange/25 hidden">
                   <span class="w-1.5 h-1.5 rounded-full bg-apple-orange"></span>
-                  <span id="airtm-held-pill-text">Retenido · €0.00</span>
+                  <span id="airtm-held-pill-text">Retenido Â· â‚¬0.00</span>
                 </button>
                 <button type="button" id="airtm-owed-pill" onclick="openSharedHoldBreakdownModal('owed')" class="ios-tap inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-apple-blue/15 text-apple-blue border border-apple-blue/25 hidden">
                   <span class="w-1.5 h-1.5 rounded-full bg-apple-blue"></span>
-                  <span id="airtm-owed-pill-text">Por cobrar · €0.00</span>
+                  <span id="airtm-owed-pill-text">Por cobrar Â· â‚¬0.00</span>
                 </button>
               </div>
             </div>
 
             <!-- Quick Action Button -->
             <div id="snapshot-action-wrap" class="flex items-center pt-0.5 md:pt-1 shrink-0">
-              <button onclick="takeArqueoSnapshot()" id="btn-snapshot-trigger" aria-label="Registrar snapshot del patrimonio" class="ios-tap w-full md:w-auto justify-center px-4 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-b from-apple-blue to-[#0062CC] text-white rounded-2xl text-xs font-bold shadow-ios-float flex items-center gap-2 hover:brightness-105 transition whitespace-nowrap ring-1 ring-white/20" title="Registra el estado actual de tus cuentas como snapshot en el histórico">
+              <button onclick="takeArqueoSnapshot()" id="btn-snapshot-trigger" aria-label="Registrar snapshot del patrimonio" class="ios-tap w-full md:w-auto justify-center px-4 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-b from-apple-blue to-[#0062CC] text-white rounded-2xl text-xs font-bold shadow-ios-float flex items-center gap-2 hover:brightness-105 transition whitespace-nowrap ring-1 ring-white/20" title="Registra el estado actual de tus cuentas como snapshot en el histÃ³rico">
                 <i data-lucide="camera" class="w-4 h-4 shrink-0"></i>
                 <span id="snapshot-btn-label">Registrar Snapshot</span>
               </button>
@@ -320,7 +320,7 @@
             <div class="wealth-allocation-bar" aria-hidden="true">
               <div id="alloc-seg-airtm" class="wealth-segment bg-apple-green" style="width: 25%" title="Airtm"></div>
               <div id="alloc-seg-eur" class="wealth-segment bg-apple-blue" style="width: 35%" title="Bancos EUR"></div>
-              <div id="alloc-seg-loans" class="wealth-segment bg-apple-indigo" style="width: 25%" title="Préstamos"></div>
+              <div id="alloc-seg-loans" class="wealth-segment bg-apple-indigo" style="width: 25%" title="PrÃ©stamos"></div>
               <div id="alloc-seg-acc" class="wealth-segment bg-apple-purple" style="width: 15%" title="Acciones"></div>
             </div>
           </div>
@@ -334,7 +334,7 @@
                   <i data-lucide="zap" class="w-3.5 h-3.5"></i>
                 </span>
               </div>
-              <p id="stat-airtm-balance" class="stat-metric-number text-lg sm:text-xl font-extrabold font-mono text-apple-gray-900 dark:text-white mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">€0.00</p>
+              <p id="stat-airtm-balance" class="stat-metric-number text-lg sm:text-xl font-extrabold font-mono text-apple-gray-900 dark:text-white mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">â‚¬0.00</p>
               <span id="stat-airtm-share" class="hero-metric-sub text-[9px] font-medium text-apple-green block mt-0.5">Liquidez USD/EUR</span>
             </div>
 
@@ -345,7 +345,7 @@
                   <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
                 </span>
               </div>
-              <p id="stat-total-bancos" class="stat-metric-number text-lg sm:text-xl font-extrabold font-mono text-apple-gray-900 dark:text-white mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">€0.00</p>
+              <p id="stat-total-bancos" class="stat-metric-number text-lg sm:text-xl font-extrabold font-mono text-apple-gray-900 dark:text-white mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">â‚¬0.00</p>
               <span id="stat-bancos-eur-share" class="hero-metric-sub text-[9px] text-apple-gray-400 block mt-0.5">12 cuentas EUR</span>
             </div>
 
@@ -367,19 +367,19 @@
                   <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
                 </span>
               </div>
-              <p id="stat-acciones" class="stat-metric-number text-lg sm:text-xl font-extrabold font-mono text-apple-purple mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">€0.00</p>
-              <span id="stat-acciones-count" class="hero-metric-sub text-[9px] text-apple-gray-400 block mt-0.5">0 movs • Editar</span>
+              <p id="stat-acciones" class="stat-metric-number text-lg sm:text-xl font-extrabold font-mono text-apple-purple mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">â‚¬0.00</p>
+              <span id="stat-acciones-count" class="hero-metric-sub text-[9px] text-apple-gray-400 block mt-0.5">0 movs â€¢ Editar</span>
             </div>
 
             <div onclick="jumpToDebtorsSection()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();jumpToDebtorsSection()}" class="col-span-2 xs:col-span-1 ios-tap hero-metric-tile p-3 sm:p-3.5 rounded-2xl cursor-pointer transition group" data-accent="prestamos" title="Ir directo a Deudores">
               <div class="flex items-center justify-between gap-1.5">
-                <span class="text-[9px] sm:text-[10px] font-bold text-apple-gray-400 truncate uppercase tracking-wider">Préstamos</span>
+                <span class="text-[9px] sm:text-[10px] font-bold text-apple-gray-400 truncate uppercase tracking-wider">PrÃ©stamos</span>
                 <span class="hero-metric-icon bg-apple-indigo/12 text-apple-indigo group-hover:scale-105 transition">
                   <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
                 </span>
               </div>
-              <p id="stat-loans-to-capital" class="stat-metric-number text-lg sm:text-xl font-extrabold font-mono text-apple-indigo mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">€0.00</p>
-              <span class="hero-metric-sub text-[9px] text-apple-gray-400 block mt-0.5">Por cobrar • Ver deudores</span>
+              <p id="stat-loans-to-capital" class="stat-metric-number text-lg sm:text-xl font-extrabold font-mono text-apple-indigo mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">â‚¬0.00</p>
+              <span class="hero-metric-sub text-[9px] text-apple-gray-400 block mt-0.5">Por cobrar â€¢ Ver deudores</span>
             </div>
 
             <div id="hero-madre-tile" onclick="openModal('modal-edit-madre')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openModal('modal-edit-madre')}" class="ios-tap hero-metric-tile p-3 sm:p-3.5 rounded-2xl cursor-pointer transition group" data-accent="madre">
@@ -390,27 +390,27 @@
                 </span>
               </div>
               <p id="stat-capital-soles" class="stat-metric-number text-lg sm:text-xl font-extrabold font-mono text-apple-orange mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">S/. 0.00</p>
-              <span id="stat-madre-diff" class="hero-metric-sub text-[9px] text-apple-gray-400 block mt-0.5 truncate">Custodia • Editar</span>
+              <span id="stat-madre-diff" class="hero-metric-sub text-[9px] text-apple-gray-400 block mt-0.5 truncate">Custodia â€¢ Editar</span>
             </div>
 
             <div id="hero-profit-tile" class="hero-metric-tile p-3 sm:p-3.5 rounded-2xl" data-accent="profit">
               <div class="flex items-center justify-between gap-1.5">
                 <div>
                   <span class="text-[9px] sm:text-[10px] font-extrabold text-apple-gray-600 dark:text-apple-gray-200 block uppercase tracking-wider">Profit Hoy</span>
-                  <span class="text-[8px] text-apple-gray-400 sm:hidden">Variación + gastos</span>
+                  <span class="text-[8px] text-apple-gray-400 sm:hidden">VariaciÃ³n + gastos</span>
                 </div>
                 <span class="hero-metric-icon bg-apple-green/20 text-apple-green hidden sm:inline-flex">
                   <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                 </span>
               </div>
-              <p id="stat-profit-hoy" class="stat-metric-number text-lg sm:text-xl font-black font-mono text-apple-green mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">+€0.00</p>
+              <p id="stat-profit-hoy" class="stat-metric-number text-lg sm:text-xl font-black font-mono text-apple-green mt-1.5 leading-tight whitespace-nowrap tracking-tight" style="font-variant-numeric: tabular-nums;">+â‚¬0.00</p>
               <span class="hero-metric-sub text-[9px] text-apple-gray-500 dark:text-apple-gray-400 block mt-0.5">Rendimiento neto</span>
             </div>
           </div>
         </div>
             </div>
 
-            <!-- Slide 2: Radar FX (7D / 30D) — Hero sin marco exterior, con sparkline animado -->
+            <!-- Slide 2: Radar FX (7D / 30D) â€” Hero sin marco exterior, con sparkline animado -->
             <div id="capital-hero-slide-fx" class="capital-hero-slide">
               <div id="fx-radar-widget" class="fx-hero-card rounded-[30px] p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between gap-3">
                 <!-- Glowing SVG Sparkline Backdrop (real 7D/30D curve of selected pair) -->
@@ -438,14 +438,14 @@
 
                 <!-- Hero Focal Point: Big Rate + Delta Pill + Period Bounds -->
                 <div class="relative z-10 text-center py-2">
-                  <p id="fx-hero-kicker" class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-apple-gray-400">1 EURO EN DÓLARES · 7 DÍAS</p>
+                  <p id="fx-hero-kicker" class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-apple-gray-400">1 EURO EN DÃ“LARES Â· 7 DÃAS</p>
                   <div class="flex items-baseline justify-center gap-2 mt-1.5">
-                    <span id="fx-hero-rate" class="fx-hero-rate-num font-black font-sans text-apple-gray-900 dark:text-white leading-none tabular-nums">—</span>
+                    <span id="fx-hero-rate" class="fx-hero-rate-num font-black font-sans text-apple-gray-900 dark:text-white leading-none tabular-nums">â€”</span>
                     <span id="fx-hero-unit" class="text-xl sm:text-2xl font-bold text-apple-gray-400 leading-none">$</span>
                   </div>
                   <div class="flex items-center justify-center gap-2.5 mt-2.5 flex-wrap">
-                    <span id="fx-hero-delta-pill" class="fx-radar-badge is-neutral">Cargando…</span>
-                    <span id="fx-hero-bounds" class="text-[11.5px] font-mono text-apple-gray-400 tabular-nums">Mín — · Máx —</span>
+                    <span id="fx-hero-delta-pill" class="fx-radar-badge is-neutral">Cargandoâ€¦</span>
+                    <span id="fx-hero-bounds" class="text-[11.5px] font-mono text-apple-gray-400 tabular-nums">MÃ­n â€” Â· MÃ¡x â€”</span>
                   </div>
                 </div>
 
@@ -457,7 +457,7 @@
                       <span>Conviene hoy</span>
                     </div>
                     <div id="fx-radar-good-list" class="space-y-1.5">
-                      <span class="text-xs text-apple-gray-400">—</span>
+                      <span class="text-xs text-apple-gray-400">â€”</span>
                     </div>
                   </div>
                   <div class="pl-3">
@@ -466,7 +466,7 @@
                       <span>Evita / +margen</span>
                     </div>
                     <div id="fx-radar-avoid-list" class="space-y-1.5">
-                      <span class="text-xs text-apple-gray-400">—</span>
+                      <span class="text-xs text-apple-gray-400">â€”</span>
                     </div>
                   </div>
                 </div>
@@ -477,7 +477,7 @@
                     <div class="fx-conv-cell">
                       <button type="button" id="fx-sim-from-btn" onclick="cycleFxSimCurrency('from')" class="fx-conv-cur ios-tap" title="Toca para cambiar divisa">
                         <span id="fx-sim-from-label">USDC</span>
-                        <span class="opacity-45 text-[9px]">▾</span>
+                        <span class="opacity-45 text-[9px]">â–¾</span>
                       </button>
                       <input type="number" id="fx-sim-amount" value="1000" min="1" step="any" inputmode="decimal" oninput="renderFxSimVerdict()" aria-label="Monto a simular" class="fx-conv-input">
                     </div>
@@ -489,14 +489,14 @@
                     <div class="fx-conv-cell is-result">
                       <button type="button" id="fx-sim-to-btn" onclick="cycleFxSimCurrency('to')" class="fx-conv-cur ios-tap" title="Toca para cambiar divisa">
                         <span id="fx-sim-to-label">EUR</span>
-                        <span class="opacity-45 text-[9px]">▾</span>
+                        <span class="opacity-45 text-[9px]">â–¾</span>
                       </button>
-                      <span id="fx-sim-output" class="fx-conv-output">—</span>
+                      <span id="fx-sim-output" class="fx-conv-output">â€”</span>
                     </div>
                   </div>
                   <div class="flex items-center justify-between gap-2 mt-2 px-1">
-                    <p id="fx-sim-text" class="text-[11px] text-apple-gray-500 dark:text-gray-300 leading-tight truncate">Calculando ventaja…</p>
-                    <span id="fx-sim-pill" class="fx-radar-badge is-neutral shrink-0">…</span>
+                    <p id="fx-sim-text" class="text-[11px] text-apple-gray-500 dark:text-gray-300 leading-tight truncate">Calculando ventajaâ€¦</p>
+                    <span id="fx-sim-pill" class="fx-radar-badge is-neutral shrink-0">â€¦</span>
                   </div>
                 </div>
               </div>
@@ -515,13 +515,13 @@
           <div class="flex items-center justify-between gap-2 mb-2.5 sm:mb-3 px-1">
             <h2 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-apple-gray-400 flex items-center gap-1.5 whitespace-nowrap">
               <i data-lucide="layers" class="w-3.5 h-3.5 text-apple-blue shrink-0"></i>
-              <span class="sm:hidden">Bóvedas &amp; Cuentas</span>
-              <span class="hidden sm:inline">Bóvedas &amp; Cuentas de Operación</span>
+              <span class="sm:hidden">BÃ³vedas &amp; Cuentas</span>
+              <span class="hidden sm:inline">BÃ³vedas &amp; Cuentas de OperaciÃ³n</span>
             </h2>
-            <span id="banks-last-sync-badge" class="text-[10px] font-medium text-apple-gray-400 whitespace-nowrap flex items-center gap-1.5" title="Última sincronización automática de bancos">
+            <span id="banks-last-sync-badge" class="text-[10px] font-medium text-apple-gray-400 whitespace-nowrap flex items-center gap-1.5" title="Ãšltima sincronizaciÃ³n automÃ¡tica de bancos">
               <span id="banks-last-sync-dot" class="w-1.5 h-1.5 rounded-full bg-apple-gray-400/60 shrink-0"></span>
-              <span id="banks-last-sync-mobile" class="sm:hidden">Bancos · --:--</span>
-              <span id="banks-last-sync-desktop" class="hidden sm:inline">Última sync bancaria · --:--</span>
+              <span id="banks-last-sync-mobile" class="sm:hidden">Bancos Â· --:--</span>
+              <span id="banks-last-sync-desktop" class="hidden sm:inline">Ãšltima sync bancaria Â· --:--</span>
             </span>
           </div>
 
@@ -535,13 +535,13 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
               <div class="flex items-center gap-2">
-                <h3 class="text-sm sm:text-base font-bold text-apple-gray-900 dark:text-white">Línea de Tiempo de Arqueos</h3>
+                <h3 class="text-sm sm:text-base font-bold text-apple-gray-900 dark:text-white">LÃ­nea de Tiempo de Arqueos</h3>
                 <span id="arqueo-count-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-blue/10 text-apple-blue">
                   0 snapshots
                 </span>
               </div>
               <p class="text-[11px] sm:text-xs text-apple-gray-400">
-                Mantén una fila pulsada para editar.
+                MantÃ©n una fila pulsada para editar.
               </p>
             </div>
             <div class="flex items-center gap-2">
@@ -563,8 +563,8 @@
                 <tr>
                   <th class="arqueo-sticky-col py-3 px-3">Fecha y Hora</th>
                   <th class="py-3 px-3 text-right">Capital Total</th>
-                  <th class="py-3 px-3 text-right">Variación</th>
-                  <th class="py-3 px-3 text-right">Gastos Día</th>
+                  <th class="py-3 px-3 text-right">VariaciÃ³n</th>
+                  <th class="py-3 px-3 text-right">Gastos DÃ­a</th>
                   <th class="py-3 px-3 text-right text-apple-green font-bold">Profit Diario</th>
                   <th class="py-3 px-2 text-right">Airtm</th>
                   <th class="py-3 px-2 text-right">N26</th>
@@ -582,7 +582,7 @@
                   <th class="py-3 px-2 text-right">BCP (S/.)</th>
                   <th class="py-3 px-2 text-right">Interb. (S/.)</th>
                   <th class="py-3 px-2 text-right">Por Cobrar</th>
-                  <th class="py-3 px-3 text-center">Acción</th>
+                  <th class="py-3 px-3 text-center">AcciÃ³n</th>
                 </tr>
               </thead>
               <tbody id="arqueo-table-body" class="divide-y divide-apple-gray-200/40 dark:divide-apple-gray-700/40 font-mono text-[11px]">
@@ -593,7 +593,7 @@
           </div>
           <div id="arqueo-scroll-hint" class="mt-2 flex items-center justify-center gap-1.5 text-[9px] font-semibold text-apple-gray-400 sm:hidden">
             <i data-lucide="move-horizontal" class="w-3 h-3"></i>
-            <span>Desliza horizontalmente para ver más cuentas</span>
+            <span>Desliza horizontalmente para ver mÃ¡s cuentas</span>
           </div>
         </div>
 
@@ -603,7 +603,7 @@
       <!-- TAB 2: PERSONAL BUDGET & CYCLE (15 AL 14)                  -->
       <!-- ========================================================== -->
 <section class="space-y-5 sm:space-y-6 hidden" id="view-personal">
-<!-- Personal Finance · editorial heading (purely presentational) -->
+<!-- Personal Finance Â· editorial heading (purely presentational) -->
 <div aria-label="Resumen de finanzas personales" class="personal-page-heading">
 <div class="personal-page-heading-copy">
 <span class="personal-page-eyebrow"><span class="personal-status-dot"></span> TU ESPACIO FINANCIERO</span>
@@ -630,7 +630,7 @@
 </svg>
 <div class="personal-ring-center absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-1">
 <span class="personal-ring-center-label uppercase font-bold tracking-wider text-apple-gray-400">Disponible</span>
-<span class="personal-ring-center-value font-black font-mono text-apple-gray-900 dark:text-white whitespace-nowrap leading-tight mt-1" id="personal-disp-eur">€0.00</span>
+<span class="personal-ring-center-value font-black font-mono text-apple-gray-900 dark:text-white whitespace-nowrap leading-tight mt-1" id="personal-disp-eur">â‚¬0.00</span>
 <span class="personal-ring-center-meta font-semibold text-apple-blue mt-1" id="personal-ring-percent">0% comprometido</span>
 </div>
 </div>
@@ -642,7 +642,7 @@
 <button class="text-[9px] text-apple-blue font-bold hover:underline" onclick="openModal('modal-config-cycle')">Configurar</button>
 </div>
 <span class="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-apple-blue/10 text-apple-blue whitespace-nowrap" id="personal-days-remaining-pill-mobile">
-                      -- días
+                      -- dÃ­as
                     </span>
 </div>
 <div class="flex items-center gap-1.5">
@@ -652,10 +652,10 @@
 </div>
 <div class="p-2.5 rounded-2xl bg-apple-blue/5 dark:bg-apple-blue/10 border border-apple-blue/20 flex items-center justify-between gap-2">
 <div class="min-w-0">
-<p class="text-[10px] font-semibold text-apple-gray-700 dark:text-apple-gray-200 leading-tight">Límite Diario</p>
+<p class="text-[10px] font-semibold text-apple-gray-700 dark:text-apple-gray-200 leading-tight">LÃ­mite Diario</p>
 <p class="text-[8px] text-apple-gray-400 truncate">Fijos protegidos</p>
 </div>
-<span class="text-sm font-black font-mono text-apple-blue whitespace-nowrap shrink-0" id="personal-daily-allowance-mobile">€0.00 / día</span>
+<span class="text-sm font-black font-mono text-apple-blue whitespace-nowrap shrink-0" id="personal-daily-allowance-mobile">â‚¬0.00 / dÃ­a</span>
 </div>
 </div>
 </div>
@@ -670,23 +670,23 @@
 </div>
 <div class="flex items-center gap-2 mt-0.5">
 <select class="text-xs font-bold bg-apple-gray-100 dark:bg-apple-gray-800 rounded-lg px-2 py-1 border border-apple-gray-300 dark:border-apple-gray-700 text-apple-gray-900 dark:text-white" id="select-active-cycle" onchange="changeActiveCycle(this.value)">
-<!-- Ciclos calculados dinámicamente -->
+<!-- Ciclos calculados dinÃ¡micamente -->
 </select>
 <span class="text-[11px] sm:text-xs text-apple-gray-500 font-medium" id="personal-cycle-range"></span>
 </div>
 </div>
 <span class="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-apple-blue/10 text-apple-blue whitespace-nowrap" id="personal-days-remaining-pill">
-                    -- días restantes
+                    -- dÃ­as restantes
                   </span>
 </div>
 <!-- Desktop Daily Spending Allowance -->
 <div class="hidden sm:block p-3 sm:p-3.5 rounded-2xl bg-apple-blue/5 dark:bg-apple-blue/10 border border-apple-blue/20">
 <div class="flex items-center justify-between gap-3">
 <div>
-<p class="text-xs font-medium text-apple-gray-600 dark:text-apple-gray-300">Límite Diario Variable</p>
-<p class="text-[10px] text-apple-gray-400">Disponible día a día / días restantes (Alquiler protegido)</p>
+<p class="text-xs font-medium text-apple-gray-600 dark:text-apple-gray-300">LÃ­mite Diario Variable</p>
+<p class="text-[10px] text-apple-gray-400">Disponible dÃ­a a dÃ­a / dÃ­as restantes (Alquiler protegido)</p>
 </div>
-<span class="text-base sm:text-lg font-black font-mono text-apple-blue whitespace-nowrap shrink-0" id="personal-daily-allowance">€0.00 / día</span>
+<span class="text-base sm:text-lg font-black font-mono text-apple-blue whitespace-nowrap shrink-0" id="personal-daily-allowance">â‚¬0.00 / dÃ­a</span>
 </div>
 </div>
 <!-- Projection Banner -->
@@ -700,42 +700,42 @@
 <span class="text-[9px] sm:text-[10px] text-apple-gray-400 truncate">Presupuesto</span>
 
 </div>
-<p class="text-xs sm:text-sm font-bold text-apple-gray-900 dark:text-white mt-0.5 whitespace-nowrap" id="personal-budget-fixed">€600.00</p>
+<p class="text-xs sm:text-sm font-bold text-apple-gray-900 dark:text-white mt-0.5 whitespace-nowrap" id="personal-budget-fixed">â‚¬600.00</p>
 <span class="text-[8px] text-apple-gray-400 block mt-0.5 truncate">Tope del ciclo</span>
 </div>
 <div class="p-2 sm:p-2.5 rounded-xl bg-apple-gray-100/70 dark:bg-apple-gray-800/50">
 <span class="text-[9px] sm:text-[10px] text-apple-gray-400 block truncate">Fijos del Ciclo</span>
-<p class="text-xs sm:text-sm font-bold text-apple-orange mt-0.5 whitespace-nowrap" id="personal-total-fixed-spent">€0.00</p>
+<p class="text-xs sm:text-sm font-bold text-apple-orange mt-0.5 whitespace-nowrap" id="personal-total-fixed-spent">â‚¬0.00</p>
 <span class="text-[8px] text-apple-gray-400 block mt-0.5 truncate" id="personal-fixed-status-mini">0 pagados</span>
 </div>
 <div class="p-2 sm:p-2.5 rounded-xl bg-apple-gray-100/70 dark:bg-apple-gray-800/50">
 <span class="text-[9px] sm:text-[10px] text-apple-gray-400 block truncate">Variables</span>
-<p class="text-xs sm:text-sm font-bold text-apple-red mt-0.5 whitespace-nowrap" id="personal-total-spent">€0.00</p>
-<span class="text-[8px] text-apple-gray-400 block mt-0.5 truncate" id="personal-var-budget-mini">De €0.00 libres</span>
+<p class="text-xs sm:text-sm font-bold text-apple-red mt-0.5 whitespace-nowrap" id="personal-total-spent">â‚¬0.00</p>
+<span class="text-[8px] text-apple-gray-400 block mt-0.5 truncate" id="personal-var-budget-mini">De â‚¬0.00 libres</span>
 </div>
 </div>
 </div>
 </div>
-</div><div class="personal-category-card apple-card rounded-3xl p-4 sm:p-6 shadow-ios-card mb-4" id="personal-category-insights"><div class="pf-section-rail-label" id="pf-analytics-label"><span>01 / ANÁLISIS DEL CICLO</span><small>Entiende tus gastos de un vistazo</small></div>
+</div><div class="personal-category-card apple-card rounded-3xl p-4 sm:p-6 shadow-ios-card mb-4" id="personal-category-insights"><div class="pf-section-rail-label" id="pf-analytics-label"><span>01 / ANÃLISIS DEL CICLO</span><small>Entiende tus gastos de un vistazo</small></div>
 <div class="personal-studio-top">
 <div class="min-w-0">
 <div class="personal-studio-eyebrow">DESGLOSE DEL CICLO</div>
-<h3 class="text-base sm:text-lg font-extrabold text-apple-gray-900 dark:text-white mt-1 tracking-tight">Categorías y movimientos</h3>
-<p class="text-[10px] sm:text-xs text-apple-gray-400 mt-1" id="personal-category-period">Distribución del ciclo actual</p>
+<h3 class="text-base sm:text-lg font-extrabold text-apple-gray-900 dark:text-white mt-1 tracking-tight">CategorÃ­as y movimientos</h3>
+<p class="text-[10px] sm:text-xs text-apple-gray-400 mt-1" id="personal-category-period">DistribuciÃ³n del ciclo actual</p>
 </div>
-<button class="personal-budget-edit" onclick="openCategoryBudgetEditor()" type="button"><i class="w-3.5 h-3.5" data-lucide="sliders-horizontal"></i><span>Límites</span></button>
+<button class="personal-budget-edit" onclick="openCategoryBudgetEditor()" type="button"><i class="w-3.5 h-3.5" data-lucide="sliders-horizontal"></i><span>LÃ­mites</span></button>
 </div>
 <div class="personal-budget-summary">
-<div class="personal-budget-stat"><span>Gastado</span><strong class="text-apple-gray-900 dark:text-white" id="personal-category-total">€0,00</strong></div>
-<div class="personal-budget-stat"><span>Presupuesto</span><strong class="text-apple-blue" id="personal-budget-total">Sin límite</strong></div>
-<div class="personal-budget-stat"><span>Disponible</span><strong class="text-apple-green" id="personal-budget-remaining">—</strong></div>
+<div class="personal-budget-stat"><span>Gastado</span><strong class="text-apple-gray-900 dark:text-white" id="personal-category-total">â‚¬0,00</strong></div>
+<div class="personal-budget-stat"><span>Presupuesto</span><strong class="text-apple-blue" id="personal-budget-total">Sin lÃ­mite</strong></div>
+<div class="personal-budget-stat"><span>Disponible</span><strong class="text-apple-green" id="personal-budget-remaining">â€”</strong></div>
 </div>
 <div id="personal-category-overview">
 <div class="flex items-center justify-between gap-3 mb-2.5">
-<div><p class="text-[11px] font-bold text-apple-gray-900 dark:text-white">Categorías</p><p class="text-[9px] text-apple-gray-400 mt-0.5" id="personal-budget-caption">Selecciona una categoría para consultar gastos y límites</p></div>
-<span class="text-[9px] font-bold px-2 py-1 rounded-full bg-apple-gray-100 dark:bg-apple-gray-800 text-apple-gray-500" id="personal-category-count">0 categorías</span>
+<div><p class="text-[11px] font-bold text-apple-gray-900 dark:text-white">CategorÃ­as</p><p class="text-[9px] text-apple-gray-400 mt-0.5" id="personal-budget-caption">Selecciona una categorÃ­a para consultar gastos y lÃ­mites</p></div>
+<span class="text-[9px] font-bold px-2 py-1 rounded-full bg-apple-gray-100 dark:bg-apple-gray-800 text-apple-gray-500" id="personal-category-count">0 categorÃ­as</span>
 </div>
-<div class="space-y-2" id="personal-category-breakdown"><div class="personal-insight-empty"><p class="text-xs text-apple-gray-400">Tus categorías aparecerán aquí cuando registres gastos.</p></div></div>
+<div class="space-y-2" id="personal-category-breakdown"><div class="personal-insight-empty"><p class="text-xs text-apple-gray-400">Tus categorÃ­as aparecerÃ¡n aquÃ­ cuando registres gastos.</p></div></div>
 </div>
 <div aria-live="polite" class="hidden" id="personal-category-detail"></div>
 </div><aside class="personal-rail" id="personal-rail"><div class="personal-fixed-card apple-card rounded-3xl p-4 sm:p-5 shadow-ios-card" id="personal-fixed-card">
@@ -746,7 +746,7 @@
 <span class="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-apple-orange/10 text-apple-orange shrink-0" id="badge-fixed-count">0 fijos</span>
 <i id="fixed-collapse-chevron" class="w-3.5 h-3.5 text-apple-gray-400 transition-transform duration-200 ml-auto shrink-0" data-lucide="chevron-down"></i>
 </button>
-<button class="ios-tap px-2.5 py-1.5 bg-apple-gray-200/80 dark:bg-apple-gray-800 text-apple-gray-800 dark:text-white hover:bg-apple-gray-300 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition shrink-0 whitespace-nowrap" onclick="openModal('modal-add-fixed-expense')" title="Añadir gasto fijo">
+<button class="ios-tap px-2.5 py-1.5 bg-apple-gray-200/80 dark:bg-apple-gray-800 text-apple-gray-800 dark:text-white hover:bg-apple-gray-300 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition shrink-0 whitespace-nowrap" onclick="openModal('modal-add-fixed-expense')" title="AÃ±adir gasto fijo">
 <i class="w-3.5 h-3.5" data-lucide="plus"></i>
 <span>Fijo</span>
 </button>
@@ -761,8 +761,8 @@
 <img alt="BCP" class="bank-mini-logo-img" decoding="async" fetchpriority="low" height="28" loading="lazy" referrerpolicy="no-referrer" src="https://upload.wikimedia.org/wikipedia/commons/0/0d/Logo-bcp-vector.svg" onerror="if(this.dataset.fb!=='1'){this.dataset.fb='1';this.src='https://upload.wikimedia.org/wikipedia/commons/5/5e/Logobcp.png';}" width="28"/>
 </div>
 <div class="min-w-0">
-<h3 class="text-xs font-bold text-apple-gray-900 dark:text-white leading-tight truncate">Crédito BCP</h3>
-<span class="text-[9.5px] font-semibold text-apple-orange" id="bcp-days-countdown">Corte día 20</span>
+<h3 class="text-xs font-bold text-apple-gray-900 dark:text-white leading-tight truncate">CrÃ©dito BCP</h3>
+<span class="text-[9.5px] font-semibold text-apple-orange" id="bcp-days-countdown">Corte dÃ­a 20</span>
 </div>
 </div>
 <button class="ios-tap px-2.5 py-1.5 bg-apple-gray-200/80 hover:bg-apple-gray-300 dark:bg-apple-gray-800 dark:hover:bg-apple-gray-700 text-apple-gray-800 dark:text-white rounded-xl text-[10.5px] font-semibold transition shrink-0" onclick="openModal('modal-bcp-edit')">
@@ -803,7 +803,7 @@ Historial
 </button>
 </div>
 </div>
-<!-- Barra rápida de filtros y búsqueda para Gastos Personales -->
+<!-- Barra rÃ¡pida de filtros y bÃºsqueda para Gastos Personales -->
 <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-2.5 pb-2 border-b border-apple-gray-200/40 dark:border-apple-gray-700/40">
 <div id="personal-expense-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
 <button type="button" data-exp-filter="all" onclick="setPersonalExpenseFilter('all')" class="personal-filter-pill is-active">Todos</button>
@@ -824,11 +824,11 @@ Historial
 <div aria-hidden="true" aria-labelledby="category-budget-title" aria-modal="true" class="fixed inset-0 flex items-center justify-center p-3.5 bg-black/45 backdrop-blur-md hidden" id="modal-category-budgets" onclick="if(event.target===this) closeCategoryBudgetEditor()" role="dialog" tabindex="-1">
 <div class="apple-card rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-ios-sheet max-h-[88dvh] overflow-y-auto">
 <div class="flex items-start justify-between gap-3 pb-4 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50">
-<div><p class="personal-studio-eyebrow">Personal · configuración</p><h3 class="text-lg font-extrabold text-apple-gray-900 dark:text-white mt-1" id="category-budget-title">Límites por categoría</h3></div>
+<div><p class="personal-studio-eyebrow">Personal Â· configuraciÃ³n</p><h3 class="text-lg font-extrabold text-apple-gray-900 dark:text-white mt-1" id="category-budget-title">LÃ­mites por categorÃ­a</h3></div>
 <button aria-label="Cerrar" class="p-2 rounded-full text-apple-gray-400 hover:bg-apple-gray-100 dark:hover:bg-apple-gray-800" onclick="closeCategoryBudgetEditor()" type="button"><i class="w-4 h-4" data-lucide="x"></i></button>
 </div>
 <div class="mt-2" id="category-budget-editor-rows"></div>
-<div class="ux-modal-actions flex gap-2 justify-end pt-4 mt-2 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50"><button class="ux-modal-cancel px-4 py-2.5 rounded-xl text-xs font-bold text-apple-gray-500" onclick="closeCategoryBudgetEditor()" type="button">Cancelar</button><button class="ux-modal-primary ios-tap px-5 py-2.5 rounded-xl text-xs font-bold bg-apple-blue text-white shadow-ios-sm disabled:opacity-40 disabled:cursor-not-allowed" data-budget-save="" onclick="saveCategoryBudgets()" type="button"><i class="w-4 h-4" data-lucide="check"></i><span>Guardar límites</span></button></div>
+<div class="ux-modal-actions flex gap-2 justify-end pt-4 mt-2 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50"><button class="ux-modal-cancel px-4 py-2.5 rounded-xl text-xs font-bold text-apple-gray-500" onclick="closeCategoryBudgetEditor()" type="button">Cancelar</button><button class="ux-modal-primary ios-tap px-5 py-2.5 rounded-xl text-xs font-bold bg-apple-blue text-white shadow-ios-sm disabled:opacity-40 disabled:cursor-not-allowed" data-budget-save="" onclick="saveCategoryBudgets()" type="button"><i class="w-4 h-4" data-lucide="check"></i><span>Guardar lÃ­mites</span></button></div>
 </div>
 </div>
 <!-- Fixed Recurring Expenses Section with Interactive Cupertino Check -->
@@ -838,12 +838,12 @@ Historial
 </section>
 
       <!-- ========================================================== -->
-      <!-- TAB 3: PRÉSTAMOS, DEUDORES & DOSSIER MULTIDIVISA           -->
+      <!-- TAB 3: PRÃ‰STAMOS, DEUDORES & DOSSIER MULTIDIVISA           -->
       <!-- ========================================================== -->
       <section id="view-prestamos" class="space-y-5 sm:space-y-6 hidden">
         <div id="liquidity-compact-card" class="apple-card rounded-3xl p-4 sm:p-5 shadow-ios-card">
           <div class="flex items-center gap-2 mb-3"><i data-lucide="wallet" class="w-4 h-4 text-apple-blue"></i><h3 class="text-sm font-bold">Liquidez y recomendaciones</h3></div>
-          <div id="liquidity-advisor-content"><p class="text-xs text-apple-gray-400">Calculando distribución de saldos…</p></div>
+          <div id="liquidity-advisor-content"><p class="text-xs text-apple-gray-400">Calculando distribuciÃ³n de saldosâ€¦</p></div>
         </div>
 
         <!-- Resumen unificado: los importes y filtros viven en el directorio de deudas. -->
@@ -866,17 +866,17 @@ Historial
             <div class="grid grid-cols-3 gap-2 mb-3">
               <button onclick="setDebtorsDirectoryView('active')" class="text-left p-2.5 rounded-2xl bg-apple-blue/8 dark:bg-apple-blue/10 border border-apple-blue/10 hover:border-apple-blue/25 transition">
                 <span class="text-[9px] font-bold uppercase tracking-wider text-apple-blue">Deudores</span>
-                <p id="debtors-total-receivable" class="text-sm sm:text-base font-black font-mono text-apple-blue mt-0.5">€0.00</p>
+                <p id="debtors-total-receivable" class="text-sm sm:text-base font-black font-mono text-apple-blue mt-0.5">â‚¬0.00</p>
                 <span id="debtors-count-receivable" class="text-[9px] text-apple-gray-400">0 personas</span>
               </button>
               <button onclick="setDebtorsDirectoryView('payable')" class="text-left p-2.5 rounded-2xl bg-apple-red/5 dark:bg-apple-red/10 border border-apple-red/10 hover:border-apple-red/25 transition">
                 <span class="text-[9px] font-bold uppercase tracking-wider text-apple-red">Deudas</span>
-                <p id="debtors-total-payable" class="text-sm sm:text-base font-black font-mono text-apple-red mt-0.5">€0.00</p>
+                <p id="debtors-total-payable" class="text-sm sm:text-base font-black font-mono text-apple-red mt-0.5">â‚¬0.00</p>
                 <span id="debtors-count-payable" class="text-[9px] text-apple-gray-400">0 personas</span>
               </button>
               <button onclick="setDebtorsDirectoryView('history')" class="text-left p-2.5 rounded-2xl bg-apple-gray-100/70 dark:bg-apple-gray-800/50 border border-apple-gray-200/50 dark:border-apple-gray-700/50 hover:border-apple-gray-300 transition">
                 <span class="text-[9px] font-bold uppercase tracking-wider text-apple-gray-500">Balance neto</span>
-                <p id="debtors-net-balance" class="text-sm sm:text-base font-black font-mono text-apple-gray-900 dark:text-white mt-0.5">€0.00</p>
+                <p id="debtors-net-balance" class="text-sm sm:text-base font-black font-mono text-apple-gray-900 dark:text-white mt-0.5">â‚¬0.00</p>
                 <span id="debtors-count-history" class="text-[9px] text-apple-gray-400">0 saldadas</span>
               </button>
             </div>
@@ -932,17 +932,17 @@ Historial
             <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-5 sm:mb-6">
               <div class="p-2.5 sm:p-3 rounded-2xl bg-apple-gray-100/60 dark:bg-apple-gray-800/40">
                 <span id="dossier-label-prestado" class="text-[9px] sm:text-[10px] font-semibold text-apple-gray-400">Prestado por ti</span>
-                <p id="dossier-total-prestado" class="text-sm sm:text-base font-bold font-mono text-apple-orange mt-0.5">€0.00</p>
+                <p id="dossier-total-prestado" class="text-sm sm:text-base font-bold font-mono text-apple-orange mt-0.5">â‚¬0.00</p>
                 <span id="dossier-prestado-breakdown" class="text-[8px] sm:text-[9px] text-apple-gray-400 block truncate"></span>
               </div>
               <div class="p-2.5 sm:p-3 rounded-2xl bg-apple-gray-100/60 dark:bg-apple-gray-800/40">
                 <span id="dossier-label-pagado" class="text-[9px] sm:text-[10px] font-semibold text-apple-gray-400">Devuelto</span>
-                <p id="dossier-total-pagado" class="text-sm sm:text-base font-bold font-mono text-apple-green mt-0.5">€0.00</p>
+                <p id="dossier-total-pagado" class="text-sm sm:text-base font-bold font-mono text-apple-green mt-0.5">â‚¬0.00</p>
                 <span id="dossier-pagado-breakdown" class="text-[8px] sm:text-[9px] text-apple-gray-400 block truncate"></span>
               </div>
               <div class="p-2.5 sm:p-3 rounded-2xl bg-apple-blue/5 dark:bg-apple-blue/10 border border-apple-blue/20">
                 <span class="text-[9px] sm:text-[10px] font-semibold text-apple-blue">Saldo Resta</span>
-                <p id="dossier-resta" class="text-sm sm:text-base font-black font-mono mt-0.5 text-apple-blue">€0.00</p>
+                <p id="dossier-resta" class="text-sm sm:text-base font-black font-mono mt-0.5 text-apple-blue">â‚¬0.00</p>
                 <span id="dossier-resta-breakdown" class="text-[8px] sm:text-[9px] text-apple-gray-400 block truncate">Te debe</span>
               </div>
             </div>
@@ -995,18 +995,18 @@ Historial
             </button>
           </div>
 
-          <div id="loans-table-scroll" class="hidden mt-3 overflow-x-auto rounded-2xl border border-apple-gray-200/50 dark:border-apple-gray-700/50" tabindex="0" role="region" aria-label="Libro de préstamos, desplazable horizontal y verticalmente">
+          <div id="loans-table-scroll" class="hidden mt-3 overflow-x-auto rounded-2xl border border-apple-gray-200/50 dark:border-apple-gray-700/50" tabindex="0" role="region" aria-label="Libro de prÃ©stamos, desplazable horizontal y verticalmente">
             <table class="w-full text-left text-xs whitespace-nowrap">
               <thead class="bg-apple-gray-100/70 dark:bg-apple-gray-800/70 text-apple-gray-400 uppercase font-semibold text-[10px]">
                 <tr>
                   <th class="py-3 px-3">Fecha</th>
                   <th class="py-3 px-3">Persona</th>
                   <th class="py-3 px-3">Detalle / Motivo</th>
-                  <th class="py-3 px-3">Categoría</th>
+                  <th class="py-3 px-3">CategorÃ­a</th>
                   <th class="py-3 px-3">Moneda</th>
                   <th class="py-3 px-3 text-right">Monto Original</th>
-                  <th class="py-3 px-3 text-right">Equiv. EUR (€)</th>
-                  <th class="py-3 px-3 text-center">Acción</th>
+                  <th class="py-3 px-3 text-right">Equiv. EUR (â‚¬)</th>
+                  <th class="py-3 px-3 text-center">AcciÃ³n</th>
                 </tr>
               </thead>
               <tbody id="loans-table-body" class="divide-y divide-apple-gray-200/40 dark:divide-apple-gray-700/40 font-mono text-[11px]">
@@ -1020,14 +1020,14 @@ Historial
 
     </main>
 
-    <!-- Floating Action Button (FAB) exclusivo para la pestaña Personal -->
+    <!-- Floating Action Button (FAB) exclusivo para la pestaÃ±a Personal -->
     <button id="fab-add-personal-expense" onclick="openModal('modal-add-expense')" class="ios-personal-fab ios-tap hidden" aria-label="Registrar nuevo gasto personal" title="Registrar Gasto Personal">
       <i data-lucide="plus" class="w-4 h-4 stroke-[2.75]"></i>
       <span>Nuevo Gasto</span>
     </button>
 
     <!-- iOS-style bottom tab bar (iPhone / Mobile) -->
-    <nav class="ipad:hidden ios-bottom-tabbar" aria-label="Navegación principal">
+    <nav class="ipad:hidden ios-bottom-tabbar" aria-label="NavegaciÃ³n principal">
       <div class="flex items-stretch gap-1 max-w-md mx-auto w-full">
         <div class="ios-bottom-tab-indicator" aria-hidden="true"></div>
         <button onclick="switchTab('airtm')" id="tab-mobile-airtm" class="ios-bottom-tab active" aria-label="Arqueos">
@@ -1038,9 +1038,9 @@ Historial
           <i data-lucide="credit-card"></i>
           <span>Personal</span>
         </button>
-        <button onclick="switchTab('prestamos')" id="tab-mobile-prestamos" class="ios-bottom-tab" aria-label="Préstamos">
+        <button onclick="switchTab('prestamos')" id="tab-mobile-prestamos" class="ios-bottom-tab" aria-label="PrÃ©stamos">
           <i data-lucide="users"></i>
-          <span>Préstamos</span>
+          <span>PrÃ©stamos</span>
         </button>
       </div>
     </nav>
@@ -1051,7 +1051,7 @@ Historial
   <!-- MODALES DE CONTROL (CUPERTINO SHEET MODALS)                -->
   <!-- ========================================================== -->
 
-  <!-- MODAL: MARCAR GASTO FIJO COMO PAGADO (SELECCIÓN DE BANCO & DÉBITO) -->
+  <!-- MODAL: MARCAR GASTO FIJO COMO PAGADO (SELECCIÃ“N DE BANCO & DÃ‰BITO) -->
   <div id="modal-pay-fixed" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-ios-sheet">
       <div class="flex items-center justify-between mb-4">
@@ -1069,12 +1069,12 @@ Historial
 
         <div class="rev-hero-box">
           <span id="pay-fixed-concept" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-apple-gray-200/70 dark:bg-white/10 text-apple-gray-700 dark:text-apple-gray-200">Alquiler</span>
-          <p id="pay-fixed-amount" class="hidden">€250.00</p>
+          <p id="pay-fixed-amount" class="hidden">â‚¬250.00</p>
           <div class="mt-2 flex items-baseline justify-center gap-1">
-            <span class="text-xl font-bold font-mono text-apple-gray-400">€</span>
+            <span class="text-xl font-bold font-mono text-apple-gray-400">â‚¬</span>
             <input type="number" step="0.01" min="0.01" required id="pay-fixed-amount-input" oninput="updatePayFixedSplitPreview('total')" class="w-36 text-center text-3xl font-black font-mono tracking-tight bg-transparent text-apple-gray-900 dark:text-white focus:outline-none" inputmode="decimal">
           </div>
-          <p id="pay-fixed-amount-helper" class="text-[11px] text-apple-gray-400 mt-1.5">Tu parte en este ciclo · editable si varió la factura</p>
+          <p id="pay-fixed-amount-helper" class="text-[11px] text-apple-gray-400 mt-1.5">Tu parte en este ciclo Â· editable si variÃ³ la factura</p>
         </div>
 
         <div class="p-3 rounded-2xl bg-apple-gray-100/60 dark:bg-white/[0.045] border border-apple-gray-200/50 dark:border-white/10 space-y-2.5">
@@ -1088,22 +1088,22 @@ Historial
 
           <div id="pay-fixed-split-panel" class="hidden space-y-2 pt-1.5 border-t border-apple-gray-200/50 dark:border-white/10">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="setPayFixedSplitParts(2)" class="expense-split-chip ios-tap">÷ 2 (50%)</button>
-              <button type="button" onclick="setPayFixedSplitParts(3)" class="expense-split-chip ios-tap">÷ 3 (1/3)</button>
-              <button type="button" onclick="setPayFixedSplitParts(4)" class="expense-split-chip ios-tap">÷ 4 (25%)</button>
+              <button type="button" onclick="setPayFixedSplitParts(2)" class="expense-split-chip ios-tap">Ã· 2 (50%)</button>
+              <button type="button" onclick="setPayFixedSplitParts(3)" class="expense-split-chip ios-tap">Ã· 3 (1/3)</button>
+              <button type="button" onclick="setPayFixedSplitParts(4)" class="expense-split-chip ios-tap">Ã· 4 (25%)</button>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div class="min-w-0">
-                <label for="pay-fixed-my-share" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Tu gasto (€)</label>
+                <label for="pay-fixed-my-share" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Tu gasto (â‚¬)</label>
                 <input type="number" step="0.01" min="0.01" id="pay-fixed-my-share" oninput="updatePayFixedSplitPreview('my')" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl text-xs font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-gray-900 dark:text-white" inputmode="decimal">
               </div>
               <div class="min-w-0">
-                <label for="pay-fixed-other-share" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Otros (€)</label>
+                <label for="pay-fixed-other-share" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Otros (â‚¬)</label>
                 <input type="number" step="0.01" min="0" id="pay-fixed-other-share" oninput="updatePayFixedSplitPreview('other')" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl text-xs font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-orange" inputmode="decimal">
               </div>
             </div>
             <div>
-              <label for="pay-fixed-split-people" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">¿Con quién lo compartes? (separa por coma)</label>
+              <label for="pay-fixed-split-people" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-0.5">Â¿Con quiÃ©n lo compartes? (separa por coma)</label>
               <input type="text" id="pay-fixed-split-people" list="split-person-datalist" placeholder="Ej: Laura, Luis" autocomplete="off" oninput="updatePayFixedSplitPreview('people')" class="w-full px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-gray-900 dark:text-white">
             </div>
             <label class="flex items-center gap-2 text-[11px] font-semibold text-apple-gray-600 dark:text-apple-gray-300 cursor-pointer">
@@ -1117,8 +1117,8 @@ Historial
         <div class="rev-sheet-group">
           <div class="rev-sheet-row">
             <div class="min-w-0">
-              <span class="rev-sheet-label block">Cuenta de débito</span>
-              <p id="pay-fixed-bank-preview" class="text-[10.5px] text-apple-blue font-semibold mt-0.5">Saldo disponible en N26: €0.00</p>
+              <span class="rev-sheet-label block">Cuenta de dÃ©bito</span>
+              <p id="pay-fixed-bank-preview" class="text-[10.5px] text-apple-blue font-semibold mt-0.5">Saldo disponible en N26: â‚¬0.00</p>
             </div>
             <select id="pay-fixed-bank-select" class="rev-sheet-control shrink-0 cursor-pointer">
               <option value="N26">N26</option>
@@ -1147,7 +1147,7 @@ Historial
               <span class="text-xs font-bold text-apple-gray-900 dark:text-white block">Descontar del saldo en vivo</span>
               <span class="text-[10px] text-apple-gray-400 block">Resta el importe de esta cuenta ahora</span>
             </div>
-            <label class="rev-ios-switch" aria-label="Descontar automáticamente">
+            <label class="rev-ios-switch" aria-label="Descontar automÃ¡ticamente">
               <input type="checkbox" id="pay-fixed-autodebit" checked>
               <span class="rev-ios-switch-track"></span>
             </label>
@@ -1180,14 +1180,14 @@ Historial
       <div class="space-y-4">
         <input type="hidden" id="unpay-fixed-id">
         <p class="text-xs text-apple-gray-600 dark:text-apple-gray-300">
-          ¿Deseas volver a marcar <strong id="unpay-fixed-concept">este gasto</strong> como <strong>Pendiente</strong> en este ciclo?
+          Â¿Deseas volver a marcar <strong id="unpay-fixed-concept">este gasto</strong> como <strong>Pendiente</strong> en este ciclo?
         </p>
 
         <label class="flex items-center gap-2 p-2.5 rounded-xl bg-apple-blue/10 border border-apple-blue/20 cursor-pointer">
           <input type="checkbox" id="unpay-fixed-refund" checked class="w-4 h-4 rounded text-apple-blue focus:ring-apple-blue">
           <div class="text-left text-xs">
             <span class="font-bold text-apple-gray-900 dark:text-white block">Restituir saldo en el banco</span>
-            <span class="text-[10px] text-apple-gray-500 block">Vuelve a sumar el importe a la cuenta bancaria de donde salió</span>
+            <span class="text-[10px] text-apple-gray-500 block">Vuelve a sumar el importe a la cuenta bancaria de donde saliÃ³</span>
           </div>
         </label>
       </div>
@@ -1204,7 +1204,7 @@ Historial
     </div>
   </div>
 
-  <!-- MODAL: EDITAR ARQUEO / SNAPSHOT HISTÓRICO (INCLUYE ELIMINAR SEGURO) -->
+  <!-- MODAL: EDITAR ARQUEO / SNAPSHOT HISTÃ“RICO (INCLUYE ELIMINAR SEGURO) -->
   <div id="modal-edit-arqueo" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-2xl p-5 sm:p-6 shadow-ios-sheet max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
@@ -1229,13 +1229,13 @@ Historial
             <input type="text" name="timestamp" id="edit-arq-timestamp" required class="w-full px-2.5 py-1.5 text-xs font-mono rounded-xl bg-white dark:bg-apple-gray-700 border border-apple-gray-300 dark:border-apple-gray-600 focus:outline-none">
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-apple-gray-500 mb-0.5">Gastos del Día (€)</label>
+            <label class="block text-[11px] font-semibold text-apple-gray-500 mb-0.5">Gastos del DÃ­a (â‚¬)</label>
             <input type="number" step="0.01" name="gastosDia" id="edit-arq-gastos" inputmode="decimal" class="w-full px-2.5 py-1.5 text-xs font-mono font-bold rounded-xl bg-white dark:bg-apple-gray-700 border border-apple-gray-300 dark:border-apple-gray-600 focus:outline-none">
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-apple-gray-500 mb-0.5">Profit Diario (€)</label>
+            <label class="block text-[11px] font-semibold text-apple-gray-500 mb-0.5">Profit Diario (â‚¬)</label>
             <input type="number" step="0.01" name="profitHoy" id="edit-arq-profit" inputmode="decimal" readonly class="w-full px-2.5 py-1.5 text-xs font-mono font-bold rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-600 focus:outline-none text-apple-green">
-            <span class="block text-[9px] text-apple-gray-400 mt-0.5">Variación + gastos del día</span>
+            <span class="block text-[9px] text-apple-gray-400 mt-0.5">VariaciÃ³n + gastos del dÃ­a</span>
           </div>
         </div>
 
@@ -1273,7 +1273,7 @@ Historial
           <div class="flex items-center gap-2.5 min-w-0">
             <div id="bank-editor-logo" class="bank-editor-logo-shell shrink-0"></div>
             <div class="min-w-0">
-              <p id="quick-balance-kicker" class="bank-editor-kicker">BÓVEDA</p>
+              <p id="quick-balance-kicker" class="bank-editor-kicker">BÃ“VEDA</p>
               <h3 id="quick-balance-title" class="text-lg sm:text-xl font-bold tracking-tight text-apple-gray-900 dark:text-white truncate">
                 Airtm
               </h3>
@@ -1296,7 +1296,7 @@ Historial
 
           <!-- Big Direct Interactive Input with Fluid Coma/Punto Support (Points 1 & 2) -->
           <div class="bank-hero-input-shell mt-2">
-            <span id="bank-hero-currency-prefix" class="bank-hero-currency-prefix">€</span>
+            <span id="bank-hero-currency-prefix" class="bank-hero-currency-prefix">â‚¬</span>
             <input id="bank-interactive-input"
                    type="text"
                    inputmode="decimal"
@@ -1312,7 +1312,7 @@ Historial
               <span id="bank-editor-delta-text">Sin cambio</span>
               <span class="opacity-55">vs. snapshot</span>
             </div>
-            <button type="button" id="btn-revert-bank-snapshot" onclick="revertBankToSnapshot()" class="text-[10px] font-bold text-apple-blue hover:underline hidden" title="Restaurar saldo del último arqueo">
+            <button type="button" id="btn-revert-bank-snapshot" onclick="revertBankToSnapshot()" class="text-[10px] font-bold text-apple-blue hover:underline hidden" title="Restaurar saldo del Ãºltimo arqueo">
               Restaurar anterior
             </button>
           </div>
@@ -1321,13 +1321,13 @@ Historial
         <!-- Condensed 2-Data Audit Bar (Point 5) -->
         <div class="bank-editor-compact-audit">
           <div class="bank-editor-audit-cell">
-            <span>Último Snapshot</span>
-            <strong id="quick-balance-previous">—</strong>
-            <small id="quick-balance-snapshot-date">—</small>
+            <span>Ãšltimo Snapshot</span>
+            <strong id="quick-balance-previous">â€”</strong>
+            <small id="quick-balance-snapshot-date">â€”</small>
           </div>
           <div class="bank-editor-audit-cell">
             <span>Capital Proyectado</span>
-            <strong id="quick-balance-projected-capital">—</strong>
+            <strong id="quick-balance-projected-capital">â€”</strong>
             <small id="quick-balance-capital-diff">Con este cambio</small>
           </div>
         </div>
@@ -1354,7 +1354,7 @@ Historial
       <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50">
         <div class="min-w-0">
           <h3 id="split-modal-title" class="text-base font-bold text-apple-gray-900 dark:text-white leading-tight truncate">Dividir gasto</h3>
-          <p id="split-modal-subtitle" class="text-[11px] text-apple-gray-400 truncate mt-0.5">Comercio · Total 0,00 €</p>
+          <p id="split-modal-subtitle" class="text-[11px] text-apple-gray-400 truncate mt-0.5">Comercio Â· Total 0,00 â‚¬</p>
         </div>
         <button type="button" onclick="closeModal('modal-split-expense')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white transition" aria-label="Cerrar">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1367,7 +1367,7 @@ Historial
 
         <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-apple-gray-100/80 dark:bg-apple-gray-800/70 border border-apple-gray-200/50 dark:border-apple-gray-700/50">
           <button type="button" id="split-mode-percent-btn" onclick="setSplitExpenseMode('percent')" class="split-mode-tab is-active">Porcentaje (%)</button>
-          <button type="button" id="split-mode-amount-btn" onclick="setSplitExpenseMode('amount')" class="split-mode-tab">Monto exacto (€)</button>
+          <button type="button" id="split-mode-amount-btn" onclick="setSplitExpenseMode('amount')" class="split-mode-tab">Monto exacto (â‚¬)</button>
         </div>
 
         <div class="flex items-center gap-1.5 flex-wrap">
@@ -1388,11 +1388,11 @@ Historial
 
           <div class="grid grid-cols-2 gap-2">
             <div class="min-w-0">
-              <label for="split-my-amount-input" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-1">Tu gasto (€)</label>
+              <label for="split-my-amount-input" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-1">Tu gasto (â‚¬)</label>
               <input type="number" step="0.01" min="0.01" id="split-my-amount-input" oninput="onSplitMyAmountInput(this.value)" class="w-full min-w-0 px-2.5 py-2 rounded-xl text-sm font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-gray-900 dark:text-white focus:outline-none focus:border-apple-blue" inputmode="decimal">
             </div>
             <div class="min-w-0">
-              <label for="split-other-amount-input" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-1">Su parte (€)</label>
+              <label for="split-other-amount-input" class="block text-[10px] font-bold uppercase tracking-wider text-apple-gray-400 mb-1">Su parte (â‚¬)</label>
               <input type="number" step="0.01" min="0" id="split-other-amount-input" oninput="onSplitOtherAmountInput(this.value)" class="w-full min-w-0 px-2.5 py-2 rounded-xl text-sm font-extrabold font-mono bg-white dark:bg-apple-gray-900 border border-apple-gray-200/70 dark:border-apple-gray-700/70 text-apple-orange focus:outline-none focus:border-apple-blue" inputmode="decimal">
             </div>
           </div>
@@ -1400,7 +1400,7 @@ Historial
 
         <div id="split-person-section" class="space-y-2.5">
           <div>
-            <label for="split-person-input" class="block text-[10px] font-extrabold uppercase tracking-wider text-apple-gray-400 mb-1 px-0.5">¿Con quién lo compartiste?</label>
+            <label for="split-person-input" class="block text-[10px] font-extrabold uppercase tracking-wider text-apple-gray-400 mb-1 px-0.5">Â¿Con quiÃ©n lo compartiste?</label>
             <input type="text" id="split-person-input" list="split-person-datalist" placeholder="Ej: Onel, Laura, Luis..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-apple-gray-100/80 dark:bg-apple-gray-800/70 border border-apple-gray-200/60 dark:border-apple-gray-700/60 text-apple-gray-900 dark:text-white focus:outline-none focus:border-apple-blue">
             <datalist id="split-person-datalist"></datalist>
           </div>
@@ -1412,7 +1412,7 @@ Historial
             </button>
             <button type="button" id="split-status-paid-btn" onclick="setSplitPaidStatus(true)" class="split-status-pill">
               <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-              <span>Ya me pagó</span>
+              <span>Ya me pagÃ³</span>
             </button>
           </div>
         </div>
@@ -1423,25 +1423,25 @@ Historial
           </button>
           <button type="submit" id="btn-save-split-expense" class="ux-modal-primary ios-tap px-5 py-2.5 rounded-2xl text-xs font-bold bg-apple-blue hover:bg-blue-600 text-white shadow-ios-sm flex items-center gap-1.5 transition">
             <i data-lucide="check" class="w-4 h-4"></i>
-            <span>Aplicar división</span>
+            <span>Aplicar divisiÃ³n</span>
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: REGISTRAR GASTO PERSONAL (ESTRUCTURA WIREFRAME + 6 CATEGORÍAS) -->
+  <!-- MODAL: REGISTRAR GASTO PERSONAL (ESTRUCTURA WIREFRAME + 6 CATEGORÃAS) -->
   <div id="modal-add-expense" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="expense-modal-title" onclick="if(event.target === this) closeModal('modal-add-expense')" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/55 backdrop-blur-md hidden transition-opacity">
     <div class="expense-editor-sheet apple-card rounded-[28px] w-full max-w-sm p-4 sm:p-5 shadow-ios-sheet">
-      <!-- Cabecera compacta con botón para alternar descuento de saldo y cerrar -->
+      <!-- Cabecera compacta con botÃ³n para alternar descuento de saldo y cerrar -->
       <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50">
         <div class="min-w-0">
           <h3 id="expense-modal-title" class="text-base font-bold text-apple-gray-900 dark:text-white leading-tight truncate">Registrar Gasto Personal</h3>
-          <p id="expense-bank-preview" class="text-[10px] text-apple-gray-400 truncate mt-0.5">Importe, categoría y tarjeta del movimiento</p>
+          <p id="expense-bank-preview" class="text-[10px] text-apple-gray-400 truncate mt-0.5">Importe, categorÃ­a y tarjeta del movimiento</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <!-- Toggle compacto opcional por si deseas descontar del saldo del banco -->
-          <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300/60 dark:border-apple-gray-700 cursor-pointer" title="Actívalo si quieres restar este gasto del saldo del banco">
+          <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300/60 dark:border-apple-gray-700 cursor-pointer" title="ActÃ­valo si quieres restar este gasto del saldo del banco">
             <input type="checkbox" name="autodebit" id="expense-autodebit" form="form-expense" class="sr-only peer">
             <span class="w-2 h-2 rounded-full bg-apple-gray-400 peer-checked:bg-apple-green transition-colors"></span>
             <span class="text-[9px] font-bold uppercase tracking-wider text-apple-gray-500 dark:text-apple-gray-300 peer-checked:text-apple-green">Descontar</span>
@@ -1460,10 +1460,10 @@ Historial
 
         <!-- MARCO INTERIOR DEL BOCETO: MONTO ARRIBA + (CONCEPTO | TARJETA) ABAJO -->
         <div class="expense-wireframe-inner-card space-y-2.5">
-          <!-- MONTO + DIVISIÓN RÁPIDA TIPO REVOLUT -->
+          <!-- MONTO + DIVISIÃ“N RÃPIDA TIPO REVOLUT -->
           <div>
             <div class="flex items-center justify-between mb-1 px-0.5">
-              <label for="expense-amount-input" class="block text-[10px] font-extrabold uppercase tracking-wider text-apple-gray-400">Monto (€)</label>
+              <label for="expense-amount-input" class="block text-[10px] font-extrabold uppercase tracking-wider text-apple-gray-400">Monto (â‚¬)</label>
               <span id="expense-selected-cat-badge" class="hidden text-[9px] font-bold px-2 py-0.5 rounded-full bg-apple-blue/15 text-apple-blue"></span>
             </div>
             <div class="expense-wireframe-field px-3.5 py-2.5 flex items-baseline gap-1.5">
@@ -1472,8 +1472,8 @@ Historial
             </div>
             <div class="flex items-center justify-between gap-1.5 mt-1.5 px-0.5">
               <div class="flex items-center gap-1">
-                <button type="button" onclick="applyExpenseSplitFactor(0.5)" class="expense-split-chip ios-tap" title="Aplicar la mitad (50%) del importe original">÷ 2 (50%)</button>
-                <button type="button" onclick="applyExpenseSplitFactor(1/3)" class="expense-split-chip ios-tap" title="Dividir entre 3 personas">÷ 3</button>
+                <button type="button" onclick="applyExpenseSplitFactor(0.5)" class="expense-split-chip ios-tap" title="Aplicar la mitad (50%) del importe original">Ã· 2 (50%)</button>
+                <button type="button" onclick="applyExpenseSplitFactor(1/3)" class="expense-split-chip ios-tap" title="Dividir entre 3 personas">Ã· 3</button>
                 <button type="button" id="expense-split-reset-btn" onclick="applyExpenseSplitFactor(1)" class="expense-split-chip is-reset ios-tap hidden" title="Restaurar importe original 100%">100%</button>
               </div>
               <span id="expense-original-amount-hint" class="hidden text-[10px] font-mono text-apple-gray-400 truncate"></span>
@@ -1514,7 +1514,7 @@ Historial
           </div>
         </div>
 
-        <!-- 6 BLOQUES DE CATEGORÍAS EN CUADRÍCULA 2x3 (PARTE INFERIOR DEL BOCETO) -->
+        <!-- 6 BLOQUES DE CATEGORÃAS EN CUADRÃCULA 2x3 (PARTE INFERIOR DEL BOCETO) -->
         <div id="expense-categories-grid" class="grid grid-cols-3 gap-2">
           <button type="button" onclick="selectExpenseCategory('Supermercado')" data-cat="Supermercado" class="expense-cat-block">
             <i data-lucide="shopping-cart" class="w-3.5 h-3.5 text-apple-green shrink-0"></i>
@@ -1543,15 +1543,15 @@ Historial
         </div>
 
         <div class="mt-2">
-          <label for="expense-subcategory-select" class="block text-[10px] font-extrabold uppercase tracking-wider text-apple-gray-400 mb-1 px-0.5">Subcategoría <span class="normal-case font-medium tracking-normal">(opcional)</span></label>
+          <label for="expense-subcategory-select" class="block text-[10px] font-extrabold uppercase tracking-wider text-apple-gray-400 mb-1 px-0.5">SubcategorÃ­a <span class="normal-case font-medium tracking-normal">(opcional)</span></label>
           <div class="expense-wireframe-field px-3 py-2">
             <select id="expense-subcategory-select" class="w-full bg-transparent text-xs font-semibold text-apple-gray-900 dark:text-white focus:outline-none" disabled>
-              <option value="">Elige una categoría principal primero</option>
+              <option value="">Elige una categorÃ­a principal primero</option>
             </select>
           </div>
         </div>
 
-        <!-- BOTONES DE ACCIÓN -->
+        <!-- BOTONES DE ACCIÃ“N -->
         <div class="ux-modal-actions pt-2 border-t border-apple-gray-200/50 dark:border-apple-gray-700/50 flex items-center justify-between gap-2 sticky bottom-0 bg-inherit">
           <button type="button" id="expense-modal-delete-btn" onclick="deleteEditingExpenseFromModal()" class="hidden ios-tap px-3 py-2 rounded-xl text-xs font-semibold text-apple-red bg-apple-red/10 hover:bg-apple-red/15 flex items-center gap-1 transition">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -1613,7 +1613,7 @@ Historial
         <input type="hidden" name="editId" value="">
 
         <div class="rev-fixed-tabs" role="tablist" aria-label="Secciones del gasto fijo">
-          <button type="button" data-fixed-tab="0" onclick="goToFixedExpenseSlide(0)" class="rev-fixed-tab is-active" role="tab" aria-selected="true">Básicos</button>
+          <button type="button" data-fixed-tab="0" onclick="goToFixedExpenseSlide(0)" class="rev-fixed-tab is-active" role="tab" aria-selected="true">BÃ¡sicos</button>
           <button type="button" data-fixed-tab="1" onclick="goToFixedExpenseSlide(1)" class="rev-fixed-tab" role="tab" aria-selected="false">Detalles</button>
           <button type="button" data-fixed-tab="2" onclick="goToFixedExpenseSlide(2)" class="rev-fixed-tab" role="tab" aria-selected="false">
             <span>Compartido</span>
@@ -1622,7 +1622,7 @@ Historial
         </div>
 
         <div id="fixed-expense-carousel" class="rev-fixed-carousel">
-          <!-- Slide 0: Básicos -->
+          <!-- Slide 0: BÃ¡sicos -->
           <div class="rev-fixed-slide" data-fixed-slide="0">
             <div class="rev-sheet-group">
               <div class="rev-sheet-row">
@@ -1633,11 +1633,11 @@ Historial
                 <label class="rev-sheet-label">Importe total</label>
                 <div class="flex items-center gap-1 justify-end">
                   <input type="number" step="0.01" required name="amount" id="fixed-expense-amount" oninput="updateFixedSplitPreview('total')" placeholder="0.00" class="rev-sheet-control w-28 font-mono text-sm font-extrabold" inputmode="decimal">
-                  <span class="text-xs font-bold text-apple-gray-400">€</span>
+                  <span class="text-xs font-bold text-apple-gray-400">â‚¬</span>
                 </div>
               </div>
               <div class="rev-sheet-row">
-                <label class="rev-sheet-label">Día de cobro</label>
+                <label class="rev-sheet-label">DÃ­a de cobro</label>
                 <input type="number" min="1" max="31" required name="chargeDay" value="1" class="rev-sheet-control w-16 font-mono" inputmode="numeric">
               </div>
               <div class="rev-sheet-row">
@@ -1673,14 +1673,14 @@ Historial
                 <input type="month" id="fixed-expense-anchor-cycle" name="anchorCycle" class="rev-sheet-control cursor-pointer">
               </div>
               <div class="rev-sheet-row">
-                <label class="rev-sheet-label">Categoría</label>
+                <label class="rev-sheet-label">CategorÃ­a</label>
                 <select id="fixed-expense-category" name="category" onchange="updateFixedExpenseSubcategories()" class="rev-sheet-control cursor-pointer">
-                  <option value="">Sin categoría</option>
+                  <option value="">Sin categorÃ­a</option>
                   <option>Supermercado</option><option>Comida y Ocio</option><option>Transporte</option><option>Hogar</option><option>Salud y Deporte</option><option>Compras y Otros</option>
                 </select>
               </div>
               <div class="rev-sheet-row">
-                <label class="rev-sheet-label">Subcategoría</label>
+                <label class="rev-sheet-label">SubcategorÃ­a</label>
                 <select id="fixed-expense-subcategory" name="subcategory" class="rev-sheet-control cursor-pointer"><option value="">Opcional</option></select>
               </div>
             </div>
@@ -1714,14 +1714,14 @@ Historial
 
                 <div class="flex items-center justify-between px-1">
                   <span class="text-[11px] font-semibold text-apple-gray-400">Tu parte del gasto</span>
-                  <span id="fixed-expense-my-share-display" class="text-xs font-extrabold font-mono text-apple-gray-900 dark:text-white">0,00 €</span>
+                  <span id="fixed-expense-my-share-display" class="text-xs font-extrabold font-mono text-apple-gray-900 dark:text-white">0,00 â‚¬</span>
                 </div>
 
                 <div id="fixed-expense-participants-list" class="space-y-1.5"></div>
 
                 <button type="button" onclick="addFixedSplitParticipantRow()" class="ios-tap w-full py-1.5 rounded-xl text-[11px] font-bold bg-apple-blue/12 text-apple-blue hover:bg-apple-blue/20 transition flex items-center justify-center gap-1.5">
                   <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                  <span>Añadir persona</span>
+                  <span>AÃ±adir persona</span>
                 </button>
 
                 <p id="fixed-expense-split-summary" class="text-[10.5px] font-semibold text-apple-blue leading-snug px-0.5"></p>
@@ -1755,7 +1755,7 @@ Historial
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
         <div>
           <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Presupuesto del Ciclo</h3>
-          <p class="text-xs text-apple-gray-400">Asigna el monto total para este período</p>
+          <p class="text-xs text-apple-gray-400">Asigna el monto total para este perÃ­odo</p>
         </div>
         <button onclick="closeModal('modal-edit-budget')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1764,7 +1764,7 @@ Historial
 
       <div class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-apple-gray-500 mb-1">Monto Total en Euros (€)</label>
+          <label class="block text-xs font-medium text-apple-gray-500 mb-1">Monto Total en Euros (â‚¬)</label>
           <input type="number" step="10" id="input-new-budget" class="w-full px-3 py-2 text-xl font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none focus:border-apple-blue" inputmode="decimal">
         </div>
       </div>
@@ -1788,9 +1788,9 @@ Historial
         <div>
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-apple-purple"></span>
-            <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Cartera de Acciones / Inversión</h3>
+            <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Cartera de Acciones / InversiÃ³n</h3>
           </div>
-          <p class="text-xs text-apple-gray-400">Registra aportes, retiros o ajustes por revalorización</p>
+          <p class="text-xs text-apple-gray-400">Registra aportes, retiros o ajustes por revalorizaciÃ³n</p>
         </div>
         <button onclick="closeModal('modal-edit-acciones')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1800,11 +1800,11 @@ Historial
       <div class="p-3 rounded-2xl bg-apple-purple/10 border border-apple-purple/20 flex items-center justify-between mb-4">
         <div>
           <span class="text-[10px] uppercase font-bold text-apple-purple">Saldo Actual en Cartera</span>
-          <p id="acciones-modal-current" class="text-lg font-black font-mono text-apple-purple">€0.00</p>
+          <p id="acciones-modal-current" class="text-lg font-black font-mono text-apple-purple">â‚¬0.00</p>
         </div>
         <div class="text-right">
-          <span class="text-[10px] text-apple-gray-400">Proyección post-operación:</span>
-          <p id="acciones-modal-projected" class="text-sm font-bold font-mono text-apple-gray-800 dark:text-gray-200">€0.00</p>
+          <span class="text-[10px] text-apple-gray-400">ProyecciÃ³n post-operaciÃ³n:</span>
+          <p id="acciones-modal-projected" class="text-sm font-bold font-mono text-apple-gray-800 dark:text-gray-200">â‚¬0.00</p>
         </div>
       </div>
 
@@ -1832,7 +1832,7 @@ Historial
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-semibold text-apple-gray-500 mb-1">Monto de la Variación (€)</label>
+            <label class="block text-xs font-semibold text-apple-gray-500 mb-1">Monto de la VariaciÃ³n (â‚¬)</label>
             <input type="number" step="0.01" required name="delta_amount" id="input-acc-delta-amount" oninput="updateAccionesProjectedPreview()" placeholder="0.00" class="w-full px-3 py-2 text-lg font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none focus:border-apple-purple" inputmode="decimal">
           </div>
           <div>
@@ -1910,7 +1910,7 @@ Historial
               <i data-lucide="plus-circle" class="w-4 h-4 text-apple-green"></i>
               <div class="text-left">
                 <span class="text-xs font-bold block">Aporte (+)</span>
-                <span class="text-[9px] text-apple-gray-400 block">Me mandó más dinero</span>
+                <span class="text-[9px] text-apple-gray-400 block">Me mandÃ³ mÃ¡s dinero</span>
               </div>
             </label>
             <label class="ios-tap flex items-center justify-center gap-2 p-2.5 rounded-xl border border-apple-gray-300 dark:border-apple-gray-700 cursor-pointer bg-apple-gray-100/60 dark:bg-apple-gray-800/40 text-center has-[:checked]:border-apple-orange has-[:checked]:bg-apple-orange/15 has-[:checked]:text-apple-orange">
@@ -1918,7 +1918,7 @@ Historial
               <i data-lucide="minus-circle" class="w-4 h-4 text-apple-red"></i>
               <div class="text-left">
                 <span class="text-xs font-bold block">Retiro (-)</span>
-                <span class="text-[9px] text-apple-gray-400 block">Me pidió de su dinero</span>
+                <span class="text-[9px] text-apple-gray-400 block">Me pidiÃ³ de su dinero</span>
               </div>
             </label>
           </div>
@@ -1926,7 +1926,7 @@ Historial
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-semibold text-apple-gray-500 mb-1">Monto de Variación (S/.)</label>
+            <label class="block text-xs font-semibold text-apple-gray-500 mb-1">Monto de VariaciÃ³n (S/.)</label>
             <input type="number" step="0.01" required name="delta_amount" id="input-madre-delta-amount" oninput="updateMadreProjectedPreview()" placeholder="0.00" class="w-full px-3 py-2 text-lg font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none focus:border-apple-orange" inputmode="decimal">
           </div>
           <div>
@@ -1937,7 +1937,7 @@ Historial
 
         <div>
           <label class="block text-xs font-semibold text-apple-gray-500 mb-1">Motivo / Concepto</label>
-          <input type="text" required name="concept" placeholder="Ej: Envío mensual, Devolución que me pidió..." class="w-full px-3 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none">
+          <input type="text" required name="concept" placeholder="Ej: EnvÃ­o mensual, DevoluciÃ³n que me pidiÃ³..." class="w-full px-3 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none">
         </div>
 
         <div class="ux-modal-actions flex justify-end gap-2.5 pt-2">
@@ -1946,7 +1946,7 @@ Historial
           </button>
           <button type="submit" class="ux-modal-primary ios-tap px-5 py-2 rounded-xl text-xs font-semibold bg-apple-blue text-white shadow-ios-sm">
             <i data-lucide="check" class="w-4 h-4"></i>
-            Guardar Variación
+            Guardar VariaciÃ³n
           </button>
         </div>
       </form>
@@ -1968,12 +1968,12 @@ Historial
     </div>
   </div>
 
-  <!-- MODAL: REGISTRAR PRÉSTAMO / COBRANZA -->
+  <!-- MODAL: REGISTRAR PRÃ‰STAMO / COBRANZA -->
   <div id="modal-add-loan" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-ios-sheet">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
         <div>
-          <h3 id="loan-modal-title" class="text-base font-bold text-apple-gray-900 dark:text-white">Nuevo Movimiento de Préstamo</h3>
+          <h3 id="loan-modal-title" class="text-base font-bold text-apple-gray-900 dark:text-white">Nuevo Movimiento de PrÃ©stamo</h3>
           <p id="loan-modal-subtitle" class="text-xs text-apple-gray-400">Cada deuda se salda en su propia moneda (EUR, PEN o USD)</p>
         </div>
         <button onclick="closeModal('modal-add-loan')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
@@ -2004,10 +2004,10 @@ Historial
           <div>
             <label class="block text-xs font-medium text-apple-gray-500 mb-1">Tipo de Flujo</label>
             <select name="type" class="w-full px-3 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none">
-              <option value="YO_PRESTE">Le presté · aumenta lo que me debe</option>
-              <option value="ME_PAGARON">Me devolvió · reduce lo que me debe</option>
-              <option value="ME_PRESTARON">Me prestó · aumenta lo que le debo</option>
-              <option value="YO_PAGUE">Le pagué · reduce lo que le debo</option>
+              <option value="YO_PRESTE">Le prestÃ© Â· aumenta lo que me debe</option>
+              <option value="ME_PAGARON">Me devolviÃ³ Â· reduce lo que me debe</option>
+              <option value="ME_PRESTARON">Me prestÃ³ Â· aumenta lo que le debo</option>
+              <option value="YO_PAGUE">Le paguÃ© Â· reduce lo que le debo</option>
             </select>
           </div>
         </div>
@@ -2016,9 +2016,9 @@ Historial
           <div>
             <label class="block text-xs font-medium text-apple-gray-500 mb-1">Moneda</label>
             <select name="currency" class="w-full px-3 py-2 text-xs rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none">
-              <option value="EUR">Euros (€)</option>
+              <option value="EUR">Euros (â‚¬)</option>
               <option value="PEN">Soles (S/.)</option>
-              <option value="USD">Dólares ($)</option>
+              <option value="USD">DÃ³lares ($)</option>
             </select>
           </div>
           <div>
@@ -2057,13 +2057,13 @@ Historial
     </div>
   </div>
 
-  <!-- MODAL: CONFIGURAR DÍA DEL CICLO -->
+  <!-- MODAL: CONFIGURAR DÃA DEL CICLO -->
   <div id="modal-config-cycle" role="dialog" aria-modal="true" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/40 backdrop-blur-md hidden transition-opacity">
     <div class="apple-card rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-ios-sheet">
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
         <div>
           <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Configurar Ciclo Personal</h3>
-          <p class="text-xs text-apple-gray-400">Día de inicio mensual (ej. día 15)</p>
+          <p class="text-xs text-apple-gray-400">DÃ­a de inicio mensual (ej. dÃ­a 15)</p>
         </div>
         <button onclick="closeModal('modal-config-cycle')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -2072,7 +2072,7 @@ Historial
 
       <div class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-apple-gray-500 mb-1">Día de inicio del ciclo (1 al 28)</label>
+          <label class="block text-xs font-medium text-apple-gray-500 mb-1">DÃ­a de inicio del ciclo (1 al 28)</label>
           <input type="number" min="1" max="28" id="input-cycle-start-day" value="15" class="w-full px-3 py-2 text-xl font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none focus:border-apple-blue" inputmode="numeric">
         </div>
       </div>
@@ -2095,7 +2095,7 @@ Historial
       <div class="flex items-center justify-between pb-3 border-b border-apple-gray-200/50 dark:border-apple-gray-700/50 mb-4">
         <div>
           <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Recordatorio Tarjeta BCP</h3>
-          <p class="text-xs text-apple-gray-400">Facturación a pagar sin intereses (no resta capital)</p>
+          <p class="text-xs text-apple-gray-400">FacturaciÃ³n a pagar sin intereses (no resta capital)</p>
         </div>
         <button onclick="closeModal('modal-bcp-edit')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -2108,11 +2108,11 @@ Historial
           <input type="number" step="0.01" name="pen" id="input-bcp-pen" class="w-full px-3 py-2 text-lg font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none" inputmode="decimal">
         </div>
         <div>
-          <label class="block text-xs font-medium text-apple-gray-500 mb-1">Monto en Dólares ($)</label>
+          <label class="block text-xs font-medium text-apple-gray-500 mb-1">Monto en DÃ³lares ($)</label>
           <input type="number" step="0.01" name="usd" id="input-bcp-usd" class="w-full px-3 py-2 text-lg font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none" inputmode="decimal">
         </div>
         <div>
-          <label class="block text-xs font-medium text-apple-gray-500 mb-1">Día de corte mensual</label>
+          <label class="block text-xs font-medium text-apple-gray-500 mb-1">DÃ­a de corte mensual</label>
           <input type="number" min="1" max="31" name="cutDay" id="input-bcp-cut" value="20" class="w-full px-3 py-2 text-xs font-bold font-mono rounded-xl bg-apple-gray-100 dark:bg-apple-gray-800 border border-apple-gray-300 dark:border-apple-gray-700 focus:outline-none" inputmode="numeric">
         </div>
 
@@ -2137,7 +2137,7 @@ Historial
           <i data-lucide="shield-check" class="w-5 h-5 text-apple-green"></i>
           <div>
             <h3 class="text-base font-bold text-apple-gray-900 dark:text-white">Supabase Cloud Hub</h3>
-            <p class="text-xs text-apple-gray-400">Conexión bidireccional activa</p>
+            <p class="text-xs text-apple-gray-400">ConexiÃ³n bidireccional activa</p>
           </div>
         </div>
         <button onclick="closeModal('modal-cloud-settings')" class="p-1.5 rounded-full text-apple-gray-400 hover:text-apple-gray-700 dark:hover:text-white" type="button" aria-label="Cerrar">
@@ -2149,7 +2149,7 @@ Historial
         <div class="flex items-center justify-between gap-3 mb-3">
           <div class="min-w-0">
             <p class="text-xs font-bold text-apple-gray-900 dark:text-white">Apariencia</p>
-            <p class="text-[10px] text-apple-gray-500 dark:text-apple-gray-400 mt-0.5">Elige el tema para toda la aplicación</p>
+            <p class="text-[10px] text-apple-gray-500 dark:text-apple-gray-400 mt-0.5">Elige el tema para toda la aplicaciÃ³n</p>
           </div>
           <i data-lucide="palette" class="w-4 h-4 text-apple-blue shrink-0"></i>
         </div>
@@ -2160,8 +2160,8 @@ Historial
       </section>
 
       <div class="space-y-3 mb-4 text-xs text-apple-gray-500 leading-relaxed">
-        <p>🌐 <strong>Servidor:</strong> <code class="font-mono text-apple-blue">twslpgpawqrxpadrrshb.supabase.co</code></p>
-        <p>⚡ <strong>Realtime Sockets:</strong> Las tablas <code>arqueos</code>, <code>gastos</code>, <code>prestamos</code> y <code>app_config</code> sincronizan automáticamente entre iPhone y PC.</p>
+        <p>ðŸŒ <strong>Servidor:</strong> <code class="font-mono text-apple-blue">twslpgpawqrxpadrrshb.supabase.co</code></p>
+        <p>âš¡ <strong>Realtime Sockets:</strong> Las tablas <code>arqueos</code>, <code>gastos</code>, <code>prestamos</code> y <code>app_config</code> sincronizan automÃ¡ticamente entre iPhone y PC.</p>
       </div>
 
       <div class="space-y-2.5">
@@ -2191,8 +2191,8 @@ Historial
         <i data-lucide="check" class="w-4 h-4"></i>
       </div>
       <div>
-        <p id="toast-title" class="text-xs font-bold text-apple-gray-900 dark:text-white">Notificación</p>
-        <p id="toast-message" class="text-[11px] text-apple-gray-500">Operación sincronizada con la nube.</p>
+        <p id="toast-title" class="text-xs font-bold text-apple-gray-900 dark:text-white">NotificaciÃ³n</p>
+        <p id="toast-message" class="text-[11px] text-apple-gray-500">OperaciÃ³n sincronizada con la nube.</p>
       </div>
     </div>
   </div>
