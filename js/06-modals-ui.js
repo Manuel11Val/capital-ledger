@@ -1760,6 +1760,47 @@
       });
     }
 
+    function goToFixedExpenseSlide(index = 0, instant = false) {
+      const track = document.getElementById('fixed-expense-carousel');
+      const idx = Math.max(0, Math.min(2, Number(index) || 0));
+      if (track) {
+        const targetLeft = idx * (track.clientWidth + 12);
+        track.scrollTo({ left: targetLeft, behavior: instant ? 'auto' : 'smooth' });
+      }
+      updateFixedExpenseCarouselIndicators(idx);
+    }
+
+    function updateFixedExpenseCarouselIndicators(activeIdx = 0) {
+      document.querySelectorAll('[data-fixed-tab]').forEach(btn => {
+        const isActive = Number(btn.getAttribute('data-fixed-tab')) === activeIdx;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-fixed-dot]').forEach(dot => {
+        dot.classList.toggle('is-active', Number(dot.getAttribute('data-fixed-dot')) === activeIdx);
+      });
+    }
+
+    (() => {
+      const bindFixedCarousel = () => {
+        const track = document.getElementById('fixed-expense-carousel');
+        if (!track || track.dataset.boundSwipe === '1') return;
+        track.dataset.boundSwipe = '1';
+        let rafId = 0;
+        track.addEventListener('scroll', () => {
+          if (rafId) return;
+          rafId = requestAnimationFrame(() => {
+            rafId = 0;
+            const w = track.clientWidth || 1;
+            const idx = Math.max(0, Math.min(2, Math.round(track.scrollLeft / (w + 12))));
+            updateFixedExpenseCarouselIndicators(idx);
+          });
+        }, { passive: true });
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindFixedCarousel);
+      else bindFixedCarousel();
+    })();
+
     function setFixedSplitEqualMode(isEqual) {
       const equalCb = document.getElementById('fixed-expense-split-equal');
       if (equalCb) equalCb.checked = !!isEqual;
@@ -1822,6 +1863,8 @@
       const enabled = !!document.getElementById('fixed-expense-split-enabled')?.checked;
       const panel = document.getElementById('fixed-expense-split-panel');
       if (panel) panel.classList.toggle('hidden', !enabled);
+      const splitDot = document.getElementById('fixed-tab-split-dot');
+      if (splitDot) splitDot.classList.toggle('hidden', !enabled);
       if (enabled) {
         const dl = document.getElementById('split-person-datalist');
         if (dl) {
@@ -1921,6 +1964,9 @@
       const splitEqualEl = document.getElementById('fixed-expense-split-equal');
       const participantsListEl = document.getElementById('fixed-expense-participants-list');
       if (participantsListEl) participantsListEl.innerHTML = '';
+      const splitDot = document.getElementById('fixed-tab-split-dot');
+      if (splitDot) splitDot.classList.add('hidden');
+      requestAnimationFrame(() => goToFixedExpenseSlide(0, true));
       if (splitToggle) splitToggle.checked = hasSplit;
       if (hasSplit) {
         const existingParticipants = typeof getSharedFixedParticipants === 'function' ? getSharedFixedParticipants(f) : [];
@@ -1960,6 +2006,7 @@
       if (submit) submit.textContent = isPaidThisCycle ? 'Guardar próximos cargos' : 'Guardar cambios';
       form.dataset.editPaidThisCycle = isPaidThisCycle ? '1' : '0';
       openModal('modal-add-fixed-expense');
+      requestAnimationFrame(() => goToFixedExpenseSlide(0, true));
       setTimeout(() => form.elements.namedItem('concept')?.focus({preventScroll:true}), 120);
     }
 
@@ -1988,6 +2035,9 @@
       setFixedSplitEqualMode(true);
       const participantsListEl = document.getElementById('fixed-expense-participants-list');
       if (participantsListEl) participantsListEl.innerHTML = '';
+      const splitDot = document.getElementById('fixed-tab-split-dot');
+      if (splitDot) splitDot.classList.add('hidden');
+      requestAnimationFrame(() => goToFixedExpenseSlide(0, true));
       const freqSel = document.getElementById('fixed-expense-frequency');
       if (freqSel) freqSel.value = 'monthly';
       toggleFixedAnchorVisibility();
@@ -2008,6 +2058,7 @@
       const chargeDay = Number(form.elements.namedItem('chargeDay')?.value);
       const concept = String(form.elements.namedItem('concept')?.value || '').trim();
       if (!concept || !Number.isFinite(totalAmount) || totalAmount <= 0 || totalAmount > 1000000 || !Number.isFinite(chargeDay) || chargeDay < 1 || chargeDay > 31) {
+        goToFixedExpenseSlide(0);
         showToast('Revisa los datos', 'Añade un concepto, un importe mayor que cero y un día entre 1 y 31.', false);
         return;
       }
@@ -2023,10 +2074,12 @@
           .map(r => ({ name: r.name, amount: Math.round(r.amount * 100) / 100 }));
         const otherShare = Math.round(participants.reduce((s, p) => s + p.amount, 0) * 100) / 100;
         if (participants.length === 0) {
+          goToFixedExpenseSlide(2);
           showToast('Añade al menos una persona', 'Escribe el nombre y monto de quienes comparten este gasto.', false);
           return;
         }
         if (otherShare >= totalAmount) {
+          goToFixedExpenseSlide(2);
           showToast('Revisa los montos', 'La suma de las demás personas debe ser menor al monto total.', false);
           return;
         }

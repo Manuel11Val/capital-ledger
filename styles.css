@@ -3675,6 +3675,82 @@ html.dark .v252-half.is-held.is-positive .v252-held-amount { color: #64B5FF; }
   .v252-held-amount { font-size: 13.5px; }
 }
 
+/* Fixed Expense Swipeable 3-Block Carousel */
+.rev-fixed-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 3px;
+  gap: 3px;
+  border-radius: 13px;
+  background: rgba(120, 120, 128, 0.12);
+}
+html.dark .rev-fixed-tabs { background: rgba(0, 0, 0, 0.28); }
+.rev-fixed-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 6px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6E6E73;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+html.dark .rev-fixed-tab { color: rgba(235, 235, 245, 0.62); }
+.rev-fixed-tab.is-active {
+  background: #FFFFFF;
+  color: #1C1C1E;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+}
+html.dark .rev-fixed-tab.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.34);
+}
+.rev-fixed-carousel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 12px;
+  scroll-behavior: smooth;
+}
+.rev-fixed-carousel::-webkit-scrollbar { display: none; }
+.rev-fixed-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  height: 224px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.rev-fixed-slide > .rev-sheet-group {
+  min-height: 100%;
+}
+.rev-fixed-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+.rev-fixed-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(142, 142, 147, 0.34);
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+.rev-fixed-dot.is-active {
+  width: 18px;
+  background: #0A84FF;
+}
+
 /* Unified Reduced Motion Accessibility Reset */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
