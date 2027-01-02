@@ -313,10 +313,6 @@ Deno.serve(async (req: Request) => {
     const sharedStateAll = main.sharedFixedCycleState && typeof main.sharedFixedCycleState === "object" ? main.sharedFixedCycleState : {};
     const normPerson = (s: string) =>
       String(s || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
-    const gastosById = new Map<string, any>();
-    for (const g of gastosRows || []) {
-      gastosById.set(String(g.id), g);
-    }
 
     const allCycleKeys = new Set<string>([...Object.keys(fixedStateAll), ...Object.keys(sharedStateAll), cycleKey]);
     let heldTotalEur = 0;
