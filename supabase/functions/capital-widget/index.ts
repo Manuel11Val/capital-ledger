@@ -256,6 +256,11 @@ Deno.serve(async (req: Request) => {
       fetchLiveFx(),
     ]);
 
+    const gastosById = new Map<string, any>();
+    for (const g of gastosRows || []) {
+      gastosById.set(String(g.id), g);
+    }
+
     const inTransitEur = Number(
       (transitRows || [])
         .filter((r: any) => r?.audit && (r.audit.in_transit === true || r.audit.parked_in_vivid === true))
@@ -350,7 +355,11 @@ Deno.serve(async (req: Request) => {
           }
         } else {
           const linkedExp = payInfo?.expenseId ? gastosById.get(String(payInfo.expenseId)) : null;
-          const hasLinkedLoans = !!(linkedExp?.split_meta?.loanId || (Array.isArray(linkedExp?.split_meta?.loanIds) && linkedExp.split_meta.loanIds.length > 0));
+          const hasLinkedLoans = !!(
+            (Array.isArray(payInfo?.loanIds) && payInfo.loanIds.length > 0) ||
+            linkedExp?.split_meta?.loanId ||
+            (Array.isArray(linkedExp?.split_meta?.loanIds) && linkedExp.split_meta.loanIds.length > 0)
+          );
           if (hasLinkedLoans) continue;
           const paidAtStr = String(payInfo?.paidAt || "");
           if (paidAtStr && paidAtStr < "2027-01-01" && Object.keys(fShared).length === 0) continue;
